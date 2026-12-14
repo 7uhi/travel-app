@@ -116,29 +116,29 @@ export const INTEREST_LABELS: Record<InterestTag, string> = {
   FOOD: "Food & drink",
   NIGHTLIFE: "Nightlife",
   ART_MUSEUMS: "Art & museums",
-  HISTORY: "History & ruins",
+  HISTORY: "Historic sites",
   NATURE: "Nature & parks",
   HIKING: "Hiking",
   BEACH: "Beaches",
   WATER_SPORTS: "Water sports",
   ADVENTURE: "Adventure sports",
   SHOPPING: "Shopping & markets",
-  WELLNESS: "Spa & wellness",
-  LOCAL_LIFE: "Just wandering",
+  WELLNESS: "Spas & hot springs",
+  LOCAL_LIFE: "Neighborhood walks",
 };
 
 export const INTEREST_EMOJI: Record<InterestTag, string> = {
   FOOD: "🍜",
   NIGHTLIFE: "🍸",
-  ART_MUSEUMS: "🎨",
+  ART_MUSEUMS: "🖼️",
   HISTORY: "🏛️",
   NATURE: "🌲",
   HIKING: "🥾",
   BEACH: "🏖️",
-  WATER_SPORTS: "🤿",
+  WATER_SPORTS: "🏄",
   ADVENTURE: "🪂",
   SHOPPING: "🛍️",
-  WELLNESS: "💆",
+  WELLNESS: "♨️",
   LOCAL_LIFE: "🚶",
 };
 
@@ -149,29 +149,29 @@ export const INTEREST_EMOJI: Record<InterestTag, string> = {
  * wording and the label it reads back as can't drift apart.
  */
 export const PACE_LABELS: Record<TravelPace, string> = {
-  RELAXED: "Slow and easy",
-  BALANCED: "A bit of both",
-  PACKED: "See everything",
+  RELAXED: "Relaxed pace",
+  BALANCED: "Balanced pace",
+  PACKED: "Packed days",
 };
 
 export const BUDGET_LABELS: Record<BudgetTier, string> = {
-  SHOESTRING: "Shoestring",
-  MODERATE: "Moderate",
-  COMFORT: "Comfortable",
-  LUXURY: "Splurge",
+  SHOESTRING: "Shoestring budget",
+  MODERATE: "Mid-range budget",
+  COMFORT: "Comfortable budget",
+  LUXURY: "Luxury budget",
 };
 
 export const RHYTHM_LABELS: Record<DayRhythm, string> = {
-  EARLY_BIRD: "Early bird",
+  EARLY_BIRD: "Early riser",
   FLEXIBLE: "Flexible hours",
   NIGHT_OWL: "Night owl",
 };
 
 export const LODGING_LABELS: Record<LodgingStyle, string> = {
   HOSTEL: "Hostels",
-  RENTAL: "Rentals",
+  RENTAL: "Apartments",
   HOTEL: "Hotels",
-  BOUTIQUE: "Boutique stays",
+  BOUTIQUE: "Boutique hotels",
   CAMPING: "Camping",
 };
 
@@ -194,21 +194,21 @@ const BUDGET_OPTIONS: readonly QuestionOption[] = [
   },
   {
     value: "MODERATE",
-    label: "Moderate",
-    emoji: "💸",
-    description: "Mid-range stays, the odd nice dinner",
+    label: "Mid-range",
+    emoji: "🧳",
+    description: "Simple hotels, a nice dinner or two",
   },
   {
     value: "COMFORT",
     label: "Comfortable",
-    emoji: "🛎️",
-    description: "Good hotels, book what I want",
+    emoji: "🚕",
+    description: "Good hotels, taxis over buses",
   },
   {
     value: "LUXURY",
-    label: "Splurge",
-    emoji: "✨",
-    description: "Best of everything, price second",
+    label: "Luxury",
+    emoji: "🥂",
+    description: "Top hotels, tasting menus",
   },
 ];
 
@@ -219,97 +219,121 @@ const BUDGET_OPTIONS: readonly QuestionOption[] = [
 export const PROFILE_QUESTIONS: readonly PreferenceQuestion[] = [
   {
     id: "pace",
-    prompt: "How do you like a trip to feel?",
+    prompt: "How full do you like your days?",
     kind: "single-select",
     target: { kind: "profileField", field: "pace" },
     options: [
       {
         value: "RELAXED",
-        label: "Slow and easy",
-        emoji: "🌿",
-        description: "Two things a day, long lunches",
+        label: "Relaxed",
+        emoji: "☕",
+        description: "One or two plans a day, long lunches",
       },
       {
         value: "BALANCED",
-        label: "A bit of both",
-        emoji: "⚖️",
-        description: "Plans in the morning, free afternoons",
+        label: "Balanced",
+        emoji: "🚶",
+        description: "A plan for the morning, afternoons free",
       },
       {
         value: "PACKED",
-        label: "See everything",
-        emoji: "🚀",
-        description: "Out the door early, back late",
+        label: "Packed",
+        emoji: "🏃",
+        description: "Out early, back late, see it all",
       },
     ],
   },
   {
     id: "budget-tier",
-    prompt: "What's your usual travel budget?",
-    hint: "Your everyday setting — you can change it per trip later.",
+    prompt: "What do you usually spend on a trip?",
     kind: "single-select",
     target: { kind: "profileField", field: "budgetTier" },
     options: BUDGET_OPTIONS,
   },
   {
     id: "day-rhythm",
-    prompt: "When are you at your best?",
+    prompt: "Early starts or late nights?",
     kind: "single-select",
     target: { kind: "profileField", field: "dayRhythm" },
     options: [
       {
         value: "EARLY_BIRD",
-        label: "Early bird",
+        label: "Early riser",
         emoji: "🌅",
-        description: "Sunrise hikes, first in line",
+        description: "Up for sunrise, in bed by ten",
       },
       {
         value: "FLEXIBLE",
-        label: "Depends on the day",
-        emoji: "🕰️",
-        description: "Happy either way",
+        label: "Flexible",
+        emoji: "☀️",
+        description: "Early or late, whatever the plan needs",
       },
       {
         value: "NIGHT_OWL",
         label: "Night owl",
         emoji: "🌙",
-        description: "Late dinners, later bars",
+        description: "Slow mornings, dinner at nine, out late",
       },
     ],
   },
   {
     id: "lodging",
-    prompt: "Where do you like to sleep?",
+    prompt: "Where do you like to stay?",
     kind: "single-select",
     target: { kind: "profileField", field: "lodgingStyle" },
     options: [
-      { value: "HOSTEL", label: "Hostel or dorm", emoji: "🛏️" },
-      { value: "RENTAL", label: "Apartment rental", emoji: "🏡" },
-      { value: "HOTEL", label: "Regular hotel", emoji: "🏨" },
-      { value: "BOUTIQUE", label: "Boutique or design", emoji: "🕯️" },
-      { value: "CAMPING", label: "Tent or campervan", emoji: "⛺" },
+      {
+        value: "HOSTEL",
+        label: "Hostel",
+        emoji: "🛏️",
+        description: "A dorm bed or a cheap private room",
+      },
+      {
+        value: "RENTAL",
+        label: "Apartment",
+        emoji: "🏠",
+        description: "Your own kitchen and front door",
+      },
+      {
+        value: "HOTEL",
+        label: "Hotel",
+        emoji: "🏨",
+        description: "Front desk, room cleaned daily",
+      },
+      {
+        value: "BOUTIQUE",
+        label: "Boutique hotel",
+        emoji: "🛎️",
+        description: "Small and independently run",
+      },
+      {
+        value: "CAMPING",
+        label: "Camping",
+        emoji: "⛺",
+        description: "Tent or campervan",
+      },
     ],
   },
   {
     id: "interests-love",
-    prompt: "Pick what you'd plan a whole day around.",
-    hint: "Choose as many as you like.",
+    prompt: "What would you build a day around?",
+    hint: "Pick as many as you like.",
     kind: "multi-select",
     target: { kind: "interests", weight: 2 },
     options: INTEREST_OPTIONS,
   },
   {
     id: "interests-skip",
-    prompt: "And what would you happily skip?",
-    hint: "Nothing here is wrong — this just keeps it off your days.",
+    prompt: "What would you rather skip?",
+    hint: "If anyone skips something, it stays off the group's plans.",
     kind: "multi-select",
     target: { kind: "interests", weight: -2 },
     options: INTEREST_OPTIONS,
   },
   {
     id: "dietary",
-    prompt: "Anything the group needs to know about food?",
-    hint: "Allergies, vegetarian, halal, kosher. Everyone on your trips can see this.",
+    prompt: "Any dietary needs?",
+    hint: "Allergies, diets, foods you avoid. Everyone on your trips can see this.",
     kind: "text",
     target: { kind: "profileField", field: "dietaryNotes" },
     placeholder: "Vegetarian, no shellfish",
@@ -318,10 +342,10 @@ export const PROFILE_QUESTIONS: readonly PreferenceQuestion[] = [
   {
     id: "accessibility",
     prompt: "Anything that affects how you get around?",
-    hint: "Mobility, stamina, motion sickness. Everyone on your trips can see this.",
+    hint: "Stairs, long walks, motion sickness. Everyone on your trips can see this.",
     kind: "text",
     target: { kind: "profileField", field: "accessibilityNotes" },
-    placeholder: "Bad knee — no long stair climbs",
+    placeholder: "Bad knee, so no long staircases",
     maxLength: 200,
   },
 ];
@@ -338,8 +362,7 @@ export const PROFILE_QUESTIONS: readonly PreferenceQuestion[] = [
 
 const TRIP_BUDGET_COMFORT: PreferenceQuestion = {
   id: "trip-budget-comfort",
-  prompt: "For this trip, what feels comfortable?",
-  hint: "Starts from your usual budget — change it if this trip is different.",
+  prompt: "What's your budget for this trip?",
   kind: "single-select",
   target: { kind: "tripField", field: "budgetComfort" },
   options: BUDGET_OPTIONS,
@@ -347,8 +370,8 @@ const TRIP_BUDGET_COMFORT: PreferenceQuestion = {
 
 const TRIP_INTERESTS_UP: PreferenceQuestion = {
   id: "trip-interests-up",
-  prompt: "What are you into on this trip?",
-  hint: "Starts from your usual picks — adjust them just for this trip.",
+  prompt: "What do you want to do on this trip?",
+  hint: "Pick as many as you like.",
   kind: "multi-select",
   target: { kind: "tripInterests", weight: 2 },
   options: INTEREST_OPTIONS,
@@ -356,7 +379,8 @@ const TRIP_INTERESTS_UP: PreferenceQuestion = {
 
 const TRIP_INTERESTS_DOWN: PreferenceQuestion = {
   id: "trip-interests-down",
-  prompt: "Anything you'd rather skip here?",
+  prompt: "Anything you'd skip on this trip?",
+  hint: "If anyone skips something, it stays off the group's plans.",
   kind: "multi-select",
   target: { kind: "tripInterests", weight: -2 },
   options: INTEREST_OPTIONS,
@@ -364,20 +388,19 @@ const TRIP_INTERESTS_DOWN: PreferenceQuestion = {
 
 const TRIP_MUST_DO: PreferenceQuestion = {
   id: "trip-must-do",
-  prompt: "One thing you'd be sad to miss?",
+  prompt: "Anything you don't want to miss?",
   kind: "text",
   target: { kind: "tripField", field: "mustDo" },
-  placeholder: "The night market",
+  placeholder: "A cooking class",
   maxLength: 300,
 };
 
 const TRIP_DEAL_BREAKERS: PreferenceQuestion = {
   id: "trip-deal-breakers",
-  prompt: "Anything that would ruin the trip for you?",
-  hint: "Say it now, not on day three.",
+  prompt: "Any dealbreakers?",
   kind: "text",
   target: { kind: "tripField", field: "dealBreakers" },
-  placeholder: "6am wake-ups",
+  placeholder: "Sharing a bed, flights before 8am",
   maxLength: 300,
 };
 
@@ -400,44 +423,58 @@ export const ITINERARY_QUESTIONS: readonly PreferenceQuestion[] = [
 export const DESTINATION_QUESTIONS: readonly PreferenceQuestion[] = [
   {
     id: "dest-region",
-    prompt: "Roughly where are you up for going?",
-    hint: "The group needs one region that works for everyone.",
+    prompt: "Which part of the world?",
     kind: "single-select",
     target: { kind: "tripField", field: "preferredRegion" },
     options: [
-      { value: "ANYWHERE", label: "Anywhere", emoji: "🌍" },
-      { value: "DOMESTIC", label: "Stay in the country", emoji: "🏠" },
-      { value: "EUROPE", label: "Europe", emoji: "🏰" },
-      { value: "ASIA", label: "Asia", emoji: "🏯" },
-      { value: "AFRICA", label: "Africa", emoji: "🦁" },
-      { value: "NORTH_AMERICA", label: "North America", emoji: "🗽" },
-      { value: "SOUTH_AMERICA", label: "South America", emoji: "🌴" },
-      { value: "OCEANIA", label: "Oceania", emoji: "🐨" },
+      { value: "ANYWHERE", label: "Anywhere", emoji: "🗺️" },
+      { value: "DOMESTIC", label: "Stay domestic", emoji: "🏠" },
+      { value: "EUROPE", label: "Europe", emoji: "🌍" },
+      { value: "ASIA", label: "Asia", emoji: "🌏" },
+      { value: "AFRICA", label: "Africa", emoji: "🌍" },
+      { value: "NORTH_AMERICA", label: "North America", emoji: "🌎" },
+      { value: "SOUTH_AMERICA", label: "South America", emoji: "🌎" },
+      { value: "OCEANIA", label: "Oceania", emoji: "🌏" },
     ],
   },
   {
     id: "dest-climate",
-    prompt: "What weather are you after?",
+    prompt: "What weather do you want?",
     kind: "single-select",
     target: { kind: "tripField", field: "preferredClimate" },
     options: [
-      { value: "WARM", label: "Warm", emoji: "☀️" },
-      { value: "MILD", label: "Mild", emoji: "🍃" },
-      { value: "COLD", label: "Cold", emoji: "❄️" },
-      { value: "NO_PREFERENCE", label: "Doesn't matter", emoji: "🤷" },
+      {
+        value: "WARM",
+        label: "Warm",
+        emoji: "☀️",
+        description: "T-shirt weather",
+      },
+      {
+        value: "MILD",
+        label: "Mild",
+        emoji: "⛅",
+        description: "Light-jacket weather",
+      },
+      {
+        value: "COLD",
+        label: "Cold",
+        emoji: "❄️",
+        description: "Coats, maybe snow",
+      },
+      { value: "NO_PREFERENCE", label: "Any weather", emoji: "🌦️" },
     ],
   },
   {
     id: "dest-max-travel",
-    prompt: "How far will you travel to get there?",
-    hint: "The group is capped by whoever picks the shortest.",
+    prompt: "How long will you travel to get there?",
+    hint: "The group goes with the shortest answer.",
     kind: "single-select",
     target: { kind: "tripField", field: "maxTravelHours" },
     options: [
-      { value: "3", label: "Under 3 hours", emoji: "🚗" },
-      { value: "6", label: "Up to 6 hours", emoji: "✈️" },
-      { value: "12", label: "Up to 12 hours", emoji: "🛫" },
-      { value: "24", label: "I'll fly anywhere", emoji: "🌐" },
+      { value: "3", label: "Up to 3 hours", emoji: "🚗" },
+      { value: "6", label: "Up to 6 hours", emoji: "🚆" },
+      { value: "12", label: "Up to 12 hours", emoji: "✈️" },
+      { value: "24", label: "Any distance", emoji: "🌐" },
     ],
   },
   TRIP_BUDGET_COMFORT,

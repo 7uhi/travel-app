@@ -41,12 +41,12 @@ export function PreferencesBanner({
         <p className="text-sm font-medium text-ink">
           {kind === "profile"
             ? "Set up your travel profile"
-            : "Tell the group what you're after"}
+            : "Add your preferences for this trip"}
         </p>
         <p className="mt-0.5 text-xs leading-relaxed text-stone-600">
           {kind === "profile"
-            ? "A minute of questions, once — every trip you join starts from it."
-            : "A few quick questions helps everyone plan days the whole group actually wants."}
+            ? "A few quick questions. Your answers carry over to every trip you join."
+            : "Share your budget, interests and dealbreakers so the plan works for everyone."}
         </p>
         <Link
           href={

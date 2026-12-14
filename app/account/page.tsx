@@ -3,21 +3,29 @@ import { redirect } from "next/navigation";
 import { ArrowLeft } from "lucide-react";
 
 import { getAccountDeletionPlan } from "@/actions/account";
+import { getMyProfile } from "@/actions/preferences";
 import { auth, signOut } from "@/auth";
 import { DeleteAccountButton } from "@/components/account/DeleteAccountButton";
 import { LegalLinks } from "@/components/legal/LegalPage";
 import { Avatar } from "@/components/Avatar";
 import { LoadError } from "@/components/LoadError";
+import { TravelProfileCard } from "@/components/preferences/TravelProfileCard";
 import { DELETE_ACCOUNT_PHRASE, DELETED_USER_NAME } from "@/lib/account";
 
 export const metadata = { title: "Your account — Roam" };
 
-/** Account overview: who you're signed in as, sign out, and account deletion. */
+/**
+ * Account overview: who you're signed in as, your travel profile (read back,
+ * each answer editable on its own), sign out, and account deletion.
+ */
 export default async function AccountPage() {
   const session = await auth();
   if (!session?.user) redirect("/api/auth/signin?callbackUrl=/account");
 
-  const planRes = await getAccountDeletionPlan();
+  const [planRes, profileRes] = await Promise.all([
+    getAccountDeletionPlan(),
+    getMyProfile(),
+  ]);
   if (!planRes.success) return <LoadError message={planRes.error} />;
   const plan = planRes.data;
   const { name, email, image } = session.user;
@@ -42,12 +50,6 @@ export default async function AccountPage() {
           </div>
         </div>
         <div className="mt-6 flex flex-wrap items-center gap-3">
-          <Link
-            href="/onboarding?next=/account"
-            className="rounded-full border border-stone-300 px-5 py-2 text-sm font-medium text-stone-700 transition-colors hover:border-stone-400 hover:text-ink"
-          >
-            Edit travel profile
-          </Link>
           <form
             action={async () => {
               "use server";
@@ -56,13 +58,18 @@ export default async function AccountPage() {
           >
             <button
               type="submit"
-              className="rounded-full px-4 py-2 text-sm font-medium text-stone-600 transition-colors hover:text-ink"
+              className="rounded-full border border-stone-300 px-5 py-2 text-sm font-medium text-stone-700 transition-colors hover:border-stone-400 hover:text-ink"
             >
               Sign out
             </button>
           </form>
         </div>
       </section>
+
+      {/* A profile that fails to load just isn't shown; deletion still works. */}
+      {profileRes.success && (
+        <TravelProfileCard profile={profileRes.data} returnTo="/account" />
+      )}
 
       <section
         aria-labelledby="delete-account"
