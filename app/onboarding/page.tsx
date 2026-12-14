@@ -16,7 +16,7 @@ import { safeLocalPath } from "@/lib/navigation";
 export default async function ProfileOnboardingPage({
   searchParams,
 }: {
-  searchParams: Promise<{ next?: string }>;
+  searchParams: Promise<{ next?: string; q?: string }>;
 }) {
   const session = await auth();
   if (!session?.user) redirect("/api/auth/signin?callbackUrl=/onboarding");
@@ -25,16 +25,17 @@ export default async function ProfileOnboardingPage({
   if (!profileRes.success) return <LoadError message={profileRes.error} />;
 
   // Only ever bounce back into the app, never to an attacker-supplied origin.
-  const { next } = await searchParams;
+  const { next, q } = await searchParams;
   const returnTo = safeLocalPath(next, "/trips");
+  // `q` deep-links one question, from a row on the profile summary. The deck
+  // ignores an id it doesn't know, so a stale link just opens the deck.
 
   return (
     <main className="mx-auto max-w-2xl px-4 py-8 sm:px-6">
-      <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-stone-600">
-        Your travel profile
-      </p>
       <PreferenceDeck
         mode="profile"
+        eyebrow="Your travel profile"
+        startAt={typeof q === "string" ? q : undefined}
         userId={session.user.id}
         profile={profileRes.data}
         returnTo={returnTo}

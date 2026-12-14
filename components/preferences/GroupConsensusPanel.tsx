@@ -1,7 +1,10 @@
 import { SetDestinationButton } from "@/components/trip/SetDestinationButton";
 import {
+  BUDGET_LABELS,
   INTEREST_EMOJI,
   INTEREST_LABELS,
+  LODGING_LABELS,
+  PACE_LABELS,
 } from "@/lib/preference-questions";
 import type {
   GroupProfile,
@@ -98,18 +101,28 @@ export function GroupConsensusPanel({
             </p>
           )}
 
-          <dl className="mt-4 space-y-1.5 border-t border-stone-100 pt-4 text-sm">
-            {group.pace && <Row label="Pace">{group.pace}</Row>}
-            {group.budgetTier && (
-              <Row label="Budget ceiling">
-                {group.budgetTier}{" "}
-                <span className="whitespace-nowrap text-stone-500">
-                  (lowest answer)
-                </span>
-              </Row>
-            )}
-            {group.lodgingStyle && <Row label="Lodging">{group.lodgingStyle}</Row>}
-          </dl>
+          {/* The read-back labels name their own field ("Relaxed pace",
+              "Mid-range budget"), so these read as plain lines rather than
+              label/value rows that would say it twice. */}
+          {(group.pace || group.budgetTier || group.lodgingStyle) && (
+            <ul className="mt-4 space-y-1.5 border-t border-stone-100 pt-4 text-sm text-ink">
+              {group.pace && <li>{PACE_LABELS[group.pace]}</li>}
+              {group.budgetTier && (
+                <li>
+                  {BUDGET_LABELS[group.budgetTier]}{" "}
+                  <span className="whitespace-nowrap text-stone-500">
+                    (lowest answer)
+                  </span>
+                </li>
+              )}
+              {group.lodgingStyle && (
+                <li>
+                  <span className="text-stone-500">Stays:</span>{" "}
+                  {LODGING_LABELS[group.lodgingStyle]}
+                </li>
+              )}
+            </ul>
+          )}
 
           {(group.dietary.length > 0 || group.accessibility.length > 0) && (
             <div className="mt-4 rounded-xl bg-stone-50 p-3">
@@ -152,8 +165,8 @@ export function GroupConsensusPanel({
                 </dl>
               ) : regionConflict ? (
                 <p className="mt-2 text-sm text-stone-600">
-                  No single region works for the whole group yet — worth
-                  talking about before picking a place.
+                  No region works for everyone yet. Sort this out before
+                  picking a place.
                 </p>
               ) : (
                 <p className="mt-2 text-sm text-stone-500">
@@ -171,8 +184,8 @@ export function GroupConsensusPanel({
               ) : (
                 climateConflict && (
                   <p className="mt-2 text-sm text-stone-600">
-                    No single climate works for the whole group yet — worth
-                    talking about before picking a place.
+                    No climate works for everyone yet. Sort this out before
+                    picking a place.
                   </p>
                 )
               )}

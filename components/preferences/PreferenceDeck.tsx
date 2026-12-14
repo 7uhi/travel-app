@@ -2,7 +2,7 @@
 
 import { useEffect, useId, useRef, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
-import { ArrowLeft, Check, List } from "lucide-react";
+import { ArrowLeft, Check, ChevronRight, List } from "lucide-react";
 
 import {
   dismissProfileOnboarding,
@@ -11,22 +11,37 @@ import {
 } from "@/actions/preferences";
 import { preferenceDraftKey } from "@/lib/preference-drafts";
 import {
-  INTEREST_LABELS,
   PROFILE_QUESTIONS,
   inheritsFromProfile,
   profileDefaultFor,
   tripDeckFor,
   type PreferenceQuestion,
 } from "@/lib/preference-questions";
+import {
+  answerChanged,
+  counterpartQuestions,
+  hasAnswer,
+  prefillAnswers,
+  sameAnswer,
+  shortLabelFor,
+  stepAfterAnswer,
+  summarizeAnswer,
+  toggleMultiAnswer,
+} from "@/lib/preference-summary";
 import { OptionTile } from "@/components/preferences/OptionTile";
 import { ProgressDots } from "@/components/preferences/ProgressDots";
 import { FormError } from "@/components/ui/form";
 import type {
-  InterestTag,
   PreferenceAnswers,
   TravelProfileSummary,
   TripPreferenceSummary,
 } from "@/types";
+
+/**
+ * Long enough for the picked tile to visibly fill before the next question
+ * replaces it; short enough not to feel like waiting.
+ */
+const AUTO_ADVANCE_MS = 180;
 
 /**
  * The card-per-question deck: one question fills the screen, tiles are tapped
@@ -39,6 +54,10 @@ import type {
  * usual answer: continuing accepts it, changing it overrides for this trip
  * only. Nothing in trip mode ever writes back to the durable profile.
  *
+ * Changing one answer later is a short loop rather than a re-run: a review
+ * row (or a deep link via `startAt`) opens that one question, and answering it
+ * returns to the review, where Save is one tap away.
+ *
  * Answering is open to every trip member including VIEWERs; the save actions
  * enforce that server-side too, and only ever write the caller's own rows.
  */
@@ -50,6 +69,8 @@ export function PreferenceDeck({
   profile,
   tripPreference = null,
   returnTo,
+  eyebrow,
+  startAt,
 }: {
   mode: "profile" | "trip";
   /** The signed-in member; scopes the resumable draft to their account. */
@@ -61,18 +82,37 @@ export function PreferenceDeck({
   profile: TravelProfileSummary | null;
   tripPreference?: TripPreferenceSummary | null;
   returnTo: string;
+  /** Small caps context line above the deck: "Your travel profile", a trip title. */
+  eyebrow: string;
+  /** A question id to open on, for editing a single answer. */
+  startAt?: string;
 }) {
   const questions =
     mode === "profile" ? PROFILE_QUESTIONS : tripDeckFor(destination);
   const answeredBefore =
     mode === "profile" ? profile !== null : tripPreference !== null;
+  const startIndex = startAt
+    ? questions.findIndex((question) => question.id === startAt)
+    : -1;
 
-  const [answers, setAnswers] = useState<PreferenceAnswers>(() =>
-    prefillFor(mode, questions, profile, tripPreference),
+  const [initialAnswers] = useState<PreferenceAnswers>(() =>
+    prefillAnswers(mode, questions, profile, tripPreference),
   );
-  // Someone revisiting a deck they've finished lands on the summary and
-  // changes the one thing they came for; a first run starts at question 1.
-  const [step, setStep] = useState(answeredBefore ? questions.length : 0);
+  const [answers, setAnswers] = useState<PreferenceAnswers>(initialAnswers);
+  // A deep link opens its question; someone revisiting a deck they've
+  // finished lands on the summary and changes the one thing they came for;
+  // a first run — or a saved run with every question skipped, where a review
+  // of eight blanks is no help — starts at question 1.
+  const [step, setStep] = useState(() =>
+    startIndex >= 0
+      ? startIndex
+      : answeredBefore && questions.some((q) => hasAnswer(initialAnswers[q.id]))
+        ? questions.length
+        : 0,
+  );
+  // True while the current question was opened from the review list (or a
+  // deep link): answering it goes back there instead of on to the next one.
+  const [editingOne, setEditingOne] = useState(startIndex >= 0);
   const [error, setError] = useState<string | null>(null);
   const [pending, startTransition] = useTransition();
   const router = useRouter();
@@ -88,6 +128,9 @@ export function PreferenceDeck({
    * into sessionStorage makes the deck resumable. Read in an effect, never
    * during render: the server has no sessionStorage, and reading during
    * render guarantees a hydration mismatch.
+   *
+   * A deep link keeps the draft's answers but not its step: the member asked
+   * for a specific question, so that's where they land.
    */
   const [restored, setRestored] = useState(false);
   useEffect(() => {
@@ -99,7 +142,9 @@ export function PreferenceDeck({
           answers: PreferenceAnswers;
         };
         if (draft && typeof draft.step === "number" && draft.answers) {
-          setStep(Math.min(Math.max(draft.step, 0), questions.length));
+          if (startIndex < 0) {
+            setStep(Math.min(Math.max(draft.step, 0), questions.length));
+          }
           setAnswers(draft.answers);
         }
       }
@@ -107,7 +152,7 @@ export function PreferenceDeck({
       // A corrupt or unavailable draft just means starting fresh.
     }
     setRestored(true);
-  }, [draftKey, questions.length]);
+  }, [draftKey, questions.length, startIndex]);
 
   useEffect(() => {
     if (!restored) return; // Don't clobber the stored draft before reading it.
@@ -119,26 +164,53 @@ export function PreferenceDeck({
   }, [restored, draftKey, step, answers]);
 
   /*
-   * Every step change the member makes moves focus to the new step's
-   * heading. Without it, the control they used (a tile, Back, Continue)
-   * either unmounts and drops focus on <body>, or survives and silently
-   * becomes a different question's control. The restore above doesn't set
-   * the flag, so loading the page never steals focus.
+   * Every step change the member makes moves focus: to the new step's
+   * heading, or — when an edit returns to the review — to the row they just
+   * changed, so they land where they left off. Without it, the control they
+   * used (a tile, Back, Continue) either unmounts and drops focus on <body>,
+   * or survives and silently becomes a different question's control. The
+   * restore above doesn't set a target, so loading the page never steals
+   * focus.
    */
   const headingRef = useRef<HTMLHeadingElement>(null);
-  const focusHeading = useRef(false);
-  function showStep(next: number | ((current: number) => number)) {
-    focusHeading.current = true;
+  const rowRefs = useRef<(HTMLButtonElement | null)[]>([]);
+  const focusTarget = useRef<"heading" | number | null>(null);
+  const advanceTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  function showStep(
+    next: number,
+    options: { editingOne?: boolean; focusRow?: number } = {},
+  ) {
+    if (advanceTimer.current) {
+      clearTimeout(advanceTimer.current);
+      advanceTimer.current = null;
+    }
+    focusTarget.current = options.focusRow ?? "heading";
+    setEditingOne(options.editingOne ?? false);
     setStep(next);
   }
+
   useEffect(() => {
-    if (!focusHeading.current) return;
-    focusHeading.current = false;
-    headingRef.current?.focus();
+    const target = focusTarget.current;
+    if (target === null) return;
+    focusTarget.current = null;
+    if (typeof target === "number" && rowRefs.current[target]) {
+      rowRefs.current[target]?.focus();
+    } else {
+      headingRef.current?.focus();
+    }
   }, [step]);
+
+  useEffect(
+    () => () => {
+      if (advanceTimer.current) clearTimeout(advanceTimer.current);
+    },
+    [],
+  );
 
   const question = questions[step];
   const onReview = step === questions.length;
+  const answer = question ? answers[question.id] : undefined;
 
   // The review step is the last "step", so it gets a dot of its own.
   const stepLabels = [...questions.map((q) => q.prompt), "All your answers"];
@@ -151,8 +223,22 @@ export function PreferenceDeck({
     setAnswers((prev) => ({ ...prev, [id]: value }));
   }
 
+  /** Moves on from the current question: to the next, or back to review. */
   function advance() {
-    showStep((s) => Math.min(s + 1, questions.length));
+    showStep(stepAfterAnswer(step, questions.length, editingOne), {
+      focusRow: editingOne ? step : undefined,
+    });
+  }
+
+  /** A tile tap: show it picked for a beat, then move on by itself. */
+  function pickSingle(value: string) {
+    if (!question) return;
+    record(question.id, value);
+    if (advanceTimer.current) return; // A double tap shouldn't skip a question.
+    advanceTimer.current = setTimeout(() => {
+      advanceTimer.current = null;
+      advance();
+    }, AUTO_ADVANCE_MS);
   }
 
   /**
@@ -200,47 +286,69 @@ export function PreferenceDeck({
     });
   }
 
+  // A returning member isn't skipping anything by leaving; they're done.
+  const leaveLabel = answeredBefore
+    ? "Close"
+    : mode === "profile"
+      ? "Skip for now"
+      : "Finish later";
+  // Single-select advances on tap, so Continue only appears when there's
+  // already an answer to keep — the trip deck's inherited "usual" answer, or
+  // a revisit. Without it, the only way past a pre-filled question was Skip,
+  // which cleared the very answer the member meant to keep.
+  const showContinue =
+    !onReview && (needsContinue(question) || hasAnswer(answer));
+
   return (
-    <div className="mx-auto flex min-h-[70vh] w-full max-w-lg flex-col">
-      {/* With 24px dot targets, a full bank (9 dots) and the two links don't
-          share one line at 375px — so the row wraps rather than squeezing
-          the targets back down. */}
-      <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
-        <ProgressDots
-          labels={stepLabels}
-          current={step}
-          answered={stepAnswered}
-          onJump={showStep}
-        />
-        <div className="flex items-center gap-4">
+    <div className="mx-auto flex min-h-[calc(100dvh-4rem)] w-full max-w-lg flex-col sm:min-h-0">
+      <div className="flex items-center justify-between gap-3">
+        <p className="min-w-0 truncate text-[11px] font-semibold uppercase tracking-[0.14em] text-stone-600">
+          {eyebrow}
+        </p>
+        <div className="-mr-2 flex shrink-0 items-center">
           {!onReview && (
             <button
               type="button"
               onClick={() => showStep(questions.length)}
-              className="flex items-center gap-1 text-xs font-medium text-stone-600 transition-colors hover:text-ink"
+              className="flex min-h-9 items-center gap-1 rounded-full px-2 text-xs font-medium text-stone-600 transition-colors hover:text-ink"
             >
-              <List size={13} />
-              See all answers
+              <List size={13} aria-hidden />
+              All answers
             </button>
           )}
           <button
             type="button"
             onClick={leave}
-            className="text-xs font-medium text-stone-600 transition-colors hover:text-ink"
+            disabled={pending}
+            className="min-h-9 rounded-full px-2 text-xs font-medium text-stone-600 transition-colors hover:text-ink"
           >
-            {mode === "profile" ? "Skip for now" : "Finish later"}
+            {leaveLabel}
           </button>
         </div>
       </div>
 
-      <div className="mt-8 flex-1">
+      <div className="mt-2 flex items-center justify-between gap-3">
+        <ProgressDots
+          labels={stepLabels}
+          current={step}
+          answered={stepAnswered}
+          onJump={(index) => showStep(index)}
+        />
+        <p className="shrink-0 text-xs tabular-nums text-stone-500">
+          {onReview ? "Review" : `${step + 1} of ${questions.length}`}
+        </p>
+      </div>
+
+      <div className="mt-6 flex-1">
         {onReview ? (
           <ReviewStep
             questions={questions}
             answers={answers}
-            onJumpTo={showStep}
+            initialAnswers={initialAnswers}
+            onJumpTo={(index) => showStep(index, { editingOne: true })}
             returning={answeredBefore}
             headingRef={headingRef}
+            rowRefs={rowRefs}
           />
         ) : (
           <QuestionStep
@@ -249,139 +357,155 @@ export function PreferenceDeck({
             key={question.id}
             question={question}
             headingRef={headingRef}
-            answer={answers[question.id]}
-            /* Show the "same as usual" badge only while the answer still
+            answer={answer}
+            /* Show the "usual answer" badge only while the answer still
                matches what the profile supplied. */
             inherited={
               mode === "trip" &&
               inheritsFromProfile(question) &&
-              sameAnswer(
-                answers[question.id],
-                profileDefaultFor(question, profile),
+              sameAnswer(answer, profileDefaultFor(question, profile))
+            }
+            elsewhere={pickedElsewhere(questions, answers, question)}
+            onSingle={pickSingle}
+            onToggle={(value) =>
+              setAnswers((prev) =>
+                toggleMultiAnswer(questions, prev, question, value),
               )
             }
-            onSingle={(value) => {
-              record(question.id, value);
-              // Auto-advance: one tap per question is the whole point.
-              advance();
-            }}
-            onMulti={(value) => record(question.id, value)}
             onText={(value) => record(question.id, value)}
+            onSubmit={advance}
           />
         )}
       </div>
 
       <FormError message={error} className="mt-4" />
 
-      <div className="mt-8 flex items-center justify-between gap-3 pb-4">
-        <button
-          type="button"
-          onClick={() => showStep((s) => Math.max(s - 1, 0))}
-          disabled={step === 0}
-          className="flex items-center gap-1.5 rounded-full px-3 py-2 text-sm font-medium text-stone-600 transition-colors hover:text-ink disabled:invisible"
-        >
-          <ArrowLeft size={15} />
-          Back
-        </button>
+      {/* Sticky on phones so Continue is reachable without scrolling past
+          twelve interest tiles; the safe-area inset keeps it clear of the
+          home indicator when Roam runs as an installed app. */}
+      <div className="sticky bottom-0 -mx-4 mt-6 border-t border-stone-200/70 bg-cream/95 px-4 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] backdrop-blur sm:static sm:mx-0 sm:border-0 sm:bg-transparent sm:px-0 sm:backdrop-blur-none">
+        <div className="flex items-center justify-between gap-2">
+          {editingOne && !onReview ? (
+            <button
+              type="button"
+              onClick={() => showStep(questions.length, { focusRow: step })}
+              className="flex min-h-10 items-center gap-1.5 rounded-full px-3 text-sm font-medium text-stone-600 transition-colors hover:text-ink"
+            >
+              <ArrowLeft size={15} aria-hidden />
+              All answers
+            </button>
+          ) : (
+            <button
+              type="button"
+              onClick={() => showStep(Math.max(step - 1, 0))}
+              disabled={step === 0}
+              className="flex min-h-10 items-center gap-1.5 rounded-full px-3 text-sm font-medium text-stone-600 transition-colors hover:text-ink disabled:invisible"
+            >
+              <ArrowLeft size={15} aria-hidden />
+              Back
+            </button>
+          )}
 
-        {onReview ? (
-          <button
-            type="button"
-            onClick={save}
-            disabled={pending}
-            className="flex items-center gap-2 rounded-full bg-pine px-5 py-2.5 text-sm font-medium text-white transition-colors hover:bg-pine-dark disabled:opacity-60"
-          >
-            <Check size={16} />
-            {pending ? "Saving…" : "Save answers"}
-          </button>
-        ) : needsContinue(question) ? (
-          <button
-            type="button"
-            onClick={advance}
-            className="rounded-full bg-pine px-5 py-2.5 text-sm font-medium text-white transition-colors hover:bg-pine-dark"
-          >
-            Continue
-          </button>
-        ) : (
-          <button
-            type="button"
-            onClick={skip}
-            className="rounded-full px-4 py-2 text-sm font-medium text-stone-600 transition-colors hover:text-ink"
-          >
-            Skip this one
-          </button>
-        )}
+          {onReview ? (
+            <button
+              type="button"
+              onClick={save}
+              disabled={pending}
+              className="flex min-h-11 items-center gap-2 rounded-full bg-pine px-5 text-sm font-medium text-white transition-colors hover:bg-pine-dark disabled:opacity-60"
+            >
+              <Check size={16} aria-hidden />
+              {pending ? "Saving…" : "Save answers"}
+            </button>
+          ) : (
+            <div className="flex items-center gap-1">
+              <button
+                type="button"
+                onClick={skip}
+                className={`min-h-10 rounded-full px-4 text-sm font-medium transition-colors ${
+                  showContinue
+                    ? "text-stone-600 hover:text-ink"
+                    : "border border-stone-300 text-stone-700 hover:border-stone-400 hover:text-ink"
+                }`}
+              >
+                Skip this one
+              </button>
+              {showContinue && (
+                <button
+                  type="button"
+                  onClick={advance}
+                  className="min-h-11 rounded-full bg-pine px-5 text-sm font-medium text-white transition-colors hover:bg-pine-dark"
+                >
+                  {editingOne ? "Done" : "Continue"}
+                </button>
+              )}
+            </div>
+          )}
+        </div>
       </div>
-
-      {!onReview && needsContinue(question) && (
-        <button
-          type="button"
-          onClick={skip}
-          className="pb-4 text-center text-xs font-medium text-stone-600 transition-colors hover:text-ink"
-        >
-          Skip this one
-        </button>
-      )}
     </div>
   );
 }
 
 /**
- * Whether a step counts as answered, for the progress dots and the review
- * tally. Stricter than `id in answers`: emptying a text box or deselecting
- * every tile leaves a value behind that saves as nothing, and a dot that
- * claims otherwise would send someone hunting for a gap that isn't there.
+ * For a "loves" or "would skip" question: the tags already sitting on the
+ * other side, each mapped to that side's label, so a tile can say where it is
+ * now before picking it moves it.
  */
-function hasAnswer(
-  value: string | string[] | undefined,
-): value is string | string[] {
-  if (value === undefined) return false;
-  return Array.isArray(value) ? value.length > 0 : value.trim() !== "";
+function pickedElsewhere(
+  questions: readonly PreferenceQuestion[],
+  answers: PreferenceAnswers,
+  question: PreferenceQuestion,
+): Map<string, string> {
+  const elsewhere = new Map<string, string>();
+  for (const other of counterpartQuestions(questions, question)) {
+    const theirs = answers[other.id];
+    if (!Array.isArray(theirs)) continue;
+    for (const tag of theirs) elsewhere.set(tag, shortLabelFor(other));
+  }
+  return elsewhere;
 }
 
-/** Multi-select and text steps need an explicit Continue; tiles auto-advance. */
+/** Multi-select and text steps always offer Continue; tiles auto-advance. */
 function needsContinue(question: PreferenceQuestion | undefined): boolean {
   return question?.kind === "multi-select" || question?.kind === "text";
-}
-
-/** Whether an answer still equals the default it was seeded from. */
-function sameAnswer(
-  answer: string | string[] | undefined,
-  fallback: string | string[] | undefined,
-): boolean {
-  if (answer === undefined || fallback === undefined) return false;
-  if (Array.isArray(answer) && Array.isArray(fallback)) {
-    return (
-      answer.length === fallback.length &&
-      [...answer].sort().join() === [...fallback].sort().join()
-    );
-  }
-  return answer === fallback;
 }
 
 function QuestionStep({
   question,
   answer,
   inherited,
+  elsewhere,
   headingRef,
   onSingle,
-  onMulti,
+  onToggle,
   onText,
+  onSubmit,
 }: {
   question: PreferenceQuestion;
   answer: string | string[] | undefined;
   /** True while this answer is still the member's usual one, carried over. */
   inherited: boolean;
+  /** Tags picked on the opposite interest question, with that question's label. */
+  elsewhere: ReadonlyMap<string, string>;
   headingRef: React.Ref<HTMLHeadingElement>;
   onSingle: (value: string) => void;
-  onMulti: (value: string[]) => void;
+  onToggle: (value: string) => void;
   onText: (value: string) => void;
+  /** Continue from the keyboard (Ctrl/⌘+Enter in a text answer). */
+  onSubmit: () => void;
 }) {
   const picked = Array.isArray(answer) ? answer : [];
   const options = question.options ?? [];
   const headingId = useId();
   const hintId = useId();
+  const counterId = useId();
   const describedBy = question.hint ? hintId : undefined;
+  // Label-only options (interests, lodging, regions) don't need a tall card
+  // each; a compact row halves the height of a twelve-tile question.
+  const compact = options.every((option) => !option.description);
+  const gridClass = compact
+    ? "grid grid-cols-2 gap-2.5 sm:grid-cols-3"
+    : "grid grid-cols-2 gap-3";
 
   /*
    * Single-choice tiles are a radio group with a roving tabindex: one Tab
@@ -415,6 +539,12 @@ function QuestionStep({
     radios[(target + radios.length) % radios.length].focus();
   }
 
+  const text = typeof answer === "string" ? answer : "";
+  // The count only matters near the limit; showing it from the first
+  // keystroke makes a two-word answer feel like a form to fill.
+  const showCount =
+    question.maxLength !== undefined && text.length >= question.maxLength * 0.8;
+
   return (
     <div>
       <h1
@@ -432,50 +562,71 @@ function QuestionStep({
       )}
       {inherited && (
         <p className="mt-3 inline-block rounded-full bg-pine-soft px-3 py-1 text-xs font-medium text-pine-dark">
-          Same as usual — change it just for this trip
+          Your usual answer. Change it for this trip only.
         </p>
       )}
 
       <div className="mt-6">
         {question.kind === "text" ? (
-          // Controlled, so the field always shows this question's answer.
-          // Uncontrolled, React would reuse one textarea node across
-          // consecutive text questions and carry the previous answer over.
-          <textarea
-            name={question.id}
-            rows={3}
-            maxLength={question.maxLength}
-            placeholder={question.placeholder}
-            value={typeof answer === "string" ? answer : ""}
-            onChange={(e) => onText(e.target.value)}
-            aria-labelledby={headingId}
-            aria-describedby={describedBy}
-            className={inputClass}
-          />
+          <>
+            {/* Controlled, so the field always shows this question's answer.
+                Uncontrolled, React would reuse one textarea node across
+                consecutive text questions and carry the previous answer over. */}
+            <textarea
+              name={question.id}
+              rows={3}
+              maxLength={question.maxLength}
+              placeholder={question.placeholder}
+              value={text}
+              onChange={(e) => onText(e.target.value)}
+              onKeyDown={(e) => {
+                // Plain Enter stays a newline; the modifier is the shortcut.
+                if (e.key === "Enter" && (e.metaKey || e.ctrlKey)) {
+                  e.preventDefault();
+                  onSubmit();
+                }
+              }}
+              aria-labelledby={headingId}
+              aria-describedby={
+                [describedBy, showCount ? counterId : undefined]
+                  .filter(Boolean)
+                  .join(" ") || undefined
+              }
+              className={inputClass}
+            />
+            {showCount && (
+              <p
+                id={counterId}
+                className="mt-1.5 text-right text-xs tabular-nums text-stone-500"
+              >
+                {text.length} / {question.maxLength} characters
+              </p>
+            )}
+          </>
         ) : question.kind === "multi-select" ? (
           <div
             role="group"
             aria-labelledby={headingId}
             aria-describedby={describedBy}
-            className="grid grid-cols-2 gap-3"
+            className={gridClass}
           >
-            {options.map((option) => (
-              <OptionTile
-                key={option.value}
-                role="checkbox"
-                emoji={option.emoji}
-                label={option.label}
-                description={option.description}
-                checked={picked.includes(option.value)}
-                onClick={() =>
-                  onMulti(
-                    picked.includes(option.value)
-                      ? picked.filter((v) => v !== option.value)
-                      : [...picked, option.value],
-                  )
-                }
-              />
-            ))}
+            {options.map((option) => {
+              const checked = picked.includes(option.value);
+              const where = elsewhere.get(option.value);
+              return (
+                <OptionTile
+                  key={option.value}
+                  role="checkbox"
+                  compact={compact}
+                  emoji={option.emoji}
+                  label={option.label}
+                  description={option.description}
+                  note={!checked && where ? `In “${where}”` : undefined}
+                  checked={checked}
+                  onClick={() => onToggle(option.value)}
+                />
+              );
+            })}
           </div>
         ) : (
           <div
@@ -483,12 +634,13 @@ function QuestionStep({
             aria-labelledby={headingId}
             aria-describedby={describedBy}
             onKeyDown={moveRadioFocus}
-            className="grid grid-cols-2 gap-3"
+            className={gridClass}
           >
             {options.map((option, index) => (
               <OptionTile
                 key={option.value}
                 role="radio"
+                compact={compact}
                 emoji={option.emoji}
                 label={option.label}
                 description={option.description}
@@ -512,16 +664,22 @@ function QuestionStep({
 function ReviewStep({
   questions,
   answers,
+  initialAnswers,
   onJumpTo,
   returning,
   headingRef,
+  rowRefs,
 }: {
   questions: readonly PreferenceQuestion[];
   answers: PreferenceAnswers;
+  /** What the deck opened with, so edits made this run can be marked. */
+  initialAnswers: PreferenceAnswers;
   onJumpTo: (step: number) => void;
   /** True when the member already had answers before this run. */
   returning: boolean;
   headingRef: React.Ref<HTMLHeadingElement>;
+  /** Filled with each row's button, so an edit can hand focus back to it. */
+  rowRefs: React.RefObject<(HTMLButtonElement | null)[]>;
 }) {
   const answered = questions.filter((q) => hasAnswer(answers[q.id]));
   // Reachable at any point now, not just by walking to the end — so the copy
@@ -535,127 +693,62 @@ function ReviewStep({
         tabIndex={-1}
         className="font-display text-3xl leading-tight outline-none"
       >
-        {complete && !returning ? "That's everything." : "Your answers"}
+        {complete && !returning ? "All done" : "Your answers"}
       </h1>
       <p className="mt-2 text-sm leading-relaxed text-stone-600">
         {complete
-          ? "Tap anything to change it."
-          : `${answered.length} of ${questions.length} answered. Tap any question to fill it in or change it — blanks stay blank.`}
+          ? "Tap a question to change it."
+          : `${answered.length} of ${questions.length} answered. Tap a question to answer or change it. Anything you skip stays blank.`}
       </p>
 
       <ul className="mt-6 space-y-2">
-        {questions.map((question, index) => (
-          <li key={question.id}>
-            <button
-              type="button"
-              onClick={() => onJumpTo(index)}
-              className="flex w-full items-start justify-between gap-4 rounded-xl border border-stone-200 bg-white px-4 py-3 text-left transition-colors hover:border-pine/40"
-            >
-              <span className="text-sm text-stone-500">{question.prompt}</span>
-              {/* Gaps read as gaps: a dimmed "Skipped" doesn't carry the same
-                  weight as a real answer when scanning the list. */}
-              <span
-                className={`shrink-0 text-sm font-medium ${
-                  hasAnswer(answers[question.id])
-                    ? "text-ink"
-                    : "text-stone-500"
-                }`}
+        {questions.map((question, index) => {
+          const summary = summarizeAnswer(question, answers[question.id]);
+          // Only meaningful against answers that were already saved.
+          const changed =
+            returning &&
+            answerChanged(initialAnswers[question.id], answers[question.id]);
+          return (
+            <li key={question.id}>
+              <button
+                type="button"
+                ref={(node) => {
+                  rowRefs.current[index] = node;
+                }}
+                onClick={() => onJumpTo(index)}
+                className="flex w-full items-center gap-3 rounded-xl border border-stone-200 bg-white px-4 py-3 text-left outline-none transition-colors hover:border-pine/40 focus-visible:ring-2 focus-visible:ring-pine"
               >
-                {summarize(question, answers[question.id])}
-              </span>
-            </button>
-          </li>
-        ))}
+                <span className="min-w-0 flex-1">
+                  <span className="flex items-baseline gap-2 text-xs text-stone-500">
+                    <span className="min-w-0">{question.prompt}</span>
+                    {changed && (
+                      <span className="shrink-0 rounded-full bg-pine-soft px-1.5 py-px text-[11px] font-medium text-pine-dark">
+                        Changed
+                      </span>
+                    )}
+                  </span>
+                  {/* Gaps read as gaps: a dimmed "Skipped" doesn't carry the
+                      same weight as a real answer when scanning the list. */}
+                  <span
+                    className={`mt-0.5 line-clamp-2 text-sm ${
+                      summary ? "font-medium text-ink" : "text-stone-500"
+                    }`}
+                  >
+                    {summary ?? "Skipped"}
+                  </span>
+                </span>
+                <ChevronRight
+                  size={16}
+                  aria-hidden
+                  className="shrink-0 text-stone-400"
+                />
+              </button>
+            </li>
+          );
+        })}
       </ul>
     </div>
   );
-}
-
-/** A short display value for the review list. */
-function summarize(
-  question: PreferenceQuestion,
-  answer: string | string[] | undefined,
-): string {
-  if (!hasAnswer(answer)) return "Skipped";
-
-  if (Array.isArray(answer)) {
-    const isInterests =
-      question.target.kind === "interests" ||
-      question.target.kind === "tripInterests";
-    if (isInterests) {
-      return answer.length <= 2
-        ? answer.map((tag) => INTEREST_LABELS[tag as InterestTag]).join(", ")
-        : `${answer.length} picked`;
-    }
-    return `${answer.length} picked`;
-  }
-
-  if (question.kind === "text") {
-    const text = answer.trim();
-    if (!text) return "Skipped";
-    return text.length > 24 ? `${text.slice(0, 24)}…` : text;
-  }
-
-  const option = question.options?.find((o) => o.value === answer);
-  return option ? `${option.emoji} ${option.label}` : answer;
-}
-
-/**
- * Seeds the deck so editing starts from the current state rather than a blank
- * run. In trip mode a question the member hasn't answered for this trip falls
- * back to their profile answer, which is what makes the overlapping questions
- * one-tap confirmations instead of a re-interrogation.
- */
-function prefillFor(
-  mode: "profile" | "trip",
-  questions: readonly PreferenceQuestion[],
-  profile: TravelProfileSummary | null,
-  tripPreference: TripPreferenceSummary | null,
-): PreferenceAnswers {
-  const answers: PreferenceAnswers = {};
-
-  for (const question of questions) {
-    const { target } = question;
-
-    if (mode === "profile") {
-      if (target.kind === "profileField") {
-        const value = profile?.[target.field];
-        if (value != null && value !== "") answers[question.id] = value;
-      } else if (target.kind === "interests" && profile) {
-        // Match on sign, not the exact weight, so a value that has drifted
-        // still reads back as the answer it came from.
-        const wanted = Math.sign(target.weight);
-        const tags = profile.interests
-          .filter((interest) => Math.sign(interest.weight) === wanted)
-          .map((interest) => interest.tag);
-        if (tags.length > 0) answers[question.id] = tags;
-      }
-      continue;
-    }
-
-    if (target.kind === "tripField") {
-      const stored = tripPreference?.[target.field];
-      if (stored != null && stored !== "") {
-        answers[question.id] = String(stored);
-        continue;
-      }
-    } else if (target.kind === "tripInterests" && tripPreference) {
-      const wanted = Math.sign(target.weight);
-      const tags = tripPreference.interests
-        .filter((interest) => Math.sign(interest.weight) === wanted)
-        .map((interest) => interest.tag);
-      if (tags.length > 0) {
-        answers[question.id] = tags;
-        continue;
-      }
-    }
-
-    // No trip-specific answer yet: inherit the member's usual one.
-    const inherited = profileDefaultFor(question, profile);
-    if (inherited !== undefined) answers[question.id] = inherited;
-  }
-
-  return answers;
 }
 
 const inputClass =
