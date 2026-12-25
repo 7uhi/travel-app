@@ -11,6 +11,8 @@ import { AiSuggestions } from "@/components/ideas/AiSuggestions";
 import { IdeaCard } from "@/components/ideas/IdeaCard";
 import { isAiSuggestionsEnabled } from "@/lib/ai/config";
 
+export const metadata = { title: "Ideas" };
+
 export default async function TripIdeasPage({
   params,
 }: {

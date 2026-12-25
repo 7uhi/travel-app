@@ -1,6 +1,9 @@
 import { PrismaPg } from "@prisma/adapter-pg";
 
 import { PrismaClient } from "../generated/prisma/client";
+import { assertSafeDevDatabase } from "./dev-database";
+
+assertSafeDevDatabase(process.env);
 
 // Reuse a single PrismaClient across hot reloads in development so we don't
 // exhaust the database connection pool.

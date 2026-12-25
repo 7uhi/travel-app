@@ -9,6 +9,8 @@ import { LoadError } from "@/components/LoadError";
 import { TripHeader } from "@/components/TripHeader";
 import { PackingTabs } from "@/components/packing/PackingTabs";
 
+export const metadata = { title: "Packing" };
+
 export default async function TripPackingPage({
   params,
 }: {

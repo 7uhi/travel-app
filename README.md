@@ -47,6 +47,11 @@ Prisma 7 + PostgreSQL, and Auth.js (NextAuth v5) with Google sign-in.
    npm run dev
    ```
 
+   `npm run dev` only connects to a database on your own machine, so a
+   production connection string left in `.env` can't change real data. If you
+   do need a remote development database, set `ALLOW_REMOTE_DATABASE=1`.
+   Prisma commands such as `prisma migrate` don't have this check.
+
    Open <http://localhost:3000>. To browse the UI without a database or
    Google credentials, visit <http://localhost:3000/preview> for a static
    demo dashboard.
@@ -124,6 +129,7 @@ lib/
 types/index.ts                             JSON-safe types crossing to the client
 app/
   /                landing + Google sign-in
+  /signin          branded sign-in; returns to the page or invite you came from
   /onboarding      the account-level travel profile deck (first sign-in)
   /trips           your trips → /trips/[id] itinerary → /trips/[id]/expenses
                    → /trips/[id]/preferences (+ /onboarding, the trip deck)

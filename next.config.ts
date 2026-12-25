@@ -10,8 +10,7 @@ const isDev = process.env.NODE_ENV === "development";
  * force every page to render dynamically. Inline scripts/styles stay allowed
  * because Next.js emits them; everything else is locked to our own origin.
  *
- * - img-src: Google profile photos (components/Avatar.tsx), and the provider
- *   logo on Auth.js's built-in /api/auth/signin page.
+ * - img-src: Google profile photos (components/Avatar.tsx).
  * - form-action: sign-in is a form POST that redirects to Google, and
  *   browsers apply form-action to that redirect.
  * - frame-ancestors 'none': nothing may embed the app (clickjacking).
@@ -22,7 +21,7 @@ const csp = [
   "default-src 'self'",
   `script-src 'self' 'unsafe-inline'${isDev ? " 'unsafe-eval'" : ""}`,
   "style-src 'self' 'unsafe-inline'",
-  "img-src 'self' blob: data: https://*.googleusercontent.com https://authjs.dev",
+  "img-src 'self' blob: data: https://*.googleusercontent.com",
   "font-src 'self'",
   ["connect-src 'self'", sentryIngestOrigin()].filter(Boolean).join(" "),
   "object-src 'none'",

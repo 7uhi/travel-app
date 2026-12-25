@@ -6,6 +6,8 @@ import { LoadError } from "@/components/LoadError";
 import { PreferenceDeck } from "@/components/preferences/PreferenceDeck";
 import { safeLocalPath } from "@/lib/navigation";
 
+export const metadata = { title: "Your travel profile" };
+
 /**
  * The account-level travel profile deck, shown just after a member first signs
  * in and reachable later to edit. Deliberately skippable: most people arrive
@@ -19,7 +21,7 @@ export default async function ProfileOnboardingPage({
   searchParams: Promise<{ next?: string; q?: string }>;
 }) {
   const session = await auth();
-  if (!session?.user) redirect("/api/auth/signin?callbackUrl=/onboarding");
+  if (!session?.user) redirect("/signin?callbackUrl=/onboarding");
 
   const profileRes = await getMyProfile();
   if (!profileRes.success) return <LoadError message={profileRes.error} />;

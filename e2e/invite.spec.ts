@@ -4,7 +4,11 @@ import { INVITE_TOKEN, TRIP, USERS, createUser, seedSharedDinner } from "./seed"
 test("signed-out visitors are sent to sign in and back to the invite", async ({ page }) => {
   await page.goto(`/invite/${INVITE_TOKEN}`);
 
-  await expect(page).toHaveURL(/\/api\/auth\/signin/);
+  await expect(page).toHaveURL(/\/signin\?/);
+  await expect(
+    page.getByRole("heading", { level: 1, name: "You're invited to a trip" }),
+  ).toBeVisible();
+  await expect(page.getByRole("button", { name: "Sign in with Google" })).toBeVisible();
   expect(new URL(page.url()).searchParams.get("callbackUrl")).toContain(`/invite/${INVITE_TOKEN}`);
 });
 

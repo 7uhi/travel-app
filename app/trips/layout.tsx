@@ -13,6 +13,6 @@ export default async function TripsLayout({
   children: React.ReactNode;
 }) {
   const session = await auth();
-  if (!session?.user) redirect("/api/auth/signin?callbackUrl=/trips");
+  if (!session?.user) redirect("/signin?callbackUrl=/trips");
   return children;
 }

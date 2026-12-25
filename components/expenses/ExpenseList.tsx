@@ -133,8 +133,10 @@ function ExpenseRow({
               image={expense.paidBy.image}
               size={16}
             />
-            <span className="min-w-0 truncate">
-              {expense.paidBy.name ?? "Someone"} paid · {label} · split{" "}
+            <span className="min-w-0 line-clamp-2 sm:line-clamp-1">
+              {expense.paidBy.name ?? "Someone"} paid ·{" "}
+              {/* The icon already shows the category where space is tight. */}
+              <span className="max-sm:sr-only">{label} · </span>split{" "}
               {splitCount} {splitCount === 1 ? "way" : "ways"}
             </span>
           </span>

@@ -539,7 +539,7 @@ describe("profileToPromptContext", () => {
         "  Deal-breakers: 6am wake-ups",
         "CONFLICTS",
         // Same severity, so the tie-break is kind: "budget" before "interest".
-        "  budget: 1 on a shoestring, 1 ready to spend",
+        "  budget: 1 ready to spend, 1 on a shoestring",
         "  NIGHTLIFE: 1 keen, 1 would skip",
       ].join("\n"),
     );
@@ -554,7 +554,7 @@ describe("profileToPromptContext", () => {
       ],
     });
     expect(block).toContain(
-      "Region: no compatible option (want different regions: ASIA vs EUROPE)",
+      "Region: no compatible option (want different regions: Asia vs Europe)",
     );
   });
 
@@ -592,7 +592,7 @@ describe("profileToPromptContext", () => {
       ],
     });
     expect(block).toContain("CONFLICTS");
-    expect(block).toContain("climate: want different weather: COLD vs WARM");
+    expect(block).toContain("climate: want different weather: Cold vs Warm");
   });
 });
 
@@ -612,7 +612,7 @@ describe("findTripConflicts", () => {
       againstUserIds: ["a"],
     });
     expect(conflicts[0].summary).toBe(
-      "want different regions: ASIA vs EUROPE",
+      "want different regions: Asia vs Europe",
     );
   });
 
@@ -653,5 +653,20 @@ describe("findTripConflicts", () => {
     expect(findTripConflicts([...prefs].reverse())).toEqual(
       findTripConflicts(prefs),
     );
+  });
+});
+
+describe("conflict summaries", () => {
+  it("names the sides in the same order as the people listed after them", () => {
+    const summaries = findPreferenceConflicts([
+      profile("slow", { pace: "RELAXED", budgetTier: "SHOESTRING", dayRhythm: "EARLY_BIRD" }),
+      profile("fast", { pace: "PACKED", budgetTier: "LUXURY", dayRhythm: "NIGHT_OWL" }),
+    ]).map((c) => [c.kind, c.summary, c.forUserIds, c.againstUserIds]);
+
+    expect(summaries).toEqual([
+      ["budget", "1 ready to spend, 1 on a shoestring", ["fast"], ["slow"]],
+      ["pace", "1 for packed days, 1 for a slow pace", ["fast"], ["slow"]],
+      ["dayRhythm", "1 out late, 1 up at dawn", ["fast"], ["slow"]],
+    ]);
   });
 });

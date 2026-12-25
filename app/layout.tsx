@@ -14,7 +14,7 @@ const inter = Inter({
 });
 
 export const metadata: Metadata = {
-  title: "Roam — travel planner",
+  title: { default: "Roam — travel planner", template: "%s — Roam" },
   description: "Plan trips day by day, together.",
   applicationName: "Roam",
   appleWebApp: {

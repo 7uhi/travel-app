@@ -11,6 +11,8 @@ import Google from "next-auth/providers/google";
 export default {
   providers: [Google],
   session: { strategy: "jwt" },
+  // Our own page for sign-in, and for errors on the way back from Google.
+  pages: { signIn: "/signin", error: "/signin" },
   callbacks: {
     session({ session, token }) {
       // token.sub is the database user id (set by the adapter at sign-in)

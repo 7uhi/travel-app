@@ -16,6 +16,8 @@ import { CurrencyPicker } from "@/components/expenses/CurrencyPicker";
 import { ExpenseList } from "@/components/expenses/ExpenseList";
 import { summarizeTripAmounts } from "@/lib/currencies";
 
+export const metadata = { title: "Expenses" };
+
 export default async function TripExpensesPage({
   params,
 }: {

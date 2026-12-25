@@ -4,7 +4,7 @@ import { ContactEmail, LegalPage } from "@/components/legal/LegalPage";
 import { MINIMUM_AGE } from "@/lib/legal";
 
 export const metadata = {
-  title: "Terms of service — Roam",
+  title: "Terms of service",
   description: "The rules for using Roam.",
 };
 

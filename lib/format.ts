@@ -50,14 +50,20 @@ export function formatDayDate(iso: string): string {
   }).format(new Date(iso));
 }
 
-/** "Sep 12 – 18, 2026" (collapses shared month/year) */
+/**
+ * "Sep 12 – 18, 2026" (collapses shared month/year). Node and browsers put
+ * different space characters around the dash, which would make React discard
+ * the server-rendered page, so they're all turned into plain spaces.
+ */
 export function formatDateRange(startIso: string, endIso: string): string {
   return new Intl.DateTimeFormat("en", {
     month: "short",
     day: "numeric",
     year: "numeric",
     timeZone: "UTC",
-  }).formatRange(new Date(startIso), new Date(endIso));
+  })
+    .formatRange(new Date(startIso), new Date(endIso))
+    .replace(/\s/g, " ");
 }
 
 /** "09:40" */

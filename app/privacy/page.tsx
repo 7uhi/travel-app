@@ -5,7 +5,7 @@ import { DELETED_USER_NAME } from "@/lib/account";
 import { MINIMUM_AGE } from "@/lib/legal";
 
 export const metadata = {
-  title: "Privacy policy — Roam",
+  title: "Privacy policy",
   description: "What Roam collects, who can see it, and how to delete it.",
 };
 

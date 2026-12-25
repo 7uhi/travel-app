@@ -261,7 +261,7 @@ export function TripHeader({
               <p className="font-display text-4xl">
                 {daysToGo}
                 <span className="ml-2 font-sans text-sm font-normal text-stone-500">
-                  days to {destinationShort ?? "your trip"}
+                  {daysToGo === 1 ? "day" : "days"} to {destinationShort ?? "your trip"}
                 </span>
               </p>
               <p className="mt-2 text-sm text-stone-500">
@@ -280,7 +280,7 @@ export function TripHeader({
               <p className="font-display text-4xl">
                 {trip.dayCount}
                 <span className="ml-2 font-sans text-sm font-normal text-stone-500">
-                  days traveled
+                  {trip.dayCount === 1 ? "day" : "days"} traveled
                 </span>
               </p>
               <p className="mt-2 text-sm text-stone-500">
@@ -336,7 +336,7 @@ export function TripHeader({
           <p className="font-display text-4xl">
             {trip.activityCount}
             <span className="ml-2 font-sans text-sm font-normal text-stone-500">
-              activities
+              {trip.activityCount === 1 ? "activity" : "activities"}
             </span>
           </p>
           <p className="mt-2 text-sm text-stone-500">

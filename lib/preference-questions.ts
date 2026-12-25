@@ -5,6 +5,8 @@ import type {
   LodgingStyle,
   TravelPace,
   TravelProfileSummary,
+  TravelRegion,
+  Climate,
 } from "@/types";
 
 /**
@@ -173,6 +175,25 @@ export const LODGING_LABELS: Record<LodgingStyle, string> = {
   HOTEL: "Hotels",
   BOUTIQUE: "Boutique hotels",
   CAMPING: "Camping",
+};
+
+/** Short names for "Asia vs Europe" lines, where the question's own wording won't fit. */
+export const REGION_LABELS: Record<TravelRegion, string> = {
+  ANYWHERE: "Anywhere",
+  DOMESTIC: "Domestic",
+  EUROPE: "Europe",
+  ASIA: "Asia",
+  AFRICA: "Africa",
+  NORTH_AMERICA: "North America",
+  SOUTH_AMERICA: "South America",
+  OCEANIA: "Oceania",
+};
+
+export const CLIMATE_LABELS: Record<Climate, string> = {
+  WARM: "Warm",
+  MILD: "Mild",
+  COLD: "Cold",
+  NO_PREFERENCE: "Any weather",
 };
 
 /** Every interest tag as a tile, in INTEREST_TAGS order. */
