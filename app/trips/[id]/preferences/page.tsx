@@ -12,6 +12,7 @@ import { ConflictList } from "@/components/preferences/ConflictList";
 import { GroupConsensusPanel } from "@/components/preferences/GroupConsensusPanel";
 import { MemberPreferenceCard } from "@/components/preferences/MemberPreferenceCard";
 import { ResetTripPreferencesButton } from "@/components/preferences/ResetTripPreferencesButton";
+import { isAiSuggestionsEnabled } from "@/lib/ai/config";
 import { canEditTripDetails } from "@/lib/permissions";
 import {
   aggregateGroupProfile,
@@ -30,7 +31,8 @@ export default async function TripPreferencesPage({
   const [tripRes, prefsRes, aiSettingRes] = await Promise.all([
     getTripHeader(id),
     getTripPreferences(id),
-    getTripAiSetting(id),
+    // Consent is only worth asking for when the feature can act on it.
+    isAiSuggestionsEnabled() ? getTripAiSetting(id) : null,
   ]);
 
   if (!tripRes.success) {
@@ -133,7 +135,7 @@ export default async function TripPreferencesPage({
               }
             />
             <ConflictList conflicts={conflicts} names={names} />
-            {aiSettingRes.success && (
+            {aiSettingRes?.success && (
               <AiSettingsPanel tripId={trip.id} setting={aiSettingRes.data} />
             )}
           </aside>

@@ -122,7 +122,8 @@ fixtures to qualify a real provider.
   preference summary) and an explicit confirmation checkbox; who confirmed
   and when is recorded. Disabling keeps the record. Non-owners see the
   state but cannot change it. Generation requires the global flag **and**
-  the trip setting. The panel distinguishes today's local mock ("nothing
+  the trip setting; the panel is hidden while the global flag is off, so
+  nobody is asked to consent to a feature that can't run. The panel distinguishes today's local mock ("nothing
   leaves the server") from future external processing, which this same
   consent gates. Dietary/accessibility notes stay excluded — consent here
   never covers them, and no sensitive-note sharing exists.

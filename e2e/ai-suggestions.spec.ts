@@ -157,10 +157,10 @@ test.describe("AI suggestion preview (mock, enabled)", () => {
     await page.goto(`/trips/${trip.id}/preferences`);
 
     await expect(
-      page.getByText("No single region works for the whole group yet"),
+      page.getByText("No region works for everyone yet"),
     ).toBeVisible();
     await expect(
-      page.getByText("No single climate works for the whole group yet"),
+      page.getByText("No climate works for everyone yet"),
     ).toBeVisible();
     // "Where to go" appears in both boxes; assert each in its own scope,
     // anchored on the box's unique heading (text alone matches ancestors).
@@ -255,5 +255,19 @@ test.describe("AI suggestion preview (feature disabled)", () => {
     await expect(
       page.getByRole("heading", { name: "Activity ideas" }),
     ).toBeVisible();
+  });
+
+  test("owner is not asked for AI consent", async ({ page, db, signIn }) => {
+    const { trip, owner } = await seedOwnTrip(db);
+    await signIn(owner);
+    await page.goto(`/trips/${trip.id}/preferences`);
+
+    // Wait for the page itself, so the absence below can't pass too early.
+    await expect(
+      page.getByRole("heading", { name: "What the group agrees on" }),
+    ).toBeVisible();
+    await expect(
+      page.locator('section[aria-label="AI suggestion settings"]'),
+    ).toHaveCount(0);
   });
 });
