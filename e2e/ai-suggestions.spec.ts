@@ -256,4 +256,18 @@ test.describe("AI suggestion preview (feature disabled)", () => {
       page.getByRole("heading", { name: "Activity ideas" }),
     ).toBeVisible();
   });
+
+  test("owner is not asked for AI consent", async ({ page, db, signIn }) => {
+    const { trip, owner } = await seedOwnTrip(db);
+    await signIn(owner);
+    await page.goto(`/trips/${trip.id}/preferences`);
+
+    // Wait for the page itself, so the absence below can't pass too early.
+    await expect(
+      page.getByRole("heading", { name: "What the group agrees on" }),
+    ).toBeVisible();
+    await expect(
+      page.locator('section[aria-label="AI suggestion settings"]'),
+    ).toHaveCount(0);
+  });
 });
