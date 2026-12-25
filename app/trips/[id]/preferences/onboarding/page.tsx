@@ -6,6 +6,8 @@ import { LoadError } from "@/components/LoadError";
 import { PreferenceDeck } from "@/components/preferences/PreferenceDeck";
 import { currentUserId } from "@/lib/session";
 
+export const metadata = { title: "Your answers" };
+
 /**
  * The trip deck: what this member wants out of this trip specifically.
  * Questions that also exist on their travel profile open pre-filled with their

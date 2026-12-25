@@ -22,6 +22,8 @@ import {
   resolveEffectiveProfile,
 } from "@/lib/preferences";
 
+export const metadata = { title: "Preferences" };
+
 export default async function TripPreferencesPage({
   params,
 }: {

@@ -48,7 +48,7 @@ test("deleting an account signs the person out everywhere and removes their solo
   await other.addCookies([await sessionCookie(user)]);
   const otherPage = await other.newPage();
   await otherPage.goto("/trips");
-  await expect(otherPage).toHaveURL(/\/api\/auth\/signin/);
+  await expect(otherPage).toHaveURL(/\/signin\?/);
   await other.close();
 });
 

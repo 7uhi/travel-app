@@ -12,7 +12,7 @@ import { LoadError } from "@/components/LoadError";
 import { TravelProfileCard } from "@/components/preferences/TravelProfileCard";
 import { DELETE_ACCOUNT_PHRASE, DELETED_USER_NAME } from "@/lib/account";
 
-export const metadata = { title: "Your account — Roam" };
+export const metadata = { title: "Your account" };
 
 /**
  * Account overview: who you're signed in as, your travel profile (read back,
@@ -20,7 +20,7 @@ export const metadata = { title: "Your account — Roam" };
  */
 export default async function AccountPage() {
   const session = await auth();
-  if (!session?.user) redirect("/api/auth/signin?callbackUrl=/account");
+  if (!session?.user) redirect("/signin?callbackUrl=/account");
 
   const [planRes, profileRes] = await Promise.all([
     getAccountDeletionPlan(),

@@ -9,6 +9,7 @@
  * group the same way instead of each re-deriving it.
  */
 
+import { CLIMATE_LABELS, REGION_LABELS } from "@/lib/preference-questions";
 import type {
   BudgetTier,
   Climate,
@@ -282,7 +283,10 @@ export interface PreferenceConflict {
   kind: "interest" | "pace" | "budget" | "dayRhythm" | "region" | "climate";
   /** Set only for kind "interest". */
   tag: InterestTag | null;
-  /** Display-ready one-liner, e.g. "2 keen, 1 would skip". */
+  /**
+   * Display-ready one-liner, e.g. "2 keen, 1 would skip". Names the "for"
+   * side first, because the UI lists the people in that order after it.
+   */
   summary: string;
   forUserIds: string[];
   againstUserIds: string[];
@@ -335,7 +339,7 @@ export function findPreferenceConflicts(
     conflicts.push({
       kind: "pace",
       tag: null,
-      summary: `${relaxed.length} want it slow, ${packed.length} want it packed`,
+      summary: `${packed.length} for packed days, ${relaxed.length} for a slow pace`,
       forUserIds: packed,
       againstUserIds: relaxed,
       severity: 2,
@@ -352,7 +356,7 @@ export function findPreferenceConflicts(
     conflicts.push({
       kind: "budget",
       tag: null,
-      summary: `${shoestring.length} on a shoestring, ${bigSpend.length} ready to spend`,
+      summary: `${bigSpend.length} ready to spend, ${shoestring.length} on a shoestring`,
       forUserIds: bigSpend,
       againstUserIds: shoestring,
       severity: 2,
@@ -366,7 +370,7 @@ export function findPreferenceConflicts(
       kind: "dayRhythm",
       tag: null,
       // Schedulable around, so this is worth knowing rather than a blocker.
-      summary: `${early.length} up at dawn, ${late.length} out late`,
+      summary: `${late.length} out late, ${early.length} up at dawn`,
       forUserIds: late,
       againstUserIds: early,
       severity: 1,
@@ -400,7 +404,7 @@ export function findTripConflicts(
   prefs: TripPreferenceSummary[],
 ): PreferenceConflict[] {
   const conflicts: PreferenceConflict[] = [];
-  const region = disagreeingCamps(prefs, (p) => p.preferredRegion, "ANYWHERE");
+  const region = disagreeingCamps(prefs, (p) => p.preferredRegion, "ANYWHERE", REGION_LABELS);
   if (region) {
     conflicts.push({
       kind: "region",
@@ -415,6 +419,7 @@ export function findTripConflicts(
     prefs,
     (p) => p.preferredClimate,
     "NO_PREFERENCE",
+    CLIMATE_LABELS,
   );
   if (climate) {
     conflicts.push({
@@ -442,6 +447,7 @@ function disagreeingCamps<T extends string>(
   prefs: TripPreferenceSummary[],
   pick: (pref: TripPreferenceSummary) => T | null,
   identity: T,
+  labels: Record<T, string>,
 ): { summary: string; forUserIds: string[]; againstUserIds: string[] } | null {
   const byValue = new Map<T, string[]>();
   for (const pref of prefs) {
@@ -458,7 +464,7 @@ function disagreeingCamps<T extends string>(
       (a, b) => b.userIds.length - a.userIds.length || a.value.localeCompare(b.value),
     );
   return {
-    summary: camps.map((camp) => camp.value).join(" vs "),
+    summary: camps.map((camp) => labels[camp.value]).join(" vs "),
     forUserIds: camps[0].userIds,
     againstUserIds: camps
       .slice(1)

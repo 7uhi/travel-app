@@ -8,6 +8,8 @@ import { auth } from "@/auth";
 import { InviteAcceptForm } from "@/components/InviteAcceptForm";
 import { formatDateRange } from "@/lib/format";
 
+export const metadata = { title: "Trip invite" };
+
 /**
  * The page an invite link opens. It only describes the invitation — what the
  * trip is, the role on offer, and exactly what joining shares with the group.
@@ -24,7 +26,7 @@ export default async function InvitePage({
   if (!session?.user) {
     // Come back to this invite after signing in.
     redirect(
-      `/api/auth/signin?callbackUrl=${encodeURIComponent(`/invite/${token}`)}`,
+      `/signin?callbackUrl=${encodeURIComponent(`/invite/${token}`)}`,
     );
   }
 

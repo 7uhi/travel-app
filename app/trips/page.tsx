@@ -23,6 +23,8 @@ import { formatDateRange } from "@/lib/format";
 import { tripStatus, type TripStatus } from "@/lib/trip-status";
 import type { MyTripSummary } from "@/types";
 
+export const metadata = { title: "Your trips" };
+
 const COVER_GRADIENTS: Record<TripStatus, string> = {
   planning: "bg-[linear-gradient(135deg,#9b8ec4_0%,#6b5b8e_55%,#3d2f52_100%)]",
   upcoming: "bg-[linear-gradient(135deg,#e29a5b_0%,#c06b5e_55%,#54314e_100%)]",

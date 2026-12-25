@@ -173,7 +173,7 @@ test.describe("AI suggestion preview (mock, enabled)", () => {
     });
     await expect(conflicts.getByText("Where to go", { exact: true })).toBeVisible();
     await expect(
-      conflicts.getByText("want different regions: ASIA vs EUROPE"),
+      conflicts.getByText("want different regions: Asia vs Europe"),
     ).toBeVisible();
     await conflicts.scrollIntoViewIfNeeded();
     await snap(page, testInfo, "preference-conflicts");
