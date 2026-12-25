@@ -157,10 +157,10 @@ test.describe("AI suggestion preview (mock, enabled)", () => {
     await page.goto(`/trips/${trip.id}/preferences`);
 
     await expect(
-      page.getByText("No single region works for the whole group yet"),
+      page.getByText("No region works for everyone yet"),
     ).toBeVisible();
     await expect(
-      page.getByText("No single climate works for the whole group yet"),
+      page.getByText("No climate works for everyone yet"),
     ).toBeVisible();
     // "Where to go" appears in both boxes; assert each in its own scope,
     // anchored on the box's unique heading (text alone matches ancestors).
