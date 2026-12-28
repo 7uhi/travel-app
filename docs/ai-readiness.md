@@ -49,7 +49,7 @@ variables are listed in `.env.example`.
 ## Spending limits
 
 One click sends at most one paid request, and a reply is capped at 4,000 tokens.
-That is about 2 cents typically and 6 cents at most on `sonnet-5.6`.
+That is about 2 cents typically and 9 cents at most on `sonnet-5.6`.
 
 By default a person gets 10 requests a day, a trip 20, and all of Roam 50. All of
 Roam may also spend at most $20 a month. Roam enforces that itself, because AWS

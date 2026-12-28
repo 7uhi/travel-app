@@ -71,7 +71,8 @@ describe("BedrockSuggestionProvider", () => {
       usage: { inputTokens: 1_000, outputTokens: 1_500, costMicros: 18_700 },
     });
     expect(aiSuggestionResponseSchema.safeParse(JSON.parse(rawOutput)).success).toBe(true);
-    expect(provider.maxCostMicros).toBe(61_600);
+    // 20,000 tokens in and 4,000 out
+    expect(provider.maxCostMicros).toBe(88_000);
 
     expect(fetch).toHaveBeenCalledTimes(1);
     const [url, init] = fetch.mock.calls[0];

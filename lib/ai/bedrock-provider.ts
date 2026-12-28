@@ -1,5 +1,6 @@
 import { AnthropicBedrock } from "@anthropic-ai/bedrock-sdk";
 
+import { AI_MAX_CONTEXT_CHARS } from "@/lib/ai/config";
 import type {
   AiSuggestionProvider,
   AiSuggestionProviderResult,
@@ -42,11 +43,12 @@ const REGION = "us-east-2";
 const MAX_OUTPUT_TOKENS = 4_000;
 
 /**
- * Generous ceiling for the input, used only to reserve money before a call.
- * The prompt is at most AI_MAX_CONTEXT_CHARS (6,000) characters, normally
- * under 2,000 tokens; non-Latin text can take more than one per character.
+ * Ceiling for the input, used to reserve money before a call. A token covers at
+ * least one byte, and a character in the prompt's budget is at most three bytes
+ * of UTF-8, so no prompt can exceed this. The rest is room for OUTPUT_SCHEMA
+ * and what the API adds around it. A normal prompt is under 2,000 tokens.
  */
-const MAX_INPUT_TOKENS = 8_000;
+const MAX_INPUT_TOKENS = AI_MAX_CONTEXT_CHARS * 3 + 2_000;
 
 const nullable = (type: "string" | "number") => ({
   anyOf: [{ type }, { type: "null" }],
