@@ -84,6 +84,7 @@ describe("generateActivitySuggestions", () => {
     process.env.AI_SUGGEST_MAX_RETRIES = "0";
     const never: AiSuggestionProvider = {
       name: "never",
+      maxCostMicros: 500,
       generate: () => new Promise<AiSuggestionProviderResult>(() => {}),
     };
     const started = Date.now();
@@ -101,6 +102,7 @@ describe("generateActivitySuggestions", () => {
     let resolveLate!: (value: AiSuggestionProviderResult) => void;
     const late: AiSuggestionProvider = {
       name: "late",
+      maxCostMicros: 500,
       generate: () =>
         new Promise<AiSuggestionProviderResult>((resolve) => {
           resolveLate = resolve;
@@ -127,6 +129,7 @@ describe("generateActivitySuggestions", () => {
     let rejectLate!: (error: Error) => void;
     const late: AiSuggestionProvider = {
       name: "late-reject",
+      maxCostMicros: 500,
       generate: () =>
         new Promise<AiSuggestionProviderResult>((_, reject) => {
           rejectLate = reject;
@@ -147,9 +150,10 @@ describe("generateActivitySuggestions", () => {
     let calls = 0;
     const flaky: AiSuggestionProvider = {
       name: "flaky",
+      maxCostMicros: 500,
       generate: async () => {
         calls += 1;
-        return { ok: false, error: { kind: "unavailable", message: "down" } };
+        return { ok: false, error: { kind: "unavailable" } };
       },
     };
     process.env.AI_SUGGEST_MAX_RETRIES = "2";
@@ -166,6 +170,7 @@ describe("generateActivitySuggestions", () => {
     let calls = 0;
     const bad: AiSuggestionProvider = {
       name: "bad",
+      maxCostMicros: 500,
       generate: async () => {
         calls += 1;
         return { ok: true, rawOutput: "not json" };
@@ -180,11 +185,14 @@ describe("generateActivitySuggestions", () => {
   it("preserves grounded confidence and defaults missing status to estimated", async () => {
     const grounded: AiSuggestionProvider = {
       name: "grounded",
+      maxCostMicros: 500,
       generate: async () => ({
         ok: true,
         rawOutput: JSON.stringify({
-          suggestions: [{ title: "From context" }, { title: "No status" }],
-          confidence: ["grounded"],
+          suggestions: [
+            { title: "From context", confidence: "grounded" },
+            { title: "No status" },
+          ],
         }),
       }),
     };
@@ -200,10 +208,97 @@ describe("generateActivitySuggestions", () => {
     }
   });
 
+  it.each(["rate_limited", "invalid_output"] as const)(
+    "does not retry %s",
+    async (kind) => {
+      process.env.AI_SUGGEST_MAX_RETRIES = "2";
+      const generate = vi.fn(async () => ({ ok: false as const, error: { kind } }));
+      const result = await generateActivitySuggestions(context, {
+        provider: { name: "failing", maxCostMicros: 500, generate },
+      });
+      expect(result.ok).toBe(false);
+      expect(generate).toHaveBeenCalledTimes(1);
+    },
+  );
+
+  it("adds up what every attempt cost, assuming the maximum when unknown", async () => {
+    process.env.AI_SUGGEST_MAX_RETRIES = "2";
+    const outcomes: AiSuggestionProviderResult[] = [
+      { ok: false, error: { kind: "unavailable" } },
+      { ok: false, error: { kind: "unavailable" }, notBilled: true },
+      {
+        ok: true,
+        rawOutput: JSON.stringify({ suggestions: [{ title: "Kept" }] }),
+        usage: { inputTokens: 10, outputTokens: 20, costMicros: 42 },
+      },
+    ];
+    const result = await generateActivitySuggestions(context, {
+      provider: {
+        name: "metered",
+        maxCostMicros: 500,
+        generate: async () => outcomes.shift()!,
+      },
+    });
+    expect(result).toMatchObject({
+      ok: true,
+      meta: {
+        attempts: 3,
+        costMicros: 542,
+        billable: true,
+        inputTokens: 10,
+        outputTokens: 20,
+      },
+    });
+  });
+
+  it("reports a failure that cost nothing as not billable", async () => {
+    const result = await generateActivitySuggestions(context, {
+      provider: {
+        name: "busy",
+        maxCostMicros: 500,
+        generate: async () => ({
+          ok: false,
+          error: { kind: "rate_limited" },
+          notBilled: true,
+        }),
+      },
+    });
+    expect(result).toMatchObject({
+      ok: false,
+      reason: "rate_limited",
+      meta: { attempts: 1, costMicros: 0, billable: false },
+    });
+  });
+
+  it("drops costs that can't be a price", async () => {
+    const result = await generateActivitySuggestions(context, {
+      provider: {
+        name: "costs",
+        maxCostMicros: 0,
+        generate: async () => ({
+          ok: true,
+          rawOutput: JSON.stringify({
+            suggestions: [
+              { title: "Fine", estimatedCost: 12.345 },
+              { title: "Negative", estimatedCost: -5 },
+              { title: "Absurd", estimatedCost: 1e12 },
+            ],
+          }),
+        }),
+      },
+    });
+    expect(result.ok && result.suggestions.map((s) => s.estimatedCost)).toEqual([
+      12.35,
+      null,
+      null,
+    ]);
+  });
+
   it("trims optional history to fit the input budget without dropping constraints", async () => {
     let captured: AiSuggestionRequest | null = null;
     const capture: AiSuggestionProvider = {
       name: "capture",
+      maxCostMicros: 500,
       generate: async (request) => {
         captured = request;
         return {
@@ -250,6 +345,7 @@ describe("generateActivitySuggestions", () => {
     let captured: AiSuggestionRequest | null = null;
     const capture: AiSuggestionProvider = {
       name: "capture",
+      maxCostMicros: 500,
       generate: async (request) => {
         captured = request;
         return {
@@ -327,6 +423,7 @@ describe("generateActivitySuggestions", () => {
   it("filters provider duplicates of existing/planned titles after validation", async () => {
     const duplicating: AiSuggestionProvider = {
       name: "duplicating",
+      maxCostMicros: 500,
       generate: async () => ({
         ok: true,
         rawOutput: JSON.stringify({
@@ -356,6 +453,7 @@ describe("generateActivitySuggestions", () => {
     let calls = 0;
     const counting: AiSuggestionProvider = {
       name: "counting",
+      maxCostMicros: 500,
       generate: async () => {
         calls += 1;
         return { ok: true, rawOutput: JSON.stringify({ suggestions: [] }) };
@@ -412,6 +510,7 @@ describe("generateActivitySuggestions", () => {
     expect(redacted.userContent).not.toContain("peanut");
     expect(redacted.userContent).not.toContain("step-free");
     expect(redacted.userContent).toContain("EXCLUDED");
+    expect(redacted.userContent).toContain("TRIP CURRENCY: USD");
 
     const consented = buildAiRequest({
       ...withNotes,

@@ -3,7 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { setTripAiSuggestions } from "@/actions/ai-settings";
 import { suggestActivityIdeas } from "@/actions/ai-suggestions";
 import { removeMember, transferOwnership } from "@/actions/members";
-import { generateActivitySuggestions } from "@/lib/ai/generate";
+import { generateActivitySuggestions, type GenerateMeta } from "@/lib/ai/generate";
 import { prisma } from "@/lib/prisma";
 import { completeAiGeneration, failAiGeneration } from "@/lib/ai/usage";
 
@@ -16,6 +16,18 @@ vi.mock("@/lib/ai/generate", async (original) => {
     ...actual,
     generateActivitySuggestions: vi.fn(actual.generateActivitySuggestions),
   };
+});
+
+/** What a generation reports about itself; tests override what matters. */
+const meta = (overrides: Partial<GenerateMeta> = {}): GenerateMeta => ({
+  attempts: 1,
+  durationMs: 40,
+  validationFailed: false,
+  costMicros: 0,
+  billable: true,
+  inputTokens: null,
+  outputTokens: null,
+  ...overrides,
 });
 
 const holdTrip = (tripId: string) =>
@@ -164,7 +176,7 @@ describe("generation admission racing membership and consent changes", () => {
           ok: true,
           provider: "mock",
           suggestions: [],
-          meta: { attempts: 1, durationMs: 10, validationFailed: false },
+          meta: meta(),
         });
       }
 
@@ -196,9 +208,9 @@ describe("settlement of unexpected generation failures", () => {
     expect(log.mock.calls).toEqual([
       ["suggestActivityIdeas failed", { code: "generation_failed" }],
     ]);
-    // A ledger status alone isn't enough: the failed request must actually
-    // free the only quota slot for another generation.
-    expect((await suggestActivityIdeas(trip.id)).success).toBe(true);
+    // Nobody knows whether the request was paid for, so it keeps the only slot.
+    expect((await suggestActivityIdeas(trip.id)).success).toBe(false);
+    expect(generateActivitySuggestions).toHaveBeenCalledTimes(1);
   });
 
   it.each(["success", "failure"] as const)(
@@ -210,8 +222,8 @@ describe("settlement of unexpected generation failures", () => {
       const error = "The suggestion service is unavailable.";
       if (outcome === "failure") {
         vi.mocked(generateActivitySuggestions).mockResolvedValueOnce({
-          ok: false, error,
-          meta: { attempts: 2, durationMs: 10, validationFailed: false },
+          ok: false, error, reason: "unavailable",
+          meta: meta({ attempts: 2 }),
         });
       }
       const log = vi.spyOn(console, "error").mockImplementation(() => {});
@@ -223,6 +235,9 @@ describe("settlement of unexpected generation failures", () => {
       if (outcome === "success") expect(result.success).toBe(true);
       else expect(result).toEqual({ success: false, error });
       expect(log.mock.calls).toEqual([
+        ...(outcome === "failure"
+          ? [["suggestActivityIdeas failed", { code: "unavailable" }]]
+          : []),
         ["suggestActivityIdeas failed", { code: "generation_failed" }],
       ]);
       const row = await prisma.aiGeneration.findFirstOrThrow({
@@ -233,11 +248,9 @@ describe("settlement of unexpected generation failures", () => {
       // Database recovery can reconcile the same reservation without
       // calling the provider a second time.
       if (outcome === "success") {
-        await completeAiGeneration(row.id, { attempts: 1, durationMs: 10 });
+        await completeAiGeneration(row.id, meta());
       } else {
-        await failAiGeneration(row.id, {
-          attempts: 2, durationMs: 10, validationFailed: false,
-        });
+        await failAiGeneration(row.id, meta({ attempts: 2 }));
       }
       expect((await prisma.aiGeneration.findUniqueOrThrow({
         where: { id: row.id },

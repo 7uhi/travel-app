@@ -11,14 +11,17 @@ import type {
  * aiSuggestionResponseSchema before use — a provider must never be trusted
  * to return well-formed data, including the mock.
  *
- * Insertion point for a real backend: implement this interface (one adapter,
- * behind the existing feature flag and consent gate) and select it in
- * actions/ai-suggestions.ts. Do not add more providers without a concrete
- * need; see docs/ai-readiness.md.
+ * lib/ai/select-provider.ts picks the implementation. Do not add more
+ * providers without a concrete need; see docs/ai-readiness.md.
  */
 export interface AiSuggestionProvider {
-  /** Stable name for logs and the evaluation fixtures (e.g. "mock"). */
+  /** Stable name recorded with each generation (e.g. "mock"). */
   readonly name: string;
+  /**
+   * The most one attempt can cost, in millionths of a US dollar. Reserved
+   * before the call and kept as the cost when the real one is never learned.
+   */
+  readonly maxCostMicros: number;
   generate(
     request: AiSuggestionRequest,
     options: { signal: AbortSignal },
@@ -26,11 +29,24 @@ export interface AiSuggestionProvider {
 }
 
 export type AiSuggestionProviderResult =
-  | { ok: true; rawOutput: string }
-  | { ok: false; error: AiProviderError };
+  | { ok: true; rawOutput: string; usage?: AiUsage }
+  | {
+      ok: false;
+      error: AiProviderError;
+      usage?: AiUsage;
+      /** True only when the provider certainly charged nothing. */
+      notBilled?: boolean;
+    };
+
+/** What one attempt really used, as reported by the provider. */
+export interface AiUsage {
+  inputTokens: number;
+  outputTokens: number;
+  costMicros: number;
+}
 
 export type AiProviderError =
   | { kind: "timeout" }
-  | { kind: "rate_limited"; retryAfterMs?: number }
-  | { kind: "invalid_output"; detail: string }
-  | { kind: "unavailable"; message: string };
+  | { kind: "rate_limited" }
+  | { kind: "invalid_output" }
+  | { kind: "unavailable" };

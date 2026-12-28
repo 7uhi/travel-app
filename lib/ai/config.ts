@@ -1,13 +1,12 @@
 /**
  * Feature flag and safety bounds for AI suggestion generation.
  *
- * The preview is disabled by default and runs entirely on the deterministic
- * mock provider — no credentials, no network, no paid calls. A future real
- * provider must be added behind this same flag and must not weaken the
- * bounds below (see docs/ai-readiness.md for what's left before that).
+ * The feature is off by default, and when on it uses the deterministic mock —
+ * no credentials, no network, no paid calls — unless a real provider is
+ * chosen in lib/ai/select-provider.ts. See docs/ai-readiness.md.
  */
 
-export const AI_PROMPT_VERSION = "activity-suggestions/v1";
+export const AI_PROMPT_VERSION = "activity-suggestions/v2";
 
 /**
  * Strict integer env parsing. Accepts only an optional sign + digits after
@@ -35,28 +34,49 @@ export function isAiSuggestionsEnabled(): boolean {
   return process.env.AI_SUGGESTIONS_ENABLED === "1";
 }
 
-/** Wall-clock budget per provider attempt, in milliseconds. */
+/**
+ * Wall-clock budget per provider attempt, in milliseconds. A model that thinks
+ * before answering needs far longer than a lookup; Vercel allows 300 s.
+ */
 export function aiRequestTimeoutMs(): number {
-  return readInt("AI_SUGGEST_TIMEOUT_MS", 8_000, { min: 10, max: 120_000 });
+  return readInt("AI_SUGGEST_TIMEOUT_MS", 45_000, { min: 10, max: 120_000 });
 }
 
 /**
- * Retries after the first failed attempt. "0" means try once — it is a
- * legitimate value, not a missing one. Out-of-range or malformed values
- * fall back to the default (1); the hard ceiling is 2 by design.
+ * Retries after the first failed attempt. The default (0) means one click is
+ * at most one paid request. Out-of-range or malformed values fall back to it;
+ * the hard ceiling is 2 by design.
  */
 export function aiMaxRetries(): number {
-  return readInt("AI_SUGGEST_MAX_RETRIES", 1, { min: 0, max: 2 });
+  return readInt("AI_SUGGEST_MAX_RETRIES", 0, { min: 0, max: 2 });
 }
 
-/** Max generations per user per UTC day (RESERVED + COMPLETED count). */
+/** Max generations per user per UTC day (see countsTowardQuota). */
 export function aiUserDailyLimit(): number {
-  return readInt("AI_SUGGEST_USER_DAILY_LIMIT", 20, { min: 1, max: 10_000 });
+  return readInt("AI_SUGGEST_USER_DAILY_LIMIT", 10, { min: 1, max: 10_000 });
 }
 
-/** Max generations per trip per UTC day (RESERVED + COMPLETED count). */
+/** Max generations per trip per UTC day. */
 export function aiTripDailyLimit(): number {
-  return readInt("AI_SUGGEST_TRIP_DAILY_LIMIT", 50, { min: 1, max: 10_000 });
+  return readInt("AI_SUGGEST_TRIP_DAILY_LIMIT", 20, { min: 1, max: 10_000 });
+}
+
+/** Max generations across all of Roam per UTC day. */
+export function aiAppDailyLimit(): number {
+  return readInt("AI_SUGGEST_APP_DAILY_LIMIT", 50, { min: 1, max: 100_000 });
+}
+
+/**
+ * Most that all of Roam may spend per UTC calendar month, in millionths of a
+ * US dollar (configured in cents, default $20). Roam enforces this itself:
+ * AWS keeps charging once credits run out.
+ */
+export function aiMonthlyBudgetMicros(): number {
+  const cents = readInt("AI_SUGGEST_MONTHLY_BUDGET_CENTS", 2_000, {
+    min: 0,
+    max: 100_000,
+  });
+  return cents * 10_000;
 }
 
 /**

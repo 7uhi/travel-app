@@ -371,9 +371,9 @@ Notes on the e2e suite:
 
 ## AI suggestions (preview, off by default)
 
-The Ideas tab can show mock activity suggestions for review. It runs entirely
-in-process — no API keys, no network calls — and is disabled unless
-`AI_SUGGESTIONS_ENABLED=1` (see `.env.example`):
+The Ideas tab can show activity suggestions for review. It is disabled unless
+`AI_SUGGESTIONS_ENABLED=1` and then runs on a built-in mock, with no API keys
+and no network calls:
 
 ```sh
 AI_SUGGESTIONS_ENABLED=1 npm run dev
@@ -381,6 +381,8 @@ AI_SUGGESTIONS_ENABLED=1 npm run dev
 
 The trip's owner then turns suggestions on under Preferences. Any trip member
 may generate them; applying one calls the existing `addIdea` action, so only
-owners and editors can add, and every field is validated as usual. How it
-works, the privacy rules, and what's left before a real provider is connected:
-`docs/ai-readiness.md`.
+owners and editors can add, and every field is validated as usual.
+
+A connection to Claude on Amazon Bedrock exists but is refused in production
+builds until the privacy policy covers it. How it works, the spending limits,
+the privacy rules, and what's left: `docs/ai-readiness.md`.

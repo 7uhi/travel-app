@@ -57,7 +57,11 @@ export default async function TripIdeasPage({
 
         {aiEnabled ? (
           <div className="mb-4">
-            <AiSuggestions tripId={trip.id} canApply={canEdit} />
+            <AiSuggestions
+              tripId={trip.id}
+              canApply={canEdit}
+              currency={trip.currency}
+            />
           </div>
         ) : (
           isAiSuggestionsEnabled() &&

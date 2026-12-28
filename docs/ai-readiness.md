@@ -1,54 +1,63 @@
 # AI features: current state and what's left
 
-Roam has one AI feature, "suggest activity ideas for this trip", built end to
-end on a mock provider. No model is connected: nothing leaves the server and
-no API key exists. It is off unless `AI_SUGGESTIONS_ENABLED=1`, and each trip's
-owner must also turn it on.
+Roam has one AI feature, "suggest activity ideas for this trip". It is off
+unless `AI_SUGGESTIONS_ENABLED=1`, and each trip's owner must also turn it on.
 
-## What's left before a real provider goes live
+It runs on a built-in mock. A connection to Claude on Amazon Bedrock is built
+but has never been called with a real key, and a production build refuses to use
+it: `EXTERNAL_PROVIDER_ALLOWED_IN_PRODUCTION` in `lib/ai/select-provider.ts` is
+`false`. So nothing leaves the server on the live site, whatever its
+environment variables say.
 
-1. **Provider adapter.** Implement `AiSuggestionProvider`
-   (`lib/ai/provider.ts`) once and keep its key server-side only (Vercel env).
-   `actions/ai-suggestions.ts` currently hardcodes `PROVIDER_NAME = "mock"` and
-   passes no provider, so `generateActivitySuggestions` falls back to the mock;
-   select the adapter there and record its real name. Don't add a second
-   provider without a concrete need.
-2. **Prompt and schema mismatch.** The JSON shape in `lib/ai/prompt.ts` doesn't
-   mention the top-level `confidence` array that `lib/ai/schemas.ts` reads, so a
-   model following the prompt would have every suggestion marked `estimated`.
-   Fix the prompt (or use the provider's structured output) and bump
-   `AI_PROMPT_VERSION`.
-3. **Error handling.** `callOnce` in `lib/ai/generate.ts` treats a provider's
-   `rate_limited` and `invalid_output` errors as `unavailable`, so both are
-   retried at once and `retryAfterMs` is ignored.
-4. **Spend caps.** The daily quotas count requests, not tokens, and the provider
-   result carries no usage. Add a per-request token or cost ceiling.
-5. **Privacy policy first.** `app/privacy/page.tsx` promises that it will be
+## What's left before it goes live
+
+1. **Privacy policy first.** `app/privacy/page.tsx` promises that it will be
    updated, with the provider named, before trip information goes to an outside
-   AI company.
-6. **UI copy.** `AiSettingsPanel` says the feature runs on a local mock and
-   `AiSuggestions` says "Mock suggestions"; change both when that stops being
-   true.
-7. **Alerting.** Watch FAILED and `validationFailed` rates and latency in the
-   `AiGeneration` table.
-8. **Qualify the provider** against the cases in `lib/ai/fixtures.ts`, then run
-   the full test suite (README → Testing) and look at the feature on desktop
-   and mobile.
+   AI company. Check how long AWS keeps prompts for the chosen model.
+   Also say that a usage record (who asked, when, and what it cost, never what
+   was asked) is kept after a trip is deleted.
+2. **Consent.** `AiSettingsPanel` says the feature runs on a local mock. Change
+   it, tell the other members, ask trips that turned it on earlier again, and
+   decide on an age check (Roam allows 13 and up).
+3. **AWS access.** Submit Anthropic's use-case form in Bedrock, check the
+   account's quotas, and create a Bedrock API key limited to this use.
+4. **Trial on made-up trips**, locally, with the cases in `lib/ai/fixtures.ts`.
+   Compare `sonnet-5.6` with `haiku-5.5`, measure how long replies take against
+   the 45-second limit, and check the prices in `lib/ai/bedrock-provider.ts`
+   against the AWS bill. They are the list price plus 10% for US processing.
+5. **Alerting.** Watch FAILED and `validationFailed` rates, `durationMs`, and
+   `costMicros` in the `AiGeneration` table.
+6. Set `EXTERNAL_PROVIDER_ALLOWED_IN_PRODUCTION` to `true`, run the full test
+   suite (README → Testing), and look at the feature on desktop and mobile.
 
 ## How it works
 
 ```
 Ideas page → suggestActivityIdeas        actions/ai-suggestions.ts
   → loadSuggestionContext                lib/ai/context.ts   this trip only, minimal fields
-  → reserveAiGeneration                  lib/ai/usage.ts     membership, consent, quotas
+  → selectSuggestionProvider             lib/ai/select-provider.ts   mock or Bedrock
+  → reserveAiGeneration                  lib/ai/usage.ts     membership, consent, limits
   → generateActivitySuggestions          lib/ai/generate.ts  timeout, retries, validation
       → buildBudgetedAiRequest           lib/ai/prompt.ts
-      → AiSuggestionProvider             lib/ai/mock-provider.ts is the only one
+      → AiSuggestionProvider             lib/ai/mock-provider.ts or bedrock-provider.ts
   → a person reviews in <AiSuggestions /> → addIdea (the normal permission check)
 ```
 
 Limits and defaults are in `lib/ai/config.ts`; the ones set by environment
 variables are listed in `.env.example`.
+
+## Spending limits
+
+One click sends at most one paid request, and a reply is capped at 4,000 tokens.
+That is about 2 cents typically and 6 cents at most on `sonnet-5.6`.
+
+By default a person gets 10 requests a day, a trip 20, and all of Roam 50. All of
+Roam may also spend at most $20 a month. Roam enforces that itself, because AWS
+keeps charging after credits run out. Days and months are in UTC.
+
+Before a call, its row in `AiGeneration` holds the most it could cost
+(`costMicros`, millionths of a dollar). Afterwards that becomes the real cost,
+or stays at the maximum if the real one is unknown, as after a timeout.
 
 ## Rules to keep
 
@@ -63,7 +72,7 @@ variables are listed in `.env.example`.
 - **Also kept out of model input:** emails, auth data, invite tokens, expenses,
   packing lists, who voted for what, and other trips.
 - **Never log** prompts, notes, or provider responses. `AiGeneration` rows hold
-  only outcome, timing, and counts.
+  only outcome, timing, token counts, and cost.
 - **Provider output is untrusted.** It is validated against a schema, checked
   for repeats of existing ideas and planned activities, and saved only when a
   person adds it. User-entered text is labeled as data in the prompt, which
@@ -71,9 +80,13 @@ variables are listed in `.env.example`.
 - **Constraints are never trimmed to fit.** When the prompt is too long, planned
   activities are dropped first, then existing ideas. If vetoes, deal-breakers,
   and conflicts still don't fit, generation fails instead.
-- **Quota is reserved before the provider call, with no lock held during it.**
-  A failed generation gives its slot back. If recording the outcome fails, the
-  slot stays used until the end of the UTC day; nothing cleans it up sooner.
+- **Limits are reserved before the provider call, with no lock held during it.**
+  A failed request keeps its place in every limit unless it certainly cost
+  nothing. If recording the outcome fails, the row stays at its maximum cost.
+- **`AiGeneration` rows are never deleted to free quota.** They outlive their
+  trip, with the link to it removed, so deleting a trip can't reset a limit.
+- **A wrong provider setting turns suggestions off.** It never falls back to
+  another provider.
 
 ## Trying the mock
 

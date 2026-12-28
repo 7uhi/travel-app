@@ -53,6 +53,7 @@ const INTEREST_IDEAS: Record<string, { title: string; reason: string }[]> = {
 
 export class MockSuggestionProvider implements AiSuggestionProvider {
   readonly name = "mock";
+  readonly maxCostMicros = 0;
 
   constructor(
     private readonly options: { mode?: MockProviderMode; delayMs?: number } = {},
@@ -119,8 +120,8 @@ function buildMockPayload(request: AiSuggestionRequest): {
     locationName: null;
     estimatedCost: null;
     reason: string;
+    confidence: "estimated";
   }[];
-  confidence: "estimated"[];
 } {
   const vetoed = new Set(
     [...request.userContent.matchAll(/Avoid: ([^\n]+)/g)].flatMap((match) =>
@@ -163,10 +164,8 @@ function buildMockPayload(request: AiSuggestionRequest): {
       locationName: null,
       estimatedCost: null,
       reason: `${idea.reason} (Estimated — verify locally.)`,
+      confidence: "estimated" as const,
     }));
 
-  return {
-    suggestions,
-    confidence: suggestions.map(() => "estimated" as const),
-  };
+  return { suggestions };
 }

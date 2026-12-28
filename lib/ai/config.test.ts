@@ -1,7 +1,9 @@
 import { afterEach, describe, expect, it } from "vitest";
 
 import {
+  aiAppDailyLimit,
   aiMaxRetries,
+  aiMonthlyBudgetMicros,
   aiRequestTimeoutMs,
   aiTripDailyLimit,
   aiUserDailyLimit,
@@ -12,6 +14,8 @@ const KEYS = [
   "AI_SUGGEST_MAX_RETRIES",
   "AI_SUGGEST_USER_DAILY_LIMIT",
   "AI_SUGGEST_TRIP_DAILY_LIMIT",
+  "AI_SUGGEST_APP_DAILY_LIMIT",
+  "AI_SUGGEST_MONTHLY_BUDGET_CENTS",
 ] as const;
 const saved = new Map<string, string | undefined>();
 
@@ -31,9 +35,9 @@ afterEach(() => {
 });
 
 describe("aiRequestTimeoutMs", () => {
-  it("defaults to 8000 when unset", () => {
+  it("defaults to 45 seconds when unset", () => {
     setEnv("AI_SUGGEST_TIMEOUT_MS", undefined);
-    expect(aiRequestTimeoutMs()).toBe(8_000);
+    expect(aiRequestTimeoutMs()).toBe(45_000);
   });
 
   it("accepts an in-range integer", () => {
@@ -45,19 +49,14 @@ describe("aiRequestTimeoutMs", () => {
     "falls back to the default for malformed or out-of-range %j",
     (value) => {
       setEnv("AI_SUGGEST_TIMEOUT_MS", value);
-      expect(aiRequestTimeoutMs()).toBe(8_000);
+      expect(aiRequestTimeoutMs()).toBe(45_000);
     },
   );
 });
 
 describe("aiMaxRetries", () => {
-  it("defaults to 1 when unset", () => {
+  it("defaults to 0 when unset", () => {
     setEnv("AI_SUGGEST_MAX_RETRIES", undefined);
-    expect(aiMaxRetries()).toBe(1);
-  });
-
-  it("treats 0 as a real value, not a missing one", () => {
-    setEnv("AI_SUGGEST_MAX_RETRIES", "0");
     expect(aiMaxRetries()).toBe(0);
   });
 
@@ -70,29 +69,47 @@ describe("aiMaxRetries", () => {
     "falls back to the default for malformed or out-of-range %j",
     (value) => {
       setEnv("AI_SUGGEST_MAX_RETRIES", value);
-      expect(aiMaxRetries()).toBe(1);
+      expect(aiMaxRetries()).toBe(0);
     },
   );
 });
 
 describe("daily generation limits", () => {
-  it("defaults to 20 per user and 50 per trip", () => {
+  it("defaults to 10 per user, 20 per trip, and 50 for all of Roam", () => {
     setEnv("AI_SUGGEST_USER_DAILY_LIMIT", undefined);
     setEnv("AI_SUGGEST_TRIP_DAILY_LIMIT", undefined);
-    expect(aiUserDailyLimit()).toBe(20);
-    expect(aiTripDailyLimit()).toBe(50);
+    expect(aiUserDailyLimit()).toBe(10);
+    expect(aiTripDailyLimit()).toBe(20);
+    expect(aiAppDailyLimit()).toBe(50);
   });
 
   it.each(["0", "-3", "abc", "2.5"])(
     "falls back to defaults for invalid user limit %j",
     (value) => {
       setEnv("AI_SUGGEST_USER_DAILY_LIMIT", value);
-      expect(aiUserDailyLimit()).toBe(20);
+      expect(aiUserDailyLimit()).toBe(10);
     },
   );
 
   it("accepts in-range values", () => {
     setEnv("AI_SUGGEST_TRIP_DAILY_LIMIT", "3");
     expect(aiTripDailyLimit()).toBe(3);
+  });
+});
+
+describe("aiMonthlyBudgetMicros", () => {
+  it.each([undefined, "", "abc", "-1", "20.5", "9999999"])(
+    "is $20 when unset or malformed (%j)",
+    (value) => {
+      setEnv("AI_SUGGEST_MONTHLY_BUDGET_CENTS", value);
+      expect(aiMonthlyBudgetMicros()).toBe(20_000_000);
+    },
+  );
+
+  it("reads cents, and 0 stops paid requests", () => {
+    setEnv("AI_SUGGEST_MONTHLY_BUDGET_CENTS", "150");
+    expect(aiMonthlyBudgetMicros()).toBe(1_500_000);
+    setEnv("AI_SUGGEST_MONTHLY_BUDGET_CENTS", "0");
+    expect(aiMonthlyBudgetMicros()).toBe(0);
   });
 });

@@ -1,12 +1,13 @@
 "use server";
 
 import { fail, type ActionResult } from "@/lib/action-result";
-import { isAiSuggestionsEnabled } from "@/lib/ai/config";
+import { aiMaxRetries, isAiSuggestionsEnabled } from "@/lib/ai/config";
 import { loadSuggestionContext } from "@/lib/ai/context";
 import { generateActivitySuggestions } from "@/lib/ai/generate";
 import { logSuggestionFailure } from "@/lib/ai/log";
 import { prisma } from "@/lib/prisma";
 import type { AiSuggestionWithConfidence } from "@/lib/ai/schemas";
+import { selectSuggestionProvider } from "@/lib/ai/select-provider";
 import {
   completeAiGeneration,
   failAiGeneration,
@@ -14,8 +15,6 @@ import {
   reserveAiGeneration,
 } from "@/lib/ai/usage";
 import { currentUserId } from "@/lib/session";
-
-const PROVIDER_NAME = "mock";
 
 /**
  * Settlement must never mask the generation outcome or leak content: a
@@ -64,14 +63,22 @@ export async function suggestActivityIdeas(
       );
     }
 
-    // Persistent quota: one atomic reservation per request; provider
-    // retries share it. FAILED settlements release the reservation.
+    const provider = selectSuggestionProvider();
+    if (!provider) {
+      logSuggestionFailure("provider_not_configured");
+      return fail("Suggestions are unavailable right now. Try again later.");
+    }
+
+    // Persistent limits: one atomic reservation per request, holding the most
+    // it could cost; provider retries share it.
     // Membership and consent are rechecked inside the reservation's lock
     // (admission), so unlocked reads above are only a fast path.
+    const maxCostMicros = provider.maxCostMicros * (1 + aiMaxRetries());
     const reservation = await reserveAiGeneration({
       tripId,
       userId,
-      provider: PROVIDER_NAME,
+      provider: provider.name,
+      maxCostMicros,
     });
     if (!reservation.ok) {
       if (reservation.scope === "not_member") return fail("Trip not found.");
@@ -86,33 +93,28 @@ export async function suggestActivityIdeas(
     const generationId = reservation.generationId;
     const startedAt = Date.now();
     try {
-      const result = await generateActivitySuggestions(context);
+      const result = await generateActivitySuggestions(context, { provider });
       if (!result.ok) {
-        await settleSafely(() =>
-          failAiGeneration(generationId, {
-            attempts: result.meta.attempts,
-            durationMs: result.meta.durationMs,
-            validationFailed: result.meta.validationFailed,
-          }),
-        );
+        logSuggestionFailure(result.reason);
+        await settleSafely(() => failAiGeneration(generationId, result.meta));
         return fail(result.error);
       }
-      await settleSafely(() =>
-        completeAiGeneration(generationId, {
-          attempts: result.meta.attempts,
-          durationMs: result.meta.durationMs,
-        }),
-      );
+      await settleSafely(() => completeAiGeneration(generationId, result.meta));
       return { success: true, data: { suggestions: result.suggestions } };
     } catch (error) {
       // Unexpected generation failure: the reservation must still settle
-      // (FAILED, quota released) instead of leaking as RESERVED. Re-throw
-      // into the outer handler for the generic response.
+      // instead of leaking as RESERVED. What it cost is unknown, so it keeps
+      // its place in the limits at the full reserved cost. Re-throw into the
+      // outer handler for the generic response.
       await settleSafely(() =>
         failAiGeneration(generationId, {
           attempts: 0,
           durationMs: Date.now() - startedAt,
           validationFailed: false,
+          costMicros: maxCostMicros,
+          billable: true,
+          inputTokens: null,
+          outputTokens: null,
         }),
       );
       throw error;

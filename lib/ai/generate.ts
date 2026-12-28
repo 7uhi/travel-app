@@ -8,11 +8,11 @@ import {
 import type { SuggestionContext } from "@/lib/ai/context";
 import { MockSuggestionProvider } from "@/lib/ai/mock-provider";
 import { buildBudgetedAiRequest } from "@/lib/ai/prompt";
-import type { AiSuggestionProvider } from "@/lib/ai/provider";
+import type { AiSuggestionProvider, AiUsage } from "@/lib/ai/provider";
 import {
   aiSuggestionRequestSchema,
   aiSuggestionResponseSchema,
-  type AiConfidence,
+  type AiSuggestion,
   type AiSuggestionRequest,
   type AiSuggestionWithConfidence,
 } from "@/lib/ai/schemas";
@@ -32,12 +32,28 @@ export interface GenerateOptions {
   includeSensitiveNotes?: boolean;
 }
 
-/** Privacy-safe operational metadata: outcome, timing, attempts only. */
+/** Why a generation failed, from a fixed list that is safe to log. */
+export type GenerateFailure =
+  | "disabled"
+  | "too_large"
+  | "timeout"
+  | "rate_limited"
+  | "bad_output"
+  | "unavailable";
+
+/** Privacy-safe operational metadata: outcome, timing, usage only. */
 export interface GenerateMeta {
   attempts: number;
   durationMs: number;
   /** Provider output failed validation (subset of failures). */
   validationFailed: boolean;
+  /** Cost of all attempts; an attempt with unknown cost counts as its maximum. */
+  costMicros: number;
+  /** False when every attempt certainly cost nothing. */
+  billable: boolean;
+  /** Totals the provider reported; null when it reported none. */
+  inputTokens: number | null;
+  outputTokens: number | null;
 }
 
 export type GenerateResult =
@@ -47,10 +63,12 @@ export type GenerateResult =
       provider: string;
       meta: GenerateMeta;
     }
-  | { ok: false; error: string; meta: GenerateMeta };
+  | { ok: false; error: string; reason: GenerateFailure; meta: GenerateMeta };
 
 const DISABLED_ERROR = "AI suggestions are not enabled for this workspace.";
 const OVERLOADED_ERROR = "Suggestions are unavailable right now. Try again later.";
+/** Above this, a suggested cost is noise rather than an estimate. */
+const MAX_COST = 1_000_000;
 const TOO_LARGE_ERROR =
   "This trip has too much context to summarize safely. Try again with fewer ideas or a shorter itinerary.";
 
@@ -59,13 +77,18 @@ export async function generateActivitySuggestions(
   options: GenerateOptions = {},
 ): Promise<GenerateResult> {
   const startedAt = Date.now();
+  const spent: Pick<
+    GenerateMeta,
+    "costMicros" | "billable" | "inputTokens" | "outputTokens"
+  > = { costMicros: 0, billable: false, inputTokens: null, outputTokens: null };
   const meta = (attempts: number, validationFailed = false): GenerateMeta => ({
     attempts,
     durationMs: Date.now() - startedAt,
     validationFailed,
+    ...spent,
   });
   if (!isAiSuggestionsEnabled()) {
-    return { ok: false, error: DISABLED_ERROR, meta: meta(0) };
+    return { ok: false, error: DISABLED_ERROR, reason: "disabled", meta: meta(0) };
   }
 
   // Budgeted structurally before rendering/validation: an oversized history
@@ -75,9 +98,13 @@ export async function generateActivitySuggestions(
     ...context,
     includeSensitiveNotes: options.includeSensitiveNotes ?? false,
   });
-  if (!budgeted) return { ok: false, error: TOO_LARGE_ERROR, meta: meta(0) };
+  if (!budgeted) {
+    return { ok: false, error: TOO_LARGE_ERROR, reason: "too_large", meta: meta(0) };
+  }
   const parsed = aiSuggestionRequestSchema.safeParse(budgeted);
-  if (!parsed.success) return { ok: false, error: OVERLOADED_ERROR, meta: meta(0) };
+  if (!parsed.success) {
+    return { ok: false, error: OVERLOADED_ERROR, reason: "unavailable", meta: meta(0) };
+  }
   const validated = parsed.data;
 
   // Duplicate filtering uses the originally loaded titles, never the
@@ -94,6 +121,14 @@ export async function generateActivitySuggestions(
   let attempt = 0;
   for (;;) {
     const outcome = await callOnce(provider, validated, takenTitles);
+    if (outcome.usage) {
+      spent.costMicros += outcome.usage.costMicros;
+      spent.inputTokens = (spent.inputTokens ?? 0) + outcome.usage.inputTokens;
+      spent.outputTokens = (spent.outputTokens ?? 0) + outcome.usage.outputTokens;
+    } else if (!outcome.notBilled) {
+      spent.costMicros += provider.maxCostMicros;
+    }
+    if (!outcome.notBilled) spent.billable = true;
     if (outcome.ok) {
       return {
         ok: true,
@@ -106,6 +141,7 @@ export async function generateActivitySuggestions(
       return {
         ok: false,
         error: toUserMessage(outcome.error),
+        reason: outcome.error.kind,
         meta: meta(attempt + 1, outcome.error.kind === "bad_output"),
       };
     }
@@ -113,9 +149,13 @@ export async function generateActivitySuggestions(
   }
 }
 
-type AttemptOutcome =
+type AttemptOutcome = { usage?: AiUsage; notBilled?: boolean } & (
   | { ok: true; suggestions: AiSuggestionWithConfidence[] }
-  | { ok: false; error: { kind: "timeout" | "bad_output" | "unavailable" } };
+  | {
+      ok: false;
+      error: { kind: "timeout" | "rate_limited" | "bad_output" | "unavailable" };
+    }
+);
 
 /**
  * One provider attempt under an independently enforced deadline. The
@@ -151,28 +191,30 @@ async function callOnce(
     if (raced.timedOut) return { ok: false, error: { kind: "timeout" } };
 
     const result = raced.value;
+    const { usage } = result;
     if (!result.ok) {
-      if (result.error.kind === "timeout") return { ok: false, error: { kind: "timeout" } };
-      return { ok: false, error: { kind: "unavailable" } };
+      const { kind } = result.error;
+      return {
+        ok: false,
+        error: { kind: kind === "invalid_output" ? "bad_output" : kind },
+        usage,
+        notBilled: result.notBilled,
+      };
     }
-    if (result.rawOutput.length > AI_MAX_OUTPUT_CHARS) {
-      return { ok: false, error: { kind: "bad_output" } };
-    }
+    const badOutput = { ok: false, error: { kind: "bad_output" }, usage } as const;
+    if (result.rawOutput.length > AI_MAX_OUTPUT_CHARS) return badOutput;
     let parsed: unknown;
     try {
       parsed = JSON.parse(result.rawOutput);
     } catch {
-      return { ok: false, error: { kind: "bad_output" } };
+      return badOutput;
     }
     const validated = aiSuggestionResponseSchema.safeParse(parsed);
-    if (!validated.success) return { ok: false, error: { kind: "bad_output" } };
+    if (!validated.success) return badOutput;
     return {
       ok: true,
-      suggestions: normalize(
-        validated.data.suggestions,
-        validated.data.confidence,
-        takenTitles,
-      ),
+      suggestions: normalize(validated.data.suggestions, takenTitles),
+      usage,
     };
   } catch {
     if (controller.signal.aborted) return { ok: false, error: { kind: "timeout" } };
@@ -182,6 +224,7 @@ async function callOnce(
   }
 }
 
+/** A rate limit or bad output would most likely repeat, so neither is retried. */
 function isRetryable(error: { kind: string }): boolean {
   return error.kind === "timeout" || error.kind === "unavailable";
 }
@@ -192,9 +235,17 @@ function toUserMessage(error: { kind: string }): string {
       return "Suggestions timed out. Try again in a moment.";
     case "bad_output":
       return "The suggestion service returned something unexpected. Try again.";
+    case "rate_limited":
+      return "Suggestions are busy right now. Try again in a few minutes.";
     default:
       return OVERLOADED_ERROR;
   }
+}
+
+/** The idea form's own rules: a positive amount with at most two decimals. */
+function usableCost(cost: number | null | undefined): number | null {
+  if (cost == null || cost <= 0 || cost > MAX_COST) return null;
+  return Math.round(cost * 100) / 100;
 }
 
 export function normalizeTitle(title: string): string {
@@ -205,24 +256,23 @@ export function normalizeTitle(title: string): string {
  * Trims, drops empties, caps the rendered count, attaches estimate status,
  * and removes duplicates. Duplicates are checked against the originally
  * loaded existing/planned titles (post-validation, independent of prompt
- * budgeting) and against earlier suggestions in the same output. Provider
- * confidence is aligned by index; a missing entry is conservatively
- * "estimated" — status is never upgraded on trust.
+ * budgeting) and against earlier suggestions in the same output. Missing
+ * confidence is conservatively "estimated", and an unusable cost is dropped.
  */
 function normalize(
-  suggestions: { title: string; description?: string | null; locationName?: string | null; estimatedCost?: number | null; reason?: string | null }[],
-  confidence: AiConfidence[] | undefined,
+  suggestions: AiSuggestion[],
   takenTitles: ReadonlySet<string>,
 ): AiSuggestionWithConfidence[] {
   const seen = new Set<string>(takenTitles);
   return suggestions
-    .map((suggestion, index) => ({
+    .map((suggestion) => ({
       ...suggestion,
       title: suggestion.title.trim(),
       description: suggestion.description?.trim() || null,
       locationName: suggestion.locationName?.trim() || null,
       reason: suggestion.reason?.trim() || null,
-      confidence: confidence?.[index] ?? "estimated",
+      estimatedCost: usableCost(suggestion.estimatedCost),
+      confidence: suggestion.confidence ?? ("estimated" as const),
     }))
     .filter((suggestion) => {
       if (suggestion.title.length === 0) return false;
