@@ -1,177 +1,81 @@
-# AI readiness
+# AI features: current state and what's left
 
-First AI feature: "suggest activity ideas for this trip based on its
-destination, dates, budget, existing ideas/itinerary, and group preferences."
-The foundation below is the minimum that supports it: no credentials, no paid
-calls, no vector DBs, no queues, no conversation storage.
+Roam has one AI feature, "suggest activity ideas for this trip", built end to
+end on a mock provider. No model is connected: nothing leaves the server and
+no API key exists. It is off unless `AI_SUGGESTIONS_ENABLED=1`, and each trip's
+owner must also turn it on.
 
-## Architecture
+## What's left before a real provider goes live
+
+1. **Provider adapter.** Implement `AiSuggestionProvider`
+   (`lib/ai/provider.ts`) once and keep its key server-side only (Vercel env).
+   `actions/ai-suggestions.ts` currently hardcodes `PROVIDER_NAME = "mock"` and
+   passes no provider, so `generateActivitySuggestions` falls back to the mock;
+   select the adapter there and record its real name. Don't add a second
+   provider without a concrete need.
+2. **Prompt and schema mismatch.** The JSON shape in `lib/ai/prompt.ts` doesn't
+   mention the top-level `confidence` array that `lib/ai/schemas.ts` reads, so a
+   model following the prompt would have every suggestion marked `estimated`.
+   Fix the prompt (or use the provider's structured output) and bump
+   `AI_PROMPT_VERSION`.
+3. **Error handling.** `callOnce` in `lib/ai/generate.ts` treats a provider's
+   `rate_limited` and `invalid_output` errors as `unavailable`, so both are
+   retried at once and `retryAfterMs` is ignored.
+4. **Spend caps.** The daily quotas count requests, not tokens, and the provider
+   result carries no usage. Add a per-request token or cost ceiling.
+5. **Privacy policy first.** `app/privacy/page.tsx` promises that it will be
+   updated, with the provider named, before trip information goes to an outside
+   AI company.
+6. **UI copy.** `AiSettingsPanel` says the feature runs on a local mock and
+   `AiSuggestions` says "Mock suggestions"; change both when that stops being
+   true.
+7. **Alerting.** Watch FAILED and `validationFailed` rates and latency in the
+   `AiGeneration` table.
+8. **Qualify the provider** against the cases in `lib/ai/fixtures.ts`, then run
+   the full test suite (README → Testing) and look at the feature on desktop
+   and mobile.
+
+## How it works
 
 ```
-Ideas page ──► suggestActivityIdeas (actions/ai-suggestions.ts, "use server")
-                      │  auth (any member may generate) + feature flag
-                      ▼
-              loadSuggestionContext (lib/ai/context.ts)
-                trip facts, idea titles + vote counts, planned activity
-                titles, group preference summaries — same trip only,
-                minimal fields (no emails, tokens, finances, packing,
-                vote authorship)
-                      ▼
-              buildAiRequest (lib/ai/prompt.ts, version activity-suggestions/v1)
-                trusted system instructions + profileToPromptContext group
-                block; user-entered notes wrapped in <untrusted-content>
-                      ▼
-              generateActivitySuggestions (lib/ai/generate.ts)
-                timeout → bounded retries → schema validation → normalize
-                      ▼
-              AiSuggestionProvider ──► MockSuggestionProvider (only impl.)
-                      │
-              human reviews in <AiSuggestions /> ──► addIdea (existing gate)
+Ideas page → suggestActivityIdeas        actions/ai-suggestions.ts
+  → loadSuggestionContext                lib/ai/context.ts   this trip only, minimal fields
+  → reserveAiGeneration                  lib/ai/usage.ts     membership, consent, quotas
+  → generateActivitySuggestions          lib/ai/generate.ts  timeout, retries, validation
+      → buildBudgetedAiRequest           lib/ai/prompt.ts
+      → AiSuggestionProvider             lib/ai/mock-provider.ts is the only one
+  → a person reviews in <AiSuggestions /> → addIdea (the normal permission check)
 ```
 
-- **Single group-math seam**: everything flows through
-  `profileToPromptContext` (with `findTripConflicts` for deadlocks). No
-  feature re-derives group preferences.
-- **Provider seam** (`lib/ai/provider.ts`): one narrow interface. A real
-  backend means implementing it once and selecting it in
-  `actions/ai-suggestions.ts` — do not add multi-provider adapters without a
-  concrete need.
-- **Schemas** (`lib/ai/schemas.ts`, Zod): request and response shapes are
-  runtime-validated; provider output is untrusted by default.
-- **Bounds** (`lib/ai/config.ts`): 6,000-char input budget, 8,000-char output
-  cap, max 6 suggestions, 8s timeout (`AI_SUGGEST_TIMEOUT_MS`), ≤2 retries
-  (`AI_SUGGEST_MAX_RETRIES`; `0` means try once). Retries cover
-  timeouts/unavailability only — malformed output fails fast with a
-  user-facing message. Env values are parsed strictly (digits + range
-  check); malformed values fall back to defaults rather than widening a
-  bound.
-- **Deadline enforcement**: each attempt races the provider against an
-  independent timer and aborts the signal at the deadline. A provider that
-  ignores cancellation still loses; late successes are ignored and late
-  rejections are swallowed (never unhandled). Timers are always cleared.
-- **Input budget semantics**: `AI_MAX_CONTEXT_CHARS` counts
-  `systemPrompt + userContent` in JS characters. Budgeting is structural:
-  the prompt is assembled from section objects and optional history
-  sections (planned activities first, then existing ideas) are omitted
-  whole, replaced by a fixed omission line — never identified by matching
-  text inside rendered user content, so a multiline deal-breaker containing
-  a line like "ALREADY PLANNED: no boat trips" survives verbatim. System
-  instructions, vetoes, deal-breakers, hard constraints, and conflicts are
-  never trimmed; if they alone exceed the budget, generation fails safe
-  ("too much context") instead of dropping them. Budgeting runs before
-  schema validation.
-- **Duplicate safety**: suggestions are filtered after provider-output
-  validation against the originally loaded existing/planned titles
-  (normalized), independent of prompt trimming — history omitted from the
-  prompt still blocks repeats, returning fewer or zero suggestions.
-- **Confidence**: provider estimate status (`grounded`/`estimated`) is
-  validated, preserved through normalization, and shown in the UI
-  ("From trip details" vs. "Estimate — verify locally"). Missing status
-  defaults to `estimated` — never upgraded.
-- **Mock honesty**: every candidate, fallbacks included, passes the veto
-  filter; existing ideas and planned activities are never repeated;
-  when everything is excluded the mock returns zero suggestions.
-- **Prompt injection**: not claimed to be prevented by formatting. Defense
-  is layered: untrusted span is labeled as data, output is schema-validated,
-  estimates must be marked, and nothing writes without human review through
-  existing validated actions.
-- **Output honesty**: the prompt forbids inventing prices, hours,
-  availability, links, or accessibility guarantees; confidence is
-  `grounded` (repeated from context) vs `estimated`. The mock marks
-  everything `estimated` and says "(Estimated — verify locally.)".
+Limits and defaults are in `lib/ai/config.ts`; the ones set by environment
+variables are listed in `.env.example`.
 
-## Privacy boundaries
+## Rules to keep
 
-- Kept out of model input: emails, auth data, invite tokens, financial
-  participant identities, personal packing data, vote authorship,
-  unrelated-trip data.
-- **Dietary/accessibility notes are sensitive.** Visibility to trip members
-  does not authorize sending them to an external provider: `buildAiRequest`
-  blanks them unless `includeSensitiveNotes` is set, the preview always runs
-  with it off, and the mock transmits nothing anywhere.
-- Never logged: raw prompts, private notes, tokens, full provider responses
-  (errors log only a static line).
+- **Group preferences come from `profileToPromptContext` only.** No feature
+  works out the group's preferences for itself.
+- **Consent is per trip and owner-only** (`actions/ai-settings.ts`). It covers
+  destination, dates, budget, idea titles and vote counts, planned activity
+  titles, and the group preference summary, including must-dos and
+  deal-breakers.
+- **Dietary and accessibility notes are never sent.** That consent doesn't
+  cover them, and `includeSensitiveNotes` stays off.
+- **Also kept out of model input:** emails, auth data, invite tokens, expenses,
+  packing lists, who voted for what, and other trips.
+- **Never log** prompts, notes, or provider responses. `AiGeneration` rows hold
+  only outcome, timing, and counts.
+- **Provider output is untrusted.** It is validated against a schema, checked
+  for repeats of existing ideas and planned activities, and saved only when a
+  person adds it. User-entered text is labeled as data in the prompt, which
+  doesn't by itself prevent prompt injection.
+- **Constraints are never trimmed to fit.** When the prompt is too long, planned
+  activities are dropped first, then existing ideas. If vetoes, deal-breakers,
+  and conflicts still don't fit, generation fails instead.
+- **Quota is reserved before the provider call, with no lock held during it.**
+  A failed generation gives its slot back. If recording the outcome fails, the
+  slot stays used until the end of the UTC day; nothing cleans it up sooner.
 
-## Local mock usage
+## Trying the mock
 
-```sh
-AI_SUGGESTIONS_ENABLED=1 npm run dev   # Ideas tab → "Suggested ideas (Preview)"
-npm test                               # lib/ai/generate.test.ts: flag, fixtures, invalid output, timeout, sensitivity
-```
-
-The preview badge says "Preview" and empty states say suggestions are mock —
-no UI implies a live service. Generation never modifies itineraries,
-expenses, memberships, or preferences.
-
-## Evaluation fixtures (`lib/ai/fixtures.ts`)
-
-Eight cases, each asserting on request context and mock output: trip override
-beats durable taste, vetoed interest never surfaces, conflicting
-region/climate stays explicit, missing preferences omit rather than invent,
-undecided dates/destination are stated, veto-only input still filters the
-fallback candidates, all-fallbacks-vetoed returns nothing, and
-existing/planned duplicates are never repeated. `mustAvoid` is matched as
-case-insensitive substrings against suggested titles. Reuse the same
-fixtures to qualify a real provider.
-
-## Per-trip controls and persistent limits (implemented)
-
-- **Per-trip consent** (`TripAiSetting`, `actions/ai-settings.ts`): off by
-  default per trip. The owner enables suggestions from Preferences after
-  the disclosure (destination, dates, budget, idea/itinerary titles, group
-  preference summary) and an explicit confirmation checkbox; who confirmed
-  and when is recorded. Disabling keeps the record. Non-owners see the
-  state but cannot change it. Generation requires the global flag **and**
-  the trip setting; the panel is hidden while the global flag is off, so
-  nobody is asked to consent to a feature that can't run. The panel distinguishes today's local mock ("nothing
-  leaves the server") from future external processing, which this same
-  consent gates. Dietary/accessibility notes stay excluded — consent here
-  never covers them, and no sensitive-note sharing exists.
-- **Ownership changes**: settings updates lock the Trip row, then recheck
-  current ownership and write the setting in the same transaction. A former
-  owner cannot change consent after an ownership transfer wins that lock.
-- **Admission and revocation**: membership and per-trip consent are rechecked
-  inside the quota reservation transaction, under the Trip lock. Successful
-  reservation is the point at which a generation is admitted. If removal or
-  disablement wins the lock, the pending request is rejected before the
-  provider runs and no ledger row is created. If reservation wins first,
-  that admitted request may finish even after removal or disablement commits;
-  those changes block later admissions. No transaction or row lock is held
-  open during the provider call.
-- **Persistent quotas** (`AiGeneration` ledger, `lib/ai/usage.ts`):
-  per-user (20/day) and per-trip (50/day) limits, configured by
-  `AI_SUGGEST_USER_DAILY_LIMIT` / `AI_SUGGEST_TRIP_DAILY_LIMIT` (strictly
-  parsed). Reservation is atomic (Trip row lock, then User row lock;
-  RESERVED rows count while in flight, so concurrent requests cannot
-  bypass a limit). Completion consumes quota; failure (timeout, provider
-  error, validation failure) releases it. Provider retries share one
-  reservation and only raise `attempts`. Limit rejections return clear
-  per-scope messages. Enforcement and any future credentials live
-  server-side only.
-- **Failure settlement**: expected generation failures and unexpected thrown
-  errors attempt to settle the reservation as FAILED, releasing its slot.
-  Settlement only changes RESERVED rows: repeated or conflicting callbacks
-  cannot overwrite a terminal outcome or its metadata. If settlement itself
-  fails (for example during a database outage), the action preserves the
-  generation's success/error response and logs only static metadata. The row
-  conservatively stays RESERVED and counts for the remainder of its UTC day.
-  A later idempotent settlement can reconcile it without repeating generation;
-  no automatic reconciliation worker exists yet. A process crash before
-  settlement has the same conservative accounting behavior.
-- **Operational metadata**: every settled generation records provider,
-  status, attempts, duration, and `validationFailed` — never prompts,
-  suggestions, notes, or response bodies.
-
-## Real-provider enablement requirements (remaining)
-
-1. **Provider adapter + credentials**: implement `AiSuggestionProvider`
-   once, store keys server-side only (Vercel env), select it in
-   `actions/ai-suggestions.ts`. Consent, quotas, and metadata above are
-   already in place and apply unchanged.
-2. **Spend caps beyond request counts**: quotas bound request volume, not
-   token spend; add per-request token/cost ceilings with the adapter.
-3. **Alerting**: alert on FAILED/`validationFailed` rates and latency from
-   the `AiGeneration` ledger (dashboards may read it; it holds no content).
-4. **Re-run the full gate**: `npm run typecheck`, `npm test`,
-   `npm run test:integration`, `npm run test:e2e` against a disposable DB,
-   plus a screenshot pass of the preview on desktop and mobile.
+Run `AI_SUGGESTIONS_ENABLED=1 npm run dev`, turn suggestions on under the trip's
+Preferences tab as its owner, then use "Suggest ideas" on the Ideas tab.

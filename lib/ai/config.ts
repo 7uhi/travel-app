@@ -4,9 +4,7 @@
  * The preview is disabled by default and runs entirely on the deterministic
  * mock provider — no credentials, no network, no paid calls. A future real
  * provider must be added behind this same flag and must not weaken the
- * bounds below (see docs/ai-readiness.md for the enablement checklist,
- * including the distributed rate limiting and consent UI that in-memory
- * limits deliberately do not provide).
+ * bounds below (see docs/ai-readiness.md for what's left before that).
  */
 
 export const AI_PROMPT_VERSION = "activity-suggestions/v1";

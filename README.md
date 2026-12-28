@@ -12,7 +12,7 @@ Prisma 7 + PostgreSQL, and Auth.js (NextAuth v5) with Google sign-in.
 ### Prerequisites
 
 - Node.js 22.12+ (Node 22 LTS recommended)
-- PostgreSQL running locally (e.g. `brew install postgresql@14 && brew services start postgresql@14`)
+- PostgreSQL running locally (e.g. `brew install postgresql@17 && brew services start postgresql@17`)
 - Google OAuth credentials (for sign-in)
 
 ### Setup
@@ -116,9 +116,14 @@ generated/prisma/                          Generated client (gitignored)
 actions/                                   Server actions — the "backend"
   trip.ts        trips, days, activities, trip header, edit/reschedule/delete/hide
   members.ts     member list, leaving, removal, roles, ownership transfer
+  availability.ts  date poll: free days, confirming the trip's dates
+  activity-ideas.ts  ideas, votes, moving an idea onto the itinerary
+  packing.ts, packing-templates.ts  shared and personal lists, templates
   expense.ts     expenses, splits, settlements, balances
   invite.ts      invite links (create, list, revoke, accept)
   preferences.ts travel profiles + per-trip preference answers
+  ai-suggestions.ts, ai-settings.ts  mock AI suggestions + per-trip consent
+  account.ts     account deletion
 lib/
   split.ts     pure expense-splitting math (integer cents)
   preferences.ts       pure group-consensus math + LLM prompt context
@@ -131,8 +136,10 @@ app/
   /                landing + Google sign-in
   /signin          branded sign-in; returns to the page or invite you came from
   /onboarding      the account-level travel profile deck (first sign-in)
-  /trips           your trips → /trips/[id] itinerary → /trips/[id]/expenses
-                   → /trips/[id]/preferences (+ /onboarding, the trip deck)
+  /trips           your trips → /trips/[id] itinerary, with /ideas, /expenses,
+                   /packing, and /preferences (+ /onboarding, the trip deck)
+  /account         account deletion
+  /privacy, /terms legal pages
   /invite/[token]  accept an invite, then redirect to the trip
   /preview         demo dashboard (no DB required)
 components/                                UI (server + client components)
@@ -249,8 +256,8 @@ the database:
 
 - `auth.config.ts` — adapter-free config: Google provider + JWT sessions (no
   Prisma).
-- `proxy.ts` — adapter-less NextAuth instance that gates `/trips/*`
-  by verifying the session cookie without a database round-trip. (Next.js 16
+- `proxy.ts` — adapter-less NextAuth instance that gates `/trips/*` and
+  `/account` by verifying the session cookie without a database round-trip. (Next.js 16
   renamed the `middleware` file convention to `proxy`.)
 - `auth.ts` — spreads the same config and adds the `PrismaAdapter` for the
   Node runtime (sign-in persists users to Postgres), plus a `jwt` callback
@@ -316,8 +323,7 @@ removed.
 
 `npm run typecheck` runs the TypeScript compiler. CI also runs
 `npm audit --omit=dev --audit-level=critical`, so a critical advisory in a
-production dependency fails the build. The Prisma 7 upgrade also resolves the
-previous high advisories in Prisma 6's CLI tooling (`prisma` → `@prisma/config` → `deepmerge-ts`).
+production dependency fails the build.
 
 Prisma 7 uses `prisma.config.ts` for the CLI database URL and loads `.env`
 explicitly with `dotenv`. The schema generates the client into
@@ -325,7 +331,6 @@ explicitly with `dotenv`. The schema generates the client into
 use `@prisma/adapter-pg` with `DATABASE_URL`. Production migrations still use
 `DIRECT_DATABASE_URL` through `vercel-build.sh`. Generation and preview builds
 work without a database URL; migrations and runtime queries need one.
-See the [official Prisma 7 migration guide](https://www.prisma.io/docs/orm/more/upgrade-guides/upgrading-versions/upgrading-to-prisma-7).
 
 The integration and e2e suites **wipe every table**, so they need a
 disposable database. They read `DATABASE_URL` (default
@@ -374,8 +379,8 @@ in-process — no API keys, no network calls — and is disabled unless
 AI_SUGGESTIONS_ENABLED=1 npm run dev
 ```
 
-Any trip member may generate suggestions; applying one calls the existing
-`addIdea` action, so only owners/editors can add and every field is validated
-as usual. Details, privacy boundaries, and what must happen before a real
-provider is wired in: `docs/ai-readiness.md`. Audit findings from the latest
-pass: `docs/project-audit.md`.
+The trip's owner then turns suggestions on under Preferences. Any trip member
+may generate them; applying one calls the existing `addIdea` action, so only
+owners and editors can add, and every field is validated as usual. How it
+works, the privacy rules, and what's left before a real provider is connected:
+`docs/ai-readiness.md`.
