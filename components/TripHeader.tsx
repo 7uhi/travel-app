@@ -361,7 +361,7 @@ export function TripHeader({
             href={`/trips/${trip.id}/ideas`}
             active={activeTab === "ideas"}
           >
-            Ideas
+            Ideas &amp; polls
           </TabLink>
           <TabLink
             href={`/trips/${trip.id}/expenses`}

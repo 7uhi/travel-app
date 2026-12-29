@@ -6,6 +6,7 @@ import type {
   ExpenseInput,
   PackingItemInput,
   PackingTemplateInput,
+  PollInput,
   TripInput,
 } from "@/types";
 
@@ -118,6 +119,17 @@ export const promoteIdeaInputSchema = z.object({
   title: text,
   time: text.nullish(),
 });
+
+export const pollInputSchema: z.ZodType<PollInput> = z.object({
+  question: text,
+  options: z.array(text).max(100),
+  multiple: z.boolean(),
+  closesAt: text.nullable(),
+});
+
+export const pollDeadlineSchema = text.nullable();
+
+export const pollVotesSchema = z.array(id).max(100);
 
 export const availabilityDatesSchema = z.array(text).max(400);
 

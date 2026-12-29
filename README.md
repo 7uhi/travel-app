@@ -123,6 +123,7 @@ actions/                                   Server actions — the "backend"
   members.ts     member list, leaving, removal, roles, ownership transfer
   availability.ts  date poll: free days, confirming the trip's dates
   activity-ideas.ts  ideas, votes, moving an idea onto the itinerary
+  polls.ts       polls: questions with options, a deadline, and votes
   packing.ts, packing-templates.ts  shared and personal lists, templates
   expense.ts     expenses, splits, settlements, balances
   invite.ts      invite links (create, list, revoke, accept)
@@ -164,9 +165,14 @@ components/                                UI (server + client components)
   each range, and the owner confirms dates from
   ranked suggestions (`lib/availability.ts`) — which generates the `TripDay`
   rows and unlocks the itinerary.
+- **Polls.** A `TripPoll` is a question with 2 to 10 options on the Ideas tab.
+  Owners and editors start and manage them; everyone votes, on one option or
+  several (`multiple`). Voting is open until `closesAt`, with no job behind it:
+  closing a poll early sets it to now, and a later deadline reopens the poll. A
+  deadline is picked as a day and means the end of that day where its author is.
 - **Membership & roles.** `TripMember` links users to trips with a role:
   `OWNER`, `EDITOR`, or `VIEWER`. Viewers can't edit the itinerary,
-  expenses, or shared packing list; they can still vote on ideas, answer the
+  expenses, or shared packing list; they can still vote on ideas and polls, answer the
   group questions, mark their own availability, keep a personal packing list,
   and record repayments they made or received. Owners and editors can edit
   the trip's title and destination; only the owner reschedules it, deletes it
@@ -296,8 +302,9 @@ leaving a trip, applied to every trip at once:
 
 Once a day `vercel.json`'s cron calls `/api/cron/reminders`, which sends each
 person at most one email holding everything they should hear: a trip that
-starts within three days, dates or a destination the group just settled, and
-answers their group is waiting for (at most three times, a week apart).
+starts within three days, dates, a destination, or a poll the group just
+settled, a poll about to close without their vote (once), and answers their
+group is waiting for (at most three times, a week apart).
 
 - **Off by default.** Sending needs `RESEND_API_KEY`, `EMAIL_FROM` (on a domain
   verified in Resend), `APP_URL`, `CRON_SECRET`, and `EMAIL_REMINDERS`. Set the

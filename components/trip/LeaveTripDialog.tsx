@@ -45,8 +45,8 @@ export function LeaveTripDialog({
             settled.
           </li>
           <li>
-            Your availability, answers for this trip, idea votes, and personal
-            packing list are removed. Invite links you created stop working.
+            Your availability, answers for this trip, votes, and personal packing
+            list are removed. Invite links you created stop working.
           </li>
           <li>To come back, you&apos;ll need a new invite link.</li>
         </ul>

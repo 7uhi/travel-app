@@ -51,7 +51,7 @@ export async function balanceOf(
 /**
  * Takes someone off a trip. The ledger stays untouched (see the note at the
  * top of actions/members.ts); what was only theirs on this trip goes with
- * them — availability, trip preference answers, idea votes, and their
+ * them — availability, trip preference answers, idea and poll votes, and their
  * personal packing list — shared packing items they'd claimed become
  * unclaimed, and invite links they created stop working.
  */
@@ -65,6 +65,7 @@ export async function removeFromTrip(
   await tx.tripPreference.deleteMany({ where: { tripId, userId } });
   await tx.tripEmailItem.deleteMany({ where: { tripId, userId } });
   await tx.activityVote.deleteMany({ where: { userId, idea: { tripId } } });
+  await tx.pollVote.deleteMany({ where: { userId, option: { poll: { tripId } } } });
   await tx.packingItem.deleteMany({ where: { tripId, ownerId: userId } });
   await tx.packingItem.updateMany({
     where: { tripId, assigneeId: userId },
