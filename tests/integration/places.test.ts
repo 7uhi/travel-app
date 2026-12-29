@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { POST } from "@/app/api/places/route";
+import { takeLookup } from "@/lib/places";
 
 import { seedUser } from "./factories";
 import { actAs } from "./helpers";
@@ -46,6 +47,14 @@ describe("place suggestions", () => {
     }
     vi.stubEnv("GEOAPIFY_API_KEY", "");
     expect((await ask({ text: "louvre" })).status).toBe(404);
+    expect(fetchMock).not.toHaveBeenCalled();
+  });
+
+  it("stops one person at their daily share", async () => {
+    const user = await seedUser();
+    actAs(user.id);
+    while (takeLookup(user.id));
+    expect((await ask({ text: "louvre" })).status).toBe(429);
     expect(fetchMock).not.toHaveBeenCalled();
   });
 

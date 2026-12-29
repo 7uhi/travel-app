@@ -3,6 +3,7 @@ import {
   findPlaces,
   MAX_PLACE_LENGTH,
   MIN_PLACE_QUERY,
+  takeLookup,
 } from "@/lib/places";
 import { reportError } from "@/lib/report-error";
 import { currentUserId } from "@/lib/session";
@@ -22,7 +23,8 @@ export async function POST(request: Request) {
     return Response.json({ suggestions: [] }, { status: 404 });
   }
   // Signed-in people only, so strangers can't use up the daily lookups.
-  if (!(await currentUserId())) {
+  const userId = await currentUserId();
+  if (!userId) {
     return Response.json({ suggestions: [] }, { status: 401 });
   }
 
@@ -30,6 +32,9 @@ export async function POST(request: Request) {
   const { text, destination } = (body ?? {}) as Record<string, unknown>;
   const query = clean(text, MAX_PLACE_LENGTH);
   if (query.length < MIN_PLACE_QUERY) return Response.json({ suggestions: [] });
+  if (!takeLookup(userId)) {
+    return Response.json({ suggestions: [] }, { status: 429 });
+  }
 
   try {
     const suggestions = await findPlaces(

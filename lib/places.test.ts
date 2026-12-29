@@ -1,6 +1,22 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-import { arePlaceSuggestionsEnabled, findPlaces, toSuggestions } from "./places";
+import {
+  arePlaceSuggestionsEnabled,
+  findPlaces,
+  takeLookup,
+  toSuggestions,
+  USER_DAILY_LOOKUPS,
+} from "./places";
+
+describe("takeLookup", () => {
+  it("gives each person a daily share that starts over the next day", () => {
+    const today = new Date("2030-06-01T12:00:00Z");
+    for (let i = 0; i < USER_DAILY_LOOKUPS; i++) expect(takeLookup("a", today)).toBe(true);
+    expect(takeLookup("a", today)).toBe(false);
+    expect(takeLookup("b", today)).toBe(true);
+    expect(takeLookup("a", new Date("2030-06-02T00:00:00Z"))).toBe(true);
+  });
+});
 
 describe("toSuggestions", () => {
   it("saves a place with its city, so a maps search can find it", () => {

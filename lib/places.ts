@@ -25,6 +25,25 @@ export function arePlaceSuggestionsEnabled(): boolean {
   return Boolean(process.env.GEOAPIFY_API_KEY?.trim());
 }
 
+/** Plenty for planning a whole trip in a day, and a tenth of the free plan. */
+export const USER_DAILY_LOOKUPS = 300;
+let lookups = { day: "", byUser: new Map<string, number>() };
+
+/**
+ * Counts one lookup for this person; false once they've had today's share.
+ * Kept in memory, so each server instance counts on its own. That stops one
+ * account from casually using up everyone's lookups without a database write
+ * per keystroke, and the worst case is only that suggestions pause for a day.
+ */
+export function takeLookup(userId: string, now = new Date()): boolean {
+  const day = now.toISOString().slice(0, 10);
+  if (lookups.day !== day) lookups = { day, byUser: new Map() };
+  const used = lookups.byUser.get(userId) ?? 0;
+  if (used >= USER_DAILY_LOOKUPS) return false;
+  lookups.byUser.set(userId, used + 1);
+  return true;
+}
+
 /** The fields we read from a Geoapify result; any of them can be missing. */
 interface GeoapifyResult {
   name?: string;
