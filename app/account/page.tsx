@@ -6,11 +6,14 @@ import { getAccountDeletionPlan } from "@/actions/account";
 import { getMyProfile } from "@/actions/preferences";
 import { auth, signOut } from "@/auth";
 import { DeleteAccountButton } from "@/components/account/DeleteAccountButton";
+import { TripEmailsSwitch } from "@/components/account/TripEmailsSwitch";
 import { LegalLinks } from "@/components/legal/LegalPage";
 import { Avatar } from "@/components/Avatar";
 import { LoadError } from "@/components/LoadError";
 import { TravelProfileCard } from "@/components/preferences/TravelProfileCard";
 import { DELETE_ACCOUNT_PHRASE, DELETED_USER_NAME } from "@/lib/account";
+import { prisma } from "@/lib/prisma";
+import { remindersReach } from "@/lib/reminders/config";
 
 export const metadata = { title: "Your account" };
 
@@ -29,6 +32,14 @@ export default async function AccountPage() {
   if (!planRes.success) return <LoadError message={planRes.error} />;
   const plan = planRes.data;
   const { name, email, image } = session.user;
+  // Not offered while trip emails are off, so it can't promise any.
+  const emailSetting =
+    email && remindersReach(email)
+      ? await prisma.user.findUnique({
+          where: { id: session.user.id },
+          select: { tripEmailsOffAt: true },
+        })
+      : null;
 
   return (
     <main className="mx-auto max-w-2xl px-4 py-10 sm:px-6">
@@ -69,6 +80,10 @@ export default async function AccountPage() {
       {/* A profile that fails to load just isn't shown; deletion still works. */}
       {profileRes.success && (
         <TravelProfileCard profile={profileRes.data} returnTo="/account" />
+      )}
+
+      {emailSetting && (
+        <TripEmailsSwitch on={emailSetting.tripEmailsOffAt === null} />
       )}
 
       <section

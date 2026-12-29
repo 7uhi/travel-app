@@ -109,6 +109,12 @@ export default function PrivacyPage() {
       <ul>
         <li>To sign you in and run Roam&apos;s features.</li>
         <li>To show your information to the members of your trips, as above.</li>
+        <li>
+          To email you about your trips: a reminder when your group needs your
+          answers, news when dates or a destination are picked, and a note before
+          a trip starts. That&apos;s one email a day at most. Every email has a
+          link to stop them, and you can also turn them off on your account page.
+        </li>
         <li>To keep Roam secure, prevent abuse, and fix problems.</li>
         <li>To reply when you contact us.</li>
       </ul>
@@ -196,6 +202,11 @@ export default function PrivacyPage() {
           <strong>Geoapify</strong> suggests places while you type a location or
           destination. It receives what you type in those boxes and the
           trip&apos;s destination, but not who you are.
+        </li>
+        <li>
+          <strong>Resend</strong> delivers our emails. It receives your email
+          address and what the email says, such as your first name and a
+          trip&apos;s name, destination, and dates, and keeps them for 30 days.
         </li>
         <li>
           <strong>Amazon Web Services</strong> runs the AI model behind activity

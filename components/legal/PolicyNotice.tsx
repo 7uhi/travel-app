@@ -10,11 +10,12 @@ export function PolicyNotice() {
       aria-label="Privacy policy update"
       className="mt-6 rounded-2xl bg-stone-100 px-4 py-3 text-sm text-stone-600"
     >
-      We&apos;ve updated our privacy policy to cover optional AI suggestions.
-      They won&apos;t start before {AI_EARLIEST_START}, and your answers are used
-      only if you agree.{" "}
+      We&apos;ve updated our privacy policy to cover emails about your trips,
+      which you can turn off, and optional AI suggestions. Suggestions won&apos;t
+      start before {AI_EARLIEST_START}, and your answers are used only if you
+      agree.{" "}
       <Link
-        href="/privacy#ai-suggestions"
+        href="/privacy"
         className="font-medium text-pine underline-offset-2 hover:underline"
       >
         See what changed

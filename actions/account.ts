@@ -142,6 +142,25 @@ export async function deleteMyAccount(
   redirect("/?accountDeleted=1");
 }
 
+/** Turns the signed-in person's trip emails (lib/reminders) on or off. */
+export async function setTripEmails(on: boolean): Promise<ActionResult<{ on: boolean }>> {
+  const userId = await currentUserId();
+  if (!userId) return fail("You must be signed in to change this.");
+  if (typeof on !== "boolean") return fail(INVALID_INPUT);
+
+  try {
+    await prisma.user.update({
+      where: { id: userId },
+      data: { tripEmailsOffAt: on ? null : new Date() },
+    });
+    revalidatePath("/account");
+    return { success: true, data: { on } };
+  } catch (error) {
+    reportError("setTripEmails", error);
+    return fail("Failed to save. Please try again.");
+  }
+}
+
 /* ------------------------------------------------------------------ */
 /* Helpers (module-private)                                             */
 /* ------------------------------------------------------------------ */

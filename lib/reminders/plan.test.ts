@@ -1,0 +1,90 @@
+import { describe, expect, it } from "vitest";
+
+import { planTrip, urgency, type TripFacts } from "./plan";
+
+const NOW = new Date("2030-05-10T15:20:00Z");
+const at = (iso: string) => new Date(iso);
+
+/** A two-person trip, a month out, with nothing to tell this member. */
+const trip = (facts: Partial<TripFacts> = {}): TripFacts => ({
+  id: "t1",
+  title: "Lisbon weekend",
+  destination: "Lisbon, Portugal",
+  startDate: at("2030-06-10"),
+  endDate: at("2030-06-13"),
+  datesSetAt: null,
+  destinationSetAt: null,
+  memberCount: 2,
+  joinedAt: at("2030-05-01T12:00:00Z"),
+  markedDays: false,
+  answeredQuestions: true,
+  sent: [],
+  ...facts,
+});
+const poll = (facts: Partial<TripFacts> = {}) =>
+  trip({ startDate: null, endDate: null, ...facts });
+const keys = (facts: TripFacts, now = NOW) => planTrip(facts, now).map((i) => i.key);
+
+describe("planTrip", () => {
+  it("says nothing when there's nothing new", () => {
+    expect(keys(trip())).toEqual([]);
+  });
+
+  it("announces a trip from three days before until the day before, once", () => {
+    const start = (day: string) => trip({ startDate: at(day), endDate: at("2030-05-20") });
+    expect(keys(start("2030-05-14"))).toEqual([]);
+    expect(keys(start("2030-05-13"))).toEqual(["upcoming:2030-05-13"]);
+    expect(keys(start("2030-05-11"))).toEqual(["upcoming:2030-05-11"]);
+    expect(keys(start("2030-05-10"))).toEqual([]);
+    const sent = [{ key: "upcoming:2030-05-13", sentAt: NOW }];
+    expect(keys({ ...start("2030-05-13"), sent })).toEqual([]);
+  });
+
+  it("announces dates and a destination the group just settled", () => {
+    const settled = trip({
+      datesSetAt: at("2030-05-10T08:00:00Z"),
+      destinationSetAt: at("2030-05-09T20:00:00Z"),
+    });
+    const items = planTrip(settled, NOW);
+    expect(items.map((i) => i.headline)).toEqual([
+      expect.stringMatching(/^Lisbon weekend has dates: Jun 10/),
+      "Lisbon weekend is going to Lisbon, Portugal",
+    ]);
+    expect(planTrip({ ...settled, sent: items.map((i) => ({ key: i.key, sentAt: NOW })) }, NOW)).toEqual([]);
+  });
+
+  it("keeps old news, and news from before someone joined or with nobody else there, to itself", () => {
+    const datesSetAt = at("2030-05-10T08:00:00Z");
+    expect(keys(trip({ datesSetAt: at("2030-05-05T08:00:00Z") }))).toEqual([]);
+    expect(keys(trip({ datesSetAt, joinedAt: at("2030-05-10T09:00:00Z") }))).toEqual([]);
+    expect(keys(trip({ datesSetAt, memberCount: 1 }))).toEqual([]);
+  });
+
+  it("asks for free days, or else for answers, two days after joining", () => {
+    const [days] = planTrip(poll({ answeredQuestions: false }), NOW);
+    expect(days).toMatchObject({ action: "Mark your days", path: "/trips/t1" });
+    expect(days.body).toContain("a few quick questions");
+    const [answers] = planTrip(poll({ markedDays: true, answeredQuestions: false }), NOW);
+    expect(answers).toMatchObject({ action: "Answer the questions", path: "/trips/t1/preferences" });
+
+    expect(keys(poll({ joinedAt: at("2030-05-09T12:00:00Z") }))).toEqual([]);
+    expect(keys(poll({ markedDays: true }))).toEqual([]);
+    expect(keys(poll({ memberCount: 1 }))).toEqual([]);
+  });
+
+  it("repeats that at most three times, a week apart", () => {
+    const nudge = (n: number, day: string) => ({ key: `nudge:${n}`, sentAt: at(`${day}T15:40:00Z`) });
+    expect(keys(poll({ sent: [nudge(1, "2030-05-04")] }))).toEqual([]);
+    // Sent 20 minutes later in the hour than today's run.
+    expect(keys(poll({ sent: [nudge(1, "2030-05-03")] }))).toEqual(["nudge:2"]);
+    const three = [nudge(1, "2030-04-12"), nudge(2, "2030-04-19"), nudge(3, "2030-04-26")];
+    expect(keys(poll({ sent: three }))).toEqual([]);
+  });
+
+  it("puts a trip about to start ahead of news and reminders", () => {
+    const soon = planTrip(trip({ startDate: at("2030-05-12"), answeredQuestions: false }), NOW);
+    const asked = planTrip(poll(), NOW);
+    expect(soon.map((i) => i.kind)).toEqual(["upcoming", "nudge"]);
+    expect(urgency(soon)).toBeLessThan(urgency(asked));
+  });
+});
