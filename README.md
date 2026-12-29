@@ -73,7 +73,7 @@ Prisma 7 + PostgreSQL, and Auth.js (NextAuth v5) with Google sign-in.
    | `AUTH_SECRET` | A new secret from `npx auth secret`; don't reuse your local one |
    | `AUTH_GOOGLE_ID` / `AUTH_GOOGLE_SECRET` | The Google OAuth client (next step) |
    | `CONTACT_EMAIL` | The public address `/privacy` and `/terms` give for questions and data requests |
-   | `GEOAPIFY_API_KEY` | Optional: suggests places in location fields; they are plain text boxes without it |
+   | `GEOAPIFY_API_KEY` | Optional: suggests places in location and destination fields; they are plain text boxes without it |
    | `NEXT_PUBLIC_SENTRY_DSN` | Optional: the Sentry project's DSN; error reporting is off without it |
    | `SENTRY_AUTH_TOKEN` / `SENTRY_ORG` / `SENTRY_PROJECT` | Optional: lets the build upload source maps so Sentry shows real file names and lines |
 

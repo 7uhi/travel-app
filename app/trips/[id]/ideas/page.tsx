@@ -11,7 +11,6 @@ import { AiAgreement } from "@/components/ideas/AiAgreement";
 import { AiSuggestions } from "@/components/ideas/AiSuggestions";
 import { IdeaCard } from "@/components/ideas/IdeaCard";
 import { isAiSuggestionsEnabled } from "@/lib/ai/config";
-import { arePlaceSuggestionsEnabled } from "@/lib/places";
 
 export const metadata = { title: "Ideas" };
 
@@ -45,7 +44,6 @@ export default async function TripIdeasPage({
       : null;
   const session = await auth();
   const currentUserId = session?.user?.id ?? null;
-  const suggestPlaces = arePlaceSuggestionsEnabled();
   const canEdit = trip.role === "OWNER" || trip.role === "EDITOR";
 
   const days = daysRes.data.map((d) => ({ id: d.id, date: d.date }));
@@ -62,7 +60,6 @@ export default async function TripIdeasPage({
               tripId={trip.id}
               currency={trip.currency}
               destination={trip.destination}
-              suggestPlaces={suggestPlaces}
             />
           )}
         </div>
@@ -112,7 +109,6 @@ export default async function TripIdeasPage({
                 canEdit={canEdit}
                 currency={trip.currency}
                 destination={trip.destination}
-                suggestPlaces={suggestPlaces}
                 days={days}
               />
             ))}

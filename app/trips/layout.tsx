@@ -1,6 +1,8 @@
 import { redirect } from "next/navigation";
 
 import { auth } from "@/auth";
+import { PlaceSuggestionsProvider } from "@/components/PlaceSuggestions";
+import { arePlaceSuggestionsEnabled } from "@/lib/places";
 
 /**
  * proxy.ts only verifies the session cookie, so a cookie from a since-deleted
@@ -14,5 +16,9 @@ export default async function TripsLayout({
 }) {
   const session = await auth();
   if (!session?.user) redirect("/signin?callbackUrl=/trips");
-  return children;
+  return (
+    <PlaceSuggestionsProvider enabled={arePlaceSuggestionsEnabled()}>
+      {children}
+    </PlaceSuggestionsProvider>
+  );
 }

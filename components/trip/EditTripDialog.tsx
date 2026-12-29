@@ -12,6 +12,7 @@ import {
   primaryButtonClass,
   secondaryButtonClass,
 } from "@/components/ui/form";
+import { PlaceField } from "@/components/ui/PlaceField";
 import { SegmentedControl } from "@/components/ui/SegmentedControl";
 
 /**
@@ -48,16 +49,15 @@ export function EditTripDialog({
   }
 
   const destinationField = (
-    <Field label="Destination">
-      <input
-        name="destination"
-        required
-        maxLength={80}
-        defaultValue={destination ?? ""}
-        placeholder="City or country"
-        className={inputClass}
-      />
-    </Field>
+    <PlaceField
+      kind="destination"
+      label="Destination"
+      name="destination"
+      required
+      maxLength={80}
+      defaultValue={destination ?? ""}
+      placeholder="City, region, or country"
+    />
   );
 
   function submit(formData: FormData) {
@@ -90,7 +90,7 @@ export function EditTripDialog({
       <form action={submit} className="space-y-4">
         {settingDestination && destinationField}
 
-        <Field label="Trip name">
+        <Field label="Trip name" required>
           <input
             name="title"
             required

@@ -1,17 +1,17 @@
 import type { PlaceSuggestion } from "@/types";
 
 /**
- * Place suggestions for the location fields, from Geoapify. Only the server
+ * Place suggestions for the location and destination fields, from Geoapify. Only the server
  * talks to it, so the key stays private and Geoapify never sees who is typing.
  * Off without GEOAPIFY_API_KEY: the fields are then plain text boxes.
  *
  * The free plan allows 3,000 lookups a day and asks for the credit links shown
- * under the suggestions (components/ui/LocationField.tsx).
+ * under the suggestions (components/ui/PlaceField.tsx).
  */
 
 const API = "https://api.geoapify.com/v1/geocode";
 const TIMEOUT_MS = 4_000;
-/** The most that fits above the box in the shortest dialog. */
+/** Few enough to take in at a glance, and to fit beside the box on a phone. */
 const LIMIT = 4;
 /** A destination doesn't move; looking it up once a month is plenty. */
 const DESTINATION_CACHE_SECONDS = 30 * 24 * 60 * 60;
@@ -30,17 +30,21 @@ export const USER_DAILY_LOOKUPS = 300;
 let lookups = { day: "", byUser: new Map<string, number>() };
 
 /**
- * Counts one lookup for this person; false once they've had today's share.
+ * Counts lookups for this person; false once they've had today's share.
  * Kept in memory, so each server instance counts on its own. That stops one
  * account from casually using up everyone's lookups without a database write
  * per keystroke, and the worst case is only that suggestions pause for a day.
  */
-export function takeLookup(userId: string, now = new Date()): boolean {
+export function takeLookup(
+  userId: string,
+  count = 1,
+  now = new Date(),
+): boolean {
   const day = now.toISOString().slice(0, 10);
   if (lookups.day !== day) lookups = { day, byUser: new Map() };
   const used = lookups.byUser.get(userId) ?? 0;
   if (used >= USER_DAILY_LOOKUPS) return false;
-  lookups.byUser.set(userId, used + 1);
+  lookups.byUser.set(userId, used + count);
   return true;
 }
 
@@ -48,6 +52,11 @@ export function takeLookup(userId: string, now = new Date()): boolean {
 interface GeoapifyResult {
   name?: string;
   city?: string;
+  county?: string;
+  state?: string;
+  country?: string;
+  country_code?: string;
+  result_type?: string;
   address_line1?: string;
   address_line2?: string;
   lat?: number;
@@ -108,6 +117,66 @@ export async function findPlaces(
     { signal },
   );
   return toSuggestions(results);
+}
+
+/** Requests one destination search makes. */
+export const DESTINATION_LOOKUPS = 2;
+
+/**
+ * Up to four places a trip could go: countries, then cities and regions.
+ * Geoapify has no single type for that, so countries are a search of their own.
+ */
+export async function findDestinations(
+  text: string,
+  signal?: AbortSignal,
+): Promise<PlaceSuggestion[]> {
+  const [countries, areas] = await Promise.all([
+    lookUp("autocomplete", { text, type: "country", limit: "2" }, { signal }),
+    // More than we show, because this type also returns districts and postcodes.
+    lookUp("autocomplete", { text, type: "locality", limit: "10" }, { signal }),
+  ]);
+  return toDestinations(text, countries, areas);
+}
+
+/** Countries where "Portland" or "Springfield" needs a state to be clear. */
+const NAMED_BY_STATE = new Set(["us", "ca", "au"]);
+
+const plain = (text: string) =>
+  text.normalize("NFD").replace(/\p{M}/gu, "").toLowerCase();
+
+export function toDestinations(
+  text: string,
+  countries: GeoapifyResult[],
+  areas: GeoapifyResult[],
+): PlaceSuggestion[] {
+  const found = new Map<string, PlaceSuggestion>();
+  const add = (title: string | undefined, around: (string | undefined)[], within?: string) => {
+    if (!title) return;
+    const value = within && within !== title ? `${title}, ${within}` : title;
+    if (value.length > MAX_PLACE_LENGTH || found.has(value)) return;
+    const detail = [...new Set(around)].filter((name) => name && name !== title);
+    found.set(value, { value, title, detail: detail.join(", ") });
+  };
+
+  // Fuzzy matches would put an unrelated country above the city someone means.
+  const typed = ` ${plain(text.trim())}`;
+  for (const { result_type, country } of countries) {
+    if (result_type === "country" && country && ` ${plain(country)}`.includes(typed)) {
+      add(country, []);
+    }
+  }
+  for (const area of areas) {
+    const { result_type, state, country, country_code = "" } = area;
+    const byState = NAMED_BY_STATE.has(country_code.toLowerCase());
+    if (result_type === "city") {
+      add(area.city ?? area.name, [state, country], byState && state ? state : country);
+    } else if (result_type === "county") {
+      add(area.county ?? area.name, [state, country], byState && state ? state : country);
+    } else if (result_type === "state") {
+      add(state ?? area.name, [country], country);
+    }
+  }
+  return [...found.values()].slice(0, LIMIT);
 }
 
 /**

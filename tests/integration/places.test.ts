@@ -39,6 +39,25 @@ describe("place suggestions", () => {
     ]);
   });
 
+  it("searches countries and areas for a destination", async () => {
+    actAs((await seedUser()).id);
+    fetchMock.mockImplementation(async (url) =>
+      Response.json({
+        results: String(url).includes("type=country")
+          ? [{ result_type: "country", country: "Japan" }]
+          : [{ result_type: "city", city: "Japantown", country: "Nowhere" }],
+      }),
+    );
+
+    const response = await ask({ kind: "destination", text: "japa" });
+
+    const { suggestions } = await response.json();
+    expect(suggestions.map((s: { value: string }) => s.value)).toEqual([
+      "Japan",
+      "Japantown, Nowhere",
+    ]);
+  });
+
   it("spends no lookup on signed-out callers, short text, or bad input", async () => {
     expect((await ask({ text: "louvre" })).status).toBe(401);
     actAs((await seedUser()).id);

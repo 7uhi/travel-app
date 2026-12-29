@@ -19,7 +19,7 @@ import {
   primaryButtonClass,
   secondaryButtonClass,
 } from "@/components/ui/form";
-import { LocationField } from "@/components/ui/LocationField";
+import { PlaceField } from "@/components/ui/PlaceField";
 import { formatDayDate, formatTime } from "@/lib/format";
 import type { Activity, TripDayWithActivities } from "@/types";
 
@@ -36,14 +36,12 @@ export function ActivityDialog({
   activity,
   currency,
   destination,
-  suggestPlaces,
   onClose,
 }: {
   day: TripDayWithActivities;
   activity: Activity | null;
   currency: string;
   destination: string | null;
-  suggestPlaces: boolean;
   onClose: () => void;
 }) {
   const [error, setError] = useState<string | null>(null);
@@ -152,11 +150,14 @@ export function ActivityDialog({
           </Field>
         </div>
 
-        <LocationField
+        <PlaceField
+          kind="location"
+          label="Location"
+          name="locationName"
+          placeholder="Place or address"
           defaultValue={activity?.locationName ?? ""}
           maxLength={200}
           destination={destination}
-          suggest={suggestPlaces}
         />
 
         <FormError message={error} />

@@ -10,12 +10,10 @@ export function AddIdeaButton({
   tripId,
   currency,
   destination,
-  suggestPlaces,
 }: {
   tripId: string;
   currency: string;
   destination: string | null;
-  suggestPlaces: boolean;
 }) {
   const [open, setOpen] = useState(false);
 
@@ -35,7 +33,6 @@ export function AddIdeaButton({
           idea={null}
           currency={currency}
           destination={destination}
-          suggestPlaces={suggestPlaces}
           onClose={() => setOpen(false)}
         />
       )}

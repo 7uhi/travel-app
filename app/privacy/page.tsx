@@ -193,9 +193,9 @@ export default function PrivacyPage() {
           from Google&apos;s servers, so Google may see when someone views it.
         </li>
         <li>
-          <strong>Geoapify</strong> suggests places while you type a location.
-          It receives what you type in that box and the trip&apos;s
-          destination, but not who you are.
+          <strong>Geoapify</strong> suggests places while you type a location or
+          destination. It receives what you type in those boxes and the
+          trip&apos;s destination, but not who you are.
         </li>
         <li>
           <strong>Amazon Web Services</strong> runs the AI model behind activity

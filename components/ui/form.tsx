@@ -36,6 +36,14 @@ export function MoneyInput({
   );
 }
 
+export function RequiredMark() {
+  return (
+    <span aria-hidden className="ml-0.5 text-red-700">
+      *
+    </span>
+  );
+}
+
 /**
  * A labeled control. In a form that mixes required and optional fields, pass
  * `required` on the required ones: they get an asterisk and optional fields
@@ -57,11 +65,7 @@ export function Field({
     <label className="block min-w-0">
       <span className={fieldLabelClass}>
         {label}
-        {required && (
-          <span aria-hidden className="ml-0.5 text-red-700">
-            *
-          </span>
-        )}
+        {required && <RequiredMark />}
       </span>
       {children}
       {hint && <span className="mt-1.5 block text-xs text-stone-600">{hint}</span>}

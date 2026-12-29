@@ -4,6 +4,7 @@ import {
   arePlaceSuggestionsEnabled,
   findPlaces,
   takeLookup,
+  toDestinations,
   toSuggestions,
   USER_DAILY_LOOKUPS,
 } from "./places";
@@ -11,10 +12,61 @@ import {
 describe("takeLookup", () => {
   it("gives each person a daily share that starts over the next day", () => {
     const today = new Date("2030-06-01T12:00:00Z");
-    for (let i = 0; i < USER_DAILY_LOOKUPS; i++) expect(takeLookup("a", today)).toBe(true);
-    expect(takeLookup("a", today)).toBe(false);
-    expect(takeLookup("b", today)).toBe(true);
-    expect(takeLookup("a", new Date("2030-06-02T00:00:00Z"))).toBe(true);
+    for (let i = 0; i < USER_DAILY_LOOKUPS; i++) expect(takeLookup("a", 1, today)).toBe(true);
+    expect(takeLookup("a", 1, today)).toBe(false);
+    expect(takeLookup("b", 1, today)).toBe(true);
+    expect(takeLookup("a", 1, new Date("2030-06-02T00:00:00Z"))).toBe(true);
+  });
+});
+
+describe("toDestinations", () => {
+  const values = (...args: Parameters<typeof toDestinations>) =>
+    toDestinations(...args).map((s) => s.value);
+
+  it("offers a matching country first, then cities and regions with theirs", () => {
+    expect(
+      values(
+        "mexi",
+        [{ result_type: "country", country: "Mexico" }],
+        [
+          { result_type: "city", city: "Mexico City", country: "Mexico" },
+          { result_type: "state", state: "New Mexico", country: "United States" },
+        ],
+      ),
+    ).toEqual(["Mexico", "Mexico City, Mexico", "New Mexico, United States"]);
+  });
+
+  it("tells apart same-named cities by state where people do", () => {
+    const portland = { result_type: "city", city: "Portland", country: "United States", country_code: "us" };
+    expect(
+      toDestinations("portland", [], [
+        { ...portland, state: "Oregon" },
+        { ...portland, state: "Maine" },
+        { ...portland, state: "Maine" },
+      ]),
+    ).toEqual([
+      { value: "Portland, Oregon", title: "Portland", detail: "Oregon, United States" },
+      { value: "Portland, Maine", title: "Portland", detail: "Maine, United States" },
+    ]);
+  });
+
+  it("leaves out districts, postcodes, and countries that don't match the text", () => {
+    expect(
+      values(
+        "paris",
+        [{ result_type: "country", country: "Palau" }],
+        [
+          { result_type: "postcode", name: "75001", country: "France" },
+          { result_type: "suburb", name: "Paris 5e", country: "France" },
+          { result_type: "city", city: "Paris", state: "Ile-de-France", country: "France", country_code: "fr" },
+        ],
+      ),
+    ).toEqual(["Paris, France"]);
+  });
+
+  it("matches a country by any word and without accents", () => {
+    expect(values("korea", [{ result_type: "country", country: "South Korea" }], [])).toHaveLength(1);
+    expect(values("turki", [{ result_type: "country", country: "Türkiye" }], [])).toHaveLength(1);
   });
 });
 
