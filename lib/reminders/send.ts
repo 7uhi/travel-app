@@ -35,12 +35,13 @@ export async function sendReminders(
   const result: RunResult = { sent: 0, failed: 0, postponed: 0 };
   const startedAt = Date.now();
 
-  for (const [index, recipient] of queue.entries()) {
+  for (const [index, planned] of queue.entries()) {
     if (index >= MAX_EMAILS_PER_RUN || Date.now() - startedAt > RUN_BUDGET_MS) {
       result.postponed = queue.length - index;
       break;
     }
-    if (!(await claim(recipient, today))) continue;
+    const recipient = await claim(planned, today);
+    if (!recipient) continue;
 
     const query = unsubscribeQuery(recipient.id, config.secret);
     const content = renderEmail({
@@ -159,16 +160,32 @@ async function findRecipients(
 }
 
 /**
- * Marks the person as emailed today and records what they're told. False when
- * another run got there first, or they just unsubscribed or left.
+ * Marks the person as emailed today and records what they're told, leaving
+ * out trips they were taken off or archived since the queue was read. Null
+ * when nothing is left, another run got there first, or they just
+ * unsubscribed.
  */
-async function claim(recipient: Recipient, today: Date): Promise<boolean> {
+async function claim(planned: Recipient, today: Date): Promise<Recipient | null> {
   return prisma.$transaction(async (tx) => {
+    const tripIds = [...new Set(planned.items.map((item) => item.tripId))];
+    // Waits for a removal in progress (see lockTrip). Taken before the user
+    // row, and in order, so the two can't block each other.
+    await tx.$queryRaw`SELECT id FROM "Trip" WHERE id = ANY(${tripIds}) ORDER BY id FOR KEY SHARE`;
+    const current = await tx.tripMember.findMany({
+      where: { userId: planned.id, tripId: { in: tripIds }, archivedAt: null },
+      select: { tripId: true },
+    });
+    const items = planned.items.filter((item) =>
+      current.some(({ tripId }) => tripId === item.tripId),
+    );
+    if (items.length === 0) return null;
+    const recipient = { ...planned, items };
+
     const { count } = await tx.user.updateMany({
       where: { id: recipient.id, ...mayEmail(today) },
       data: { lastTripEmailOn: today },
     });
-    if (count === 0) return false;
+    if (count === 0) return null;
     await tx.tripEmailItem.createMany({
       data: recipient.items.map(({ tripId, key }) => ({
         userId: recipient.id,
@@ -176,11 +193,11 @@ async function claim(recipient: Recipient, today: Date): Promise<boolean> {
         key,
       })),
     });
-    return true;
+    return recipient;
   }).catch((error) => {
     // Such as a trip deleted since it was read; the next run starts fresh.
     reportError("claimReminder", error);
-    return false;
+    return null;
   });
 }
 

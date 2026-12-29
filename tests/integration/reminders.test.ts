@@ -5,6 +5,7 @@ import { setTripDates } from "@/actions/availability";
 import { updateTripDetails } from "@/actions/trip";
 import { GET } from "@/app/api/cron/reminders/route";
 import { POST } from "@/app/api/unsubscribe/route";
+import { lockTrip, removeFromTrip } from "@/lib/membership";
 import { prisma } from "@/lib/prisma";
 import { verifyUnsubscribe } from "@/lib/reminders/unsubscribe";
 
@@ -100,6 +101,37 @@ describe("the daily reminders run", () => {
 
     expect(await setTripEmails(true)).toMatchObject({ success: true });
     expect(await run()).toMatchObject({ sent: 1 });
+  });
+
+  it("leaves out trips someone was taken off or archived during the run", async () => {
+    const { friend, trip: removed } = await seedUpcoming();
+    const { trip: kept } = await seedUpcoming();
+    const { trip: archived } = await seedUpcoming();
+    await seedMember(kept.id, friend.id, "VIEWER");
+    await seedMember(archived.id, friend.id, "VIEWER");
+    vi.stubEnv("EMAIL_REMINDERS", friend.email);
+
+    // The queue is read first; the changes land before anyone is claimed.
+    const findMany = prisma.user.findMany.bind(prisma.user);
+    vi.spyOn(prisma.user, "findMany").mockImplementationOnce((async (args: never) => {
+      const queue = await findMany(args);
+      await prisma.$transaction(async (tx) => {
+        await lockTrip(tx, removed.id);
+        await removeFromTrip(tx, removed.id, friend.id);
+      });
+      await prisma.tripMember.update({
+        where: { userId_tripId: { userId: friend.id, tripId: archived.id } },
+        data: { archivedAt: new Date() },
+      });
+      return queue;
+    }) as never);
+
+    expect(await run()).toMatchObject({ sent: 1 });
+    expect(emails()[0].text).toContain(kept.id);
+    expect(emails()[0].text).not.toContain(removed.id);
+    expect(emails()[0].text).not.toContain(archived.id);
+    const recorded = await prisma.tripEmailItem.findMany({ select: { userId: true, tripId: true } });
+    expect(recorded).toEqual([{ userId: friend.id, tripId: kept.id }]);
   });
 
   it("tries again after a refusal, but not when the outcome is unknown", async () => {
