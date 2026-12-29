@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 
-import { leaveTrip } from "@/actions/members";
-import { closePoll, createPoll, deletePoll, getPolls, setPollDeadline, setPollVotes } from "@/actions/polls";
+import { leaveTrip, removeMember } from "@/actions/members";
+import { closePoll, createPoll, deletePoll, getPolls, setPollClosing, setPollVotes } from "@/actions/polls";
 import { prisma } from "@/lib/prisma";
 import type { PollInput } from "@/types";
 
@@ -11,11 +11,13 @@ import { actAs, actInTurn, holdOpen, untilBlocked } from "./helpers";
 const HOUR = 3_600_000;
 const inHours = (n: number) => new Date(Date.now() + n * HOUR).toISOString();
 
+const by = (hours: number) => ({ when: "deadline" as const, closesAt: inHours(hours) });
+
 const input = (data: Partial<PollInput> = {}): PollInput => ({
   question: "Where should we stay?",
   options: ["Cabin", "Hotel", "Tent"],
   multiple: false,
-  closesAt: inHours(48),
+  closing: by(48),
   ...data,
 });
 
@@ -69,11 +71,11 @@ describe("starting a poll", () => {
     expect(await errorOf({ options: ["Cabin", " "] })).toBe("Add at least two options.");
     expect(await errorOf({ options: ["Cabin", "cabin "] })).toBe("Each option must be different.");
     expect(await errorOf({ options: Array.from({ length: 11 }, (_, i) => `${i}`) })).toContain("up to 10");
-    expect(await errorOf({ closesAt: inHours(-1) })).toBe("The deadline must be in the future.");
-    expect(await errorOf({ closesAt: "tomorrow" })).toContain("valid day");
-    expect(await errorOf({ closesAt: inHours(24 * 400) })).toContain("within a year");
+    expect(await errorOf({ closing: by(-1) })).toBe("The deadline must be in the future.");
+    expect(await errorOf({ closing: { when: "deadline", closesAt: "tomorrow" } })).toContain("valid day");
+    expect(await errorOf({ closing: by(24 * 400) })).toContain("within a year");
     expect(await prisma.tripPoll.count()).toBe(0);
-    expect(await errorOf({ closesAt: null, options: ["Cabin", "Hotel", ""] })).toBeNull();
+    expect(await errorOf({ closing: { when: "manual" }, options: ["Cabin", "Hotel", ""] })).toBeNull();
   });
 });
 
@@ -125,10 +127,10 @@ describe("the deadline", () => {
     actAs(viewer.id);
     expect(await setPollVotes(pollId, [options[0]])).toEqual({ success: false, error: "Voting has closed." });
     expect(await getPolls(trip.id)).toMatchObject({ data: [{ open: false }] });
-    expect(await setPollDeadline(pollId, inHours(5))).toMatchObject({ success: false });
+    expect(await setPollClosing(pollId, by(5))).toMatchObject({ success: false });
 
     actAs(editor.id);
-    expect(await setPollDeadline(pollId, inHours(5))).toMatchObject({ success: true });
+    expect(await setPollClosing(pollId, by(5))).toMatchObject({ success: true });
     actAs(viewer.id);
     expect(await setPollVotes(pollId, [options[0]])).toMatchObject({ success: true });
   });
@@ -146,7 +148,7 @@ describe("the deadline", () => {
   });
 
   it("is kept when an already closed poll is closed again", async () => {
-    const { editor, viewer, pollId } = await seedPoll({ closesAt: null });
+    const { editor, viewer, pollId } = await seedPoll({ closing: { when: "manual" } });
     const closesAt = async () =>
       (await prisma.tripPoll.findUniqueOrThrow({ where: { id: pollId } })).closesAt;
     actAs(viewer.id);
@@ -179,4 +181,61 @@ it("leaving a trip takes the person's votes, but not the polls they started", as
   expect(await prisma.tripMember.count({ where: { userId: editor.id } })).toBe(0);
   expect(await prisma.pollVote.count()).toBe(0);
   expect(await prisma.tripPoll.count()).toBe(1);
+});
+
+describe("closing once everyone has voted", () => {
+  const seedAllVoted = () => seedPoll({ closing: { when: "allVoted" } });
+  const isOpen = async (pollId: string) =>
+    (await prisma.tripPoll.findUniqueOrThrow({ where: { id: pollId } })).closesAt === null;
+
+  it("lets people change their vote until the last person votes", async () => {
+    const { owner, editor, viewer, pollId, options } = await seedAllVoted();
+    for (const [user, option] of [[owner, 0], [editor, 0], [owner, 1]] as const) {
+      actAs(user.id);
+      expect(await setPollVotes(pollId, [options[option]])).toMatchObject({ success: true });
+      expect(await isOpen(pollId)).toBe(true);
+    }
+    expect(await picks(owner.id)).toEqual(["Hotel"]);
+
+    actAs(viewer.id);
+    await setPollVotes(pollId, [options[1]]);
+    expect(await isOpen(pollId)).toBe(false);
+    expect(await setPollVotes(pollId, [options[0]])).toEqual({ success: false, error: "Voting has closed." });
+  });
+
+  it("closes when the last two people vote at the same moment", async () => {
+    const { owner, editor, viewer, pollId, options } = await seedAllVoted();
+    actAs(owner.id);
+    await setPollVotes(pollId, [options[0]]);
+    actInTurn(editor.id, viewer.id);
+    await Promise.all([setPollVotes(pollId, [options[0]]), setPollVotes(pollId, [options[1]])]);
+    expect(await isOpen(pollId)).toBe(false);
+  });
+
+  it("closes when the only person who hadn't voted is removed", async () => {
+    const { trip, owner, editor, viewer, pollId, options } = await seedAllVoted();
+    for (const user of [owner, editor]) {
+      actAs(user.id);
+      await setPollVotes(pollId, [options[0]]);
+    }
+    expect(await isOpen(pollId)).toBe(true);
+    actAs(owner.id);
+    expect(await removeMember(trip.id, viewer.id)).toMatchObject({ success: true });
+    expect(await isOpen(pollId)).toBe(false);
+  });
+
+  it("leaves other polls open, and can't be chosen once everyone has voted", async () => {
+    const { owner, editor, viewer, pollId, options } = await seedPoll();
+    for (const user of [owner, editor, viewer]) {
+      actAs(user.id);
+      await setPollVotes(pollId, [options[0]]);
+    }
+    actAs(editor.id);
+    expect(await setPollClosing(pollId, { when: "allVoted" })).toMatchObject({
+      success: false,
+      error: expect.stringContaining("Everyone has voted already"),
+    });
+    expect(await setPollClosing(pollId, { when: "manual" })).toMatchObject({ success: true });
+    expect(await isOpen(pollId)).toBe(true);
+  });
 });

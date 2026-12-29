@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 
 import type { TripPoll } from "@/types";
 
-import { endOfLocalDay, isPollOpen, leadingOptions, localDay, sortPolls, voterCount } from "./polls";
+import { endOfLocalDay, haveAllVoted, isPollOpen, leadingOptions, localDay, sortPolls, voterCount } from "./polls";
 
 const option = (label: string, ...voters: string[]) => ({
   label,
@@ -27,6 +27,14 @@ describe("polls", () => {
 
   it("counts people, not votes", () => {
     expect(voterCount([option("Hotel", "a", "b"), option("Cabin", "a")])).toBe(2);
+  });
+
+  it("knows when every member has voted", () => {
+    const members = [{ userId: "a" }, { userId: "b" }];
+    expect(haveAllVoted([option("Hotel", "a"), option("Cabin", "b")], members)).toBe(true);
+    // "c" voted but has left; "b" hasn't voted.
+    expect(haveAllVoted([option("Hotel", "a", "c")], members)).toBe(false);
+    expect(haveAllVoted([option("Hotel")], [])).toBe(false);
   });
 
   it("puts open polls first by deadline, then the latest closed", () => {

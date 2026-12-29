@@ -5,7 +5,9 @@ import { revalidatePath } from "next/cache";
 
 import { fail, type ActionResult } from "@/lib/action-result";
 import { parseIsoDateTime } from "@/lib/dates";
+import { closePollsAllVoted } from "@/lib/membership";
 import {
+  haveAllVoted,
   isPollOpen,
   MAX_OPTION_LENGTH,
   MAX_POLL_OPTIONS,
@@ -18,12 +20,12 @@ import { reportError } from "@/lib/report-error";
 import {
   INVALID_INPUT,
   parseInput,
-  pollDeadlineSchema,
+  pollClosingSchema,
   pollInputSchema,
   pollVotesSchema,
 } from "@/lib/schemas";
 import { currentUserId } from "@/lib/session";
-import type { PollInput, TripPoll } from "@/types";
+import type { PollClosing, PollInput, TripPoll } from "@/types";
 
 const MAX_POLLS_PER_TRIP = 50;
 const MAX_DEADLINE_MS = 366 * 86_400_000;
@@ -93,8 +95,8 @@ export async function createPoll(
   if (new Set(labels.map((label) => label.toLowerCase())).size < labels.length) {
     return fail("Each option must be different.");
   }
-  const deadline = parseDeadline(data.closesAt);
-  if ("error" in deadline) return fail(deadline.error);
+  const closing = parseClosing(data.closing);
+  if ("error" in closing) return fail(closing.error);
 
   try {
     const trip = await prisma.trip.findUnique({
@@ -118,7 +120,7 @@ export async function createPoll(
       data: {
         question,
         multiple: data.multiple,
-        closesAt: deadline.closesAt,
+        ...closing,
         tripId,
         createdById: userId,
         options: { create: labels.map((label, position) => ({ label, position })) },
@@ -158,11 +160,14 @@ export async function setPollVotes(
 
     const error = await prisma.$transaction(async (tx) => {
       // The member row serializes this person's own saves and waits for a
-      // removal in progress; the poll row does the same for closing it.
+      // removal in progress; the poll row does the same for closing it, and
+      // for two people casting the last votes at once.
       const member = await tx.$queryRaw<unknown[]>`
         SELECT id FROM "TripMember" WHERE "tripId" = ${found.tripId} AND "userId" = ${userId} FOR UPDATE`;
-      const [poll] = await tx.$queryRaw<{ multiple: boolean; closesAt: Date | null }[]>`
-        SELECT multiple, "closesAt" FROM "TripPoll" WHERE id = ${pollId} FOR SHARE`;
+      const [poll] = await tx.$queryRaw<
+        { multiple: boolean; closesAt: Date | null; closesWhenAllVoted: boolean }[]
+      >`
+        SELECT multiple, "closesAt", "closesWhenAllVoted" FROM "TripPoll" WHERE id = ${pollId} FOR UPDATE`;
       if (member.length === 0 || !poll) return "Poll not found.";
       if (!isPollOpen(poll.closesAt, new Date())) return "Voting has closed.";
       if (!poll.multiple && chosen.length > 1) return "Pick one option.";
@@ -176,6 +181,7 @@ export async function setPollVotes(
         data: chosen.map((optionId) => ({ optionId, userId })),
         skipDuplicates: true,
       });
+      if (poll.closesWhenAllVoted) await closePollsAllVoted(tx, found.tripId);
       return null;
     });
 
@@ -188,37 +194,58 @@ export async function setPollVotes(
 }
 
 /**
- * Moves a poll's deadline; null removes it. A later deadline on a closed poll
- * opens it again. Requires OWNER or EDITOR membership.
+ * Changes how a poll's voting ends, which opens a closed poll again. Requires
+ * OWNER or EDITOR membership.
  */
-export async function setPollDeadline(
+export async function setPollClosing(
   pollId: string,
-  closesAt: string | null,
+  input: PollClosing,
 ): Promise<ActionResult<{ id: string }>> {
-  const value = pollDeadlineSchema.safeParse(closesAt);
-  if (!value.success) return fail(INVALID_INPUT);
-  const deadline = parseDeadline(value.data);
-  if ("error" in deadline) return fail(deadline.error);
-  return editPoll("setPollDeadline", pollId, (id) =>
-    prisma.tripPoll.update({ where: { id }, data: deadline }),
+  const data = parseInput(pollClosingSchema, input);
+  if (!data) return fail(INVALID_INPUT);
+  const closing = parseClosing(data);
+  if ("error" in closing) return fail(closing.error);
+  return editPoll("setPollClosing", pollId, (id) =>
+    prisma.$transaction(async (tx) => {
+      // Waits for votes being saved, so the check below counts them.
+      await tx.$queryRaw`SELECT id FROM "TripPoll" WHERE id = ${id} FOR UPDATE`;
+      if (closing.closesWhenAllVoted) {
+        const poll = await tx.tripPoll.findUniqueOrThrow({
+          where: { id },
+          select: {
+            options: { select: { votes: { select: { userId: true } } } },
+            trip: { select: { members: { select: { userId: true } } } },
+          },
+        });
+        if (haveAllVoted(poll.options, poll.trip.members)) {
+          return "Everyone has voted already. Pick another way to close it.";
+        }
+      }
+      await tx.tripPoll.update({ where: { id }, data: closing });
+      return null;
+    }),
   );
 }
 
 /** Ends voting now. Requires OWNER or EDITOR membership. */
 export async function closePoll(pollId: string): Promise<ActionResult<{ id: string }>> {
-  return editPoll("closePoll", pollId, (id) => {
+  return editPoll("closePoll", pollId, async (id) => {
     const now = new Date();
     // A poll that already closed keeps the moment it did.
-    return prisma.tripPoll.updateMany({
+    await prisma.tripPoll.updateMany({
       where: { id, OR: [{ closesAt: null }, { closesAt: { gt: now } }] },
       data: { closesAt: now },
     });
+    return null;
   });
 }
 
 /** Deletes a poll and its votes. Requires OWNER or EDITOR membership. */
 export async function deletePoll(pollId: string): Promise<ActionResult<{ id: string }>> {
-  return editPoll("deletePoll", pollId, (id) => prisma.tripPoll.delete({ where: { id } }));
+  return editPoll("deletePoll", pollId, async (id) => {
+    await prisma.tripPoll.delete({ where: { id } });
+    return null;
+  });
 }
 
 /* ------------------------------------------------------------------ */
@@ -226,11 +253,14 @@ export async function deletePoll(pollId: string): Promise<ActionResult<{ id: str
 /* async functions and types)                                           */
 /* ------------------------------------------------------------------ */
 
-/** Runs a change on a poll after checking the caller may edit its trip. */
+/**
+ * Runs a change on a poll after checking the caller may edit its trip. The
+ * change returns why it was refused, or null.
+ */
 async function editPoll(
   name: string,
   pollId: string,
-  change: (id: string) => Promise<unknown>,
+  change: (id: string) => Promise<string | null>,
 ): Promise<ActionResult<{ id: string }>> {
   const userId = await currentUserId();
   if (!userId) return fail("You must be signed in to edit this trip.");
@@ -250,7 +280,8 @@ async function editPoll(
       return fail("You don't have permission to edit this trip.");
     }
 
-    await change(pollId);
+    const refused = await change(pollId);
+    if (refused) return fail(refused);
 
     revalidatePath(`/trips/${poll.tripId}/ideas`);
     return { success: true, data: { id: pollId } };
@@ -264,18 +295,20 @@ async function editPoll(
   }
 }
 
-function parseDeadline(
-  value: string | null,
-): { closesAt: Date | null } | { error: string } {
-  if (value === null) return { closesAt: null };
-  const closesAt = parseIsoDateTime(value);
+function parseClosing(
+  closing: PollClosing,
+): { closesAt: Date | null; closesWhenAllVoted: boolean } | { error: string } {
+  if (closing.when !== "deadline") {
+    return { closesAt: null, closesWhenAllVoted: closing.when === "allVoted" };
+  }
+  const closesAt = parseIsoDateTime(closing.closesAt);
   if (!closesAt) return { error: "Pick a valid day for the deadline." };
   const ahead = closesAt.getTime() - Date.now();
   if (ahead <= 0) return { error: "The deadline must be in the future." };
   if (ahead > MAX_DEADLINE_MS) {
     return { error: "The deadline must be within a year." };
   }
-  return { closesAt };
+  return { closesAt, closesWhenAllVoted: false };
 }
 
 function serializePoll(
@@ -288,6 +321,7 @@ function serializePoll(
     question: poll.question,
     multiple: poll.multiple,
     closesAt: poll.closesAt?.toISOString() ?? null,
+    closesWhenAllVoted: poll.closesWhenAllVoted,
     open: isPollOpen(poll.closesAt, now),
     createdBy: poll.createdBy,
     options: poll.options.map(({ id, label, votes }) => ({ id, label, votes })),

@@ -30,6 +30,15 @@ export function voterCount(options: { votes: { userId: string }[] }[]): number {
   return new Set(options.flatMap((o) => o.votes.map((v) => v.userId))).size;
 }
 
+/** Whether every member has voted. */
+export function haveAllVoted(
+  options: { votes: { userId: string }[] }[],
+  members: { userId: string }[],
+): boolean {
+  const voters = new Set(options.flatMap((o) => o.votes.map((v) => v.userId)));
+  return members.length > 0 && members.every(({ userId }) => voters.has(userId));
+}
+
 /**
  * A deadline picked as a day ("YYYY-MM-DD") means the end of that day where
  * the person picking it is, so this runs in their browser.

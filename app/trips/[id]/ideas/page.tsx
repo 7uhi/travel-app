@@ -76,6 +76,7 @@ export default async function TripIdeasPage({
                 key={poll.id}
                 poll={poll}
                 currentUserId={currentUserId}
+                memberCount={trip.memberCount}
                 canEdit={canEdit}
               />
             ))}

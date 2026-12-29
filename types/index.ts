@@ -459,8 +459,10 @@ export interface TripPoll {
   question: string;
   /** Whether a member may pick more than one option. */
   multiple: boolean;
-  /** ISO datetime; null when voting stays open until someone closes it. */
+  /** ISO datetime; null while there's no deadline. */
   closesAt: string | null;
+  /** Voting closes by itself once every member has voted. */
+  closesWhenAllVoted: boolean;
   /** Judged by the server's clock when the poll was loaded. */
   open: boolean;
   createdBy: { id: string; name: string | null } | null;
@@ -474,12 +476,17 @@ export interface TripPoll {
   }[];
 }
 
+/** How voting ends: at a moment, once every member voted, or only by hand. */
+export type PollClosing =
+  | { when: "deadline"; closesAt: string }
+  | { when: "allVoted" }
+  | { when: "manual" };
+
 export interface PollInput {
   question: string;
   options: string[];
   multiple: boolean;
-  /** ISO datetime, or null for no deadline. */
-  closesAt: string | null;
+  closing: PollClosing;
 }
 
 /* ------------------------------------------------------------------ */

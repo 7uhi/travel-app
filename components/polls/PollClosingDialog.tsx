@@ -3,15 +3,14 @@
 import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 
-import { setPollDeadline } from "@/actions/polls";
-import { DeadlineField } from "@/components/polls/DeadlineField";
+import { setPollClosing } from "@/actions/polls";
+import { PollClosingField, readClosing } from "@/components/polls/PollClosingField";
 import { Dialog } from "@/components/ui/Dialog";
 import { FormError, primaryButtonClass, secondaryButtonClass } from "@/components/ui/form";
-import { endOfLocalDay } from "@/lib/polls";
 import type { TripPoll } from "@/types";
 
-/** Gives a poll a new deadline, which also reopens a closed one. */
-export function PollDeadlineDialog({
+/** Changes how a poll closes, which also reopens a closed one. */
+export function PollClosingDialog({
   poll,
   onClose,
 }: {
@@ -26,12 +25,12 @@ export function PollDeadlineDialog({
     if (!pending) onClose();
   }
 
-  function submit(formData: FormData) {
+  // Not a form action: React would reset the date after an error.
+  function submit(event: React.FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    const formData = new FormData(event.currentTarget);
     startTransition(async () => {
-      const result = await setPollDeadline(
-        poll.id,
-        endOfLocalDay(String(formData.get("closesOn") ?? "")),
-      );
+      const result = await setPollClosing(poll.id, readClosing(formData));
       if (!result.success) {
         setError(result.error);
         return;
@@ -42,9 +41,11 @@ export function PollDeadlineDialog({
   }
 
   return (
-    <Dialog open onClose={close} title={poll.open ? "Change deadline" : "Reopen poll"} size="sm">
-      <form action={submit} className="space-y-4">
-        <DeadlineField />
+    <Dialog open onClose={close} title={poll.open ? "Change how voting closes" : "Reopen poll"} size="sm">
+      <form onSubmit={submit} className="space-y-4">
+        <PollClosingField
+          initial={poll.open && !poll.closesAt ? (poll.closesWhenAllVoted ? "allVoted" : "manual") : "deadline"}
+        />
         <FormError message={error} />
         <div className="flex justify-end gap-3 pt-1">
           <button type="button" onClick={close} className={secondaryButtonClass}>

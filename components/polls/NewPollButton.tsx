@@ -5,7 +5,7 @@ import { useRouter } from "next/navigation";
 import { Plus, X } from "lucide-react";
 
 import { createPoll } from "@/actions/polls";
-import { DeadlineField } from "@/components/polls/DeadlineField";
+import { PollClosingField, readClosing } from "@/components/polls/PollClosingField";
 import { Dialog } from "@/components/ui/Dialog";
 import {
   Field,
@@ -17,7 +17,6 @@ import {
   secondaryButtonClass,
 } from "@/components/ui/form";
 import {
-  endOfLocalDay,
   MAX_OPTION_LENGTH,
   MAX_POLL_OPTIONS,
   MAX_QUESTION_LENGTH,
@@ -56,13 +55,13 @@ function NewPollDialog({ tripId, onClose }: { tripId: string; onClose: () => voi
 
   function submit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    const closesOn = String(new FormData(event.currentTarget).get("closesOn") ?? "");
+    const closing = readClosing(new FormData(event.currentTarget));
     startTransition(async () => {
       const result = await createPoll(tripId, {
         question,
         options,
         multiple,
-        closesAt: endOfLocalDay(closesOn),
+        closing,
       });
       if (!result.success) {
         setError(result.error);
@@ -132,7 +131,7 @@ function NewPollDialog({ tripId, onClose }: { tripId: string; onClose: () => voi
           )}
         </fieldset>
 
-        <DeadlineField />
+        <PollClosingField />
 
         <label className="flex items-center gap-2.5 text-sm">
           <input

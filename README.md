@@ -167,9 +167,12 @@ components/                                UI (server + client components)
   rows and unlocks the itinerary.
 - **Polls.** A `TripPoll` is a question with 2 to 10 options on the Ideas tab.
   Owners and editors start and manage them; everyone votes, on one option or
-  several (`multiple`). Voting is open until `closesAt`, with no job behind it:
-  closing a poll early sets it to now, and a later deadline reopens the poll. A
-  deadline is picked as a day and means the end of that day where its author is.
+  several (`multiple`), and can change their vote while the poll is open. Voting
+  is open until `closesAt`, with no job behind it: closing a poll early sets it
+  to now, and a later deadline reopens the poll. A deadline is picked as a day
+  and means the end of that day where its author is. With `closesWhenAllVoted`
+  the last missing vote sets `closesAt` instead, as does the removal of the last
+  member who hadn't voted (`closePollsAllVoted` in `lib/membership.ts`).
 - **Membership & roles.** `TripMember` links users to trips with a role:
   `OWNER`, `EDITOR`, or `VIEWER`. Viewers can't edit the itinerary,
   expenses, or shared packing list; they can still vote on ideas and polls, answer the

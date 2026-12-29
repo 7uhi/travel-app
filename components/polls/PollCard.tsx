@@ -6,8 +6,8 @@ import { Check, Trophy } from "lucide-react";
 
 import { closePoll, deletePoll, setPollVotes } from "@/actions/polls";
 import { Avatar } from "@/components/Avatar";
-import { PollDeadlineDialog } from "@/components/polls/PollDeadlineDialog";
-import { FormError } from "@/components/ui/form";
+import { PollClosingDialog } from "@/components/polls/PollClosingDialog";
+import { FormError, primaryButtonClass } from "@/components/ui/form";
 import type { ActionResult } from "@/lib/action-result";
 import { leadingOptions, voterCount } from "@/lib/polls";
 import type { TripPoll } from "@/types";
@@ -21,13 +21,17 @@ const manageClass =
 export function PollCard({
   poll,
   currentUserId,
+  memberCount,
   canEdit,
 }: {
   poll: TripPoll;
   currentUserId: string | null;
+  memberCount: number;
   canEdit: boolean;
 }) {
-  const [deadlineOpen, setDeadlineOpen] = useState(false);
+  const [closingOpen, setClosingOpen] = useState(false);
+  /** Options tapped but not saved, on polls where a vote needs confirming. */
+  const [draft, setDraft] = useState<string[] | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [pending, startTransition] = useTransition();
   const router = useRouter();
@@ -38,23 +42,31 @@ export function PollCard({
   const voters = voterCount(poll.options);
   const leaders = leadingOptions(poll.options);
 
+  // The last vote ends such a poll, so a stray tap mustn't cast it, and
+  // someone picking several options has to be able to finish.
+  const confirms = poll.open && poll.closesWhenAllVoted;
+  const chosen = confirms && draft ? draft : mine;
+  const unsaved =
+    chosen.length !== mine.length || chosen.some((id) => !mine.includes(id));
+
   function run(action: () => Promise<ActionResult<unknown>>) {
     startTransition(async () => {
       const result = await action();
       setError(result.success ? null : result.error);
+      setDraft(null);
       // Also after a failure: the poll may have closed or changed meanwhile.
       router.refresh();
     });
   }
 
-  function vote(optionId: string) {
-    const picked = mine.includes(optionId);
-    const next = picked
-      ? mine.filter((id) => id !== optionId)
+  function pick(optionId: string) {
+    const next = chosen.includes(optionId)
+      ? chosen.filter((id) => id !== optionId)
       : poll.multiple
-        ? [...mine, optionId]
+        ? [...chosen, optionId]
         : [optionId];
-    run(() => setPollVotes(poll.id, next));
+    if (confirms) setDraft(next);
+    else run(() => setPollVotes(poll.id, next));
   }
 
   return (
@@ -64,11 +76,13 @@ export function PollCard({
         {poll.open ? (
           <>
             {poll.multiple ? "Pick as many as you like" : "Pick one"}
-            {poll.closesAt && (
+            {poll.closesAt ? (
               <>
                 {" · Voting closes "}
                 <LocalTime iso={poll.closesAt} />
               </>
+            ) : (
+              poll.closesWhenAllVoted && " · Voting closes once everyone has voted"
             )}
           </>
         ) : (
@@ -92,7 +106,7 @@ export function PollCard({
 
       <ul className="mt-3 space-y-2">
         {poll.options.map((option) => {
-          const picked = mine.includes(option.id);
+          const picked = chosen.includes(option.id);
           const share = voters === 0 ? 0 : (option.votes.length / voters) * 100;
           const count = `${option.votes.length} ${option.votes.length === 1 ? "vote" : "votes"}`;
           const row = (
@@ -138,7 +152,7 @@ export function PollCard({
               {poll.open ? (
                 <button
                   type="button"
-                  onClick={() => vote(option.id)}
+                  onClick={() => pick(option.id)}
                   disabled={pending}
                   aria-pressed={picked}
                   className={`${rowClass} transition-colors hover:border-pine disabled:opacity-70`}
@@ -153,24 +167,48 @@ export function PollCard({
         })}
       </ul>
 
+      {confirms && unsaved && (
+        <button
+          type="button"
+          onClick={() => run(() => setPollVotes(poll.id, chosen))}
+          disabled={pending}
+          className={`mt-3 ${primaryButtonClass}`}
+        >
+          {pending
+            ? "Saving…"
+            : mine.length === 0
+              ? "Vote"
+              : chosen.length === 0
+                ? "Remove my vote"
+                : "Change my vote"}
+        </button>
+      )}
+      {poll.open && mine.length > 0 && !unsaved && (
+        <p className="mt-3 text-xs text-stone-600">
+          You voted. You can change your vote until voting closes.
+        </p>
+      )}
+
       <FormError message={error} className="mt-3" />
 
       <div className="mt-3 flex flex-wrap items-center justify-between gap-2">
         <p className="min-w-0 text-xs text-stone-600">
           {voters === 0
             ? "No votes yet"
-            : `${voters} ${voters === 1 ? "person" : "people"} voted`}
+            : poll.open
+              ? `${voters} of ${memberCount} voted`
+              : `${voters} ${voters === 1 ? "person" : "people"} voted`}
           {poll.createdBy && ` · Asked by ${poll.createdBy.name ?? "a member"}`}
         </p>
         {canEdit && (
           <div className="-mx-2.5 flex flex-wrap items-center">
             <button
               type="button"
-              onClick={() => setDeadlineOpen(true)}
+              onClick={() => setClosingOpen(true)}
               disabled={pending}
               className={manageClass}
             >
-              {poll.open ? "Change deadline" : "Reopen"}
+              {poll.open ? "Change closing" : "Reopen"}
             </button>
             {poll.open && (
               <button
@@ -198,8 +236,8 @@ export function PollCard({
         )}
       </div>
 
-      {deadlineOpen && (
-        <PollDeadlineDialog poll={poll} onClose={() => setDeadlineOpen(false)} />
+      {closingOpen && (
+        <PollClosingDialog poll={poll} onClose={() => setClosingOpen(false)} />
       )}
     </li>
   );

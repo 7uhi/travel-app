@@ -4,6 +4,7 @@ CREATE TABLE "TripPoll" (
     "question" TEXT NOT NULL,
     "multiple" BOOLEAN NOT NULL DEFAULT false,
     "closesAt" TIMESTAMP(3),
+    "closesWhenAllVoted" BOOLEAN NOT NULL DEFAULT false,
     "createdAt" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
     "tripId" TEXT NOT NULL,
     "createdById" TEXT,
