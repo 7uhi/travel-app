@@ -56,6 +56,9 @@ export default defineConfig({
       // Locally the build runs inside this command, so this reaches the
       // statically rendered /privacy and /terms; CI sets it for its build step.
       CONTACT_EMAIL: process.env.CONTACT_EMAIL ?? "privacy@example.com",
+      // Turns place suggestions on; e2e/fixtures.ts answers the lookups, so
+      // nothing reaches Geoapify.
+      GEOAPIFY_API_KEY: "e2e",
       // Off unless the run explicitly enables the mock preview, e.g.
       // AI_SUGGESTIONS_ENABLED=1 npm run test:e2e -- e2e/ai-suggestions.spec.ts
       AI_SUGGESTIONS_ENABLED: process.env.AI_SUGGESTIONS_ENABLED ?? "0",

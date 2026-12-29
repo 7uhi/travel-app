@@ -13,6 +13,8 @@ interface ItineraryListProps {
   currency?: string;
   /** Narrows map searches for activity locations. */
   destination?: string | null;
+  /** Whether location fields suggest places while typing. */
+  suggestPlaces?: boolean;
   /** OWNER/EDITOR viewers get add/edit affordances; viewers are read-only. */
   canEdit?: boolean;
 }
@@ -26,6 +28,7 @@ export function ItineraryList({
   days,
   currency = "USD",
   destination = null,
+  suggestPlaces = false,
   canEdit = false,
 }: ItineraryListProps) {
   const [collapsed, setCollapsed] = useState<Record<string, boolean>>({});
@@ -93,6 +96,8 @@ export function ItineraryList({
           day={dialog.day}
           activity={dialog.activity}
           currency={currency}
+          destination={destination}
+          suggestPlaces={suggestPlaces}
           onClose={() => setDialog(null)}
         />
       )}

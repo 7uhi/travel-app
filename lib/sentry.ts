@@ -70,6 +70,8 @@ export function scrubBreadcrumb(breadcrumb: Breadcrumb): Breadcrumb | null {
   if (breadcrumb.category === "console") return null;
   if (breadcrumb.message) breadcrumb.message = redactUrl(breadcrumb.message);
   if (breadcrumb.data) {
+    // Outgoing requests carry what people typed (lib/places.ts) in the query.
+    delete breadcrumb.data["http.query"];
     for (const key of ["url", "from", "to"]) {
       const value = breadcrumb.data[key];
       if (typeof value === "string") breadcrumb.data[key] = redactUrl(value);

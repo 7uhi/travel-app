@@ -1,0 +1,46 @@
+import {
+  arePlaceSuggestionsEnabled,
+  findPlaces,
+  MAX_PLACE_LENGTH,
+  MIN_PLACE_QUERY,
+} from "@/lib/places";
+import { reportError } from "@/lib/report-error";
+import { currentUserId } from "@/lib/session";
+
+const MAX_DESTINATION_LENGTH = 200;
+
+const clean = (value: unknown, max: number) =>
+  typeof value === "string" ? value.trim().slice(0, max) : "";
+
+/**
+ * Suggestions while someone types a location. A route rather than a server
+ * action, because actions run one at a time and can't be cancelled. POST keeps
+ * what people type out of the hosting provider's request logs.
+ */
+export async function POST(request: Request) {
+  if (!arePlaceSuggestionsEnabled()) {
+    return Response.json({ suggestions: [] }, { status: 404 });
+  }
+  // Signed-in people only, so strangers can't use up the daily lookups.
+  if (!(await currentUserId())) {
+    return Response.json({ suggestions: [] }, { status: 401 });
+  }
+
+  const body: unknown = await request.json().catch(() => null);
+  const { text, destination } = (body ?? {}) as Record<string, unknown>;
+  const query = clean(text, MAX_PLACE_LENGTH);
+  if (query.length < MIN_PLACE_QUERY) return Response.json({ suggestions: [] });
+
+  try {
+    const suggestions = await findPlaces(
+      query,
+      clean(destination, MAX_DESTINATION_LENGTH),
+      request.signal,
+    );
+    return Response.json({ suggestions });
+  } catch (error) {
+    // The person typed on, so this answer is no longer wanted.
+    if (!request.signal.aborted) reportError("findPlaces", error);
+    return Response.json({ suggestions: [] }, { status: 502 });
+  }
+}

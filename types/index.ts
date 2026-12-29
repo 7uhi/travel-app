@@ -95,6 +95,15 @@ export interface TripDay {
   updatedAt: string;
 }
 
+/** One entry in the list a location field offers while someone types. */
+export interface PlaceSuggestion {
+  /** The text that picking it puts in the field. */
+  value: string;
+  title: string;
+  /** The rest of the address; empty when there is none. */
+  detail: string;
+}
+
 export interface Activity {
   id: string;
   title: string;
