@@ -1,3 +1,5 @@
+import { CalendarPlus } from "lucide-react";
+
 import { AvailabilityPlanner } from "@/components/availability/AvailabilityPlanner";
 import { ItineraryList } from "@/components/ItineraryList";
 import { TripHeader } from "@/components/TripHeader";
@@ -65,10 +67,24 @@ export function TripDashboard({
         <div className="lg:col-span-2">
           {scheduled ? (
             <>
-              <h2 className="mb-4 font-display text-2xl">Itinerary</h2>
+              <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
+                <h2 className="font-display text-2xl">Itinerary</h2>
+                {/* Not in the sample trip, which has nothing to download. A
+                    plain link: <Link> would prefetch the file. */}
+                {header && (
+                  <a
+                    href={`/trips/${trip.id}/calendar`}
+                    className="flex items-center gap-1.5 rounded-full border border-stone-300 bg-white px-4 py-2 text-sm font-medium text-stone-600 transition-colors hover:border-stone-400 hover:text-ink"
+                  >
+                    <CalendarPlus size={15} aria-hidden />
+                    Add to calendar
+                  </a>
+                )}
+              </div>
               <ItineraryList
                 days={trip.days}
                 currency={trip.currency}
+                destination={trip.destination}
                 canEdit={
                   summary.role === "OWNER" || summary.role === "EDITOR"
                 }
