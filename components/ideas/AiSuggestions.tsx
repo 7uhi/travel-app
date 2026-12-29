@@ -20,9 +20,11 @@ export function AiSuggestions({
   tripId,
   canApply,
   currency,
+  membersNotIncluded,
 }: {
   tripId: string;
   currency: string;
+  membersNotIncluded: number;
   canApply: boolean;
 }) {
   const router = useRouter();
@@ -80,7 +82,9 @@ export function AiSuggestions({
             </span>
           </h3>
           <p className="mt-1 text-xs text-stone-500">
-            Suggestions to review. They can be wrong, and nothing is added until you add it.
+            Written by Claude, an AI model. Ideas can be wrong or out of date, so
+            check prices, hours and other facts yourself. Nothing is saved until
+            you add it.
           </p>
         </div>
         <button
@@ -96,6 +100,14 @@ export function AiSuggestions({
               : "Suggest again"}
         </button>
       </div>
+
+      {membersNotIncluded > 0 && (
+        <p className="mt-3 text-xs text-stone-500">
+          {membersNotIncluded === 1
+            ? "1 member hasn\u2019t agreed to include their answers, so ideas may miss what they want or want to avoid."
+            : `${membersNotIncluded} members haven\u2019t agreed to include their answers, so ideas may miss what they want or want to avoid.`}
+        </p>
+      )}
 
       {error && (
         <div className="mt-3">

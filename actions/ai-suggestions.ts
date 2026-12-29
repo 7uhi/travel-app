@@ -2,6 +2,7 @@
 
 import { fail, type ActionResult } from "@/lib/action-result";
 import { aiMaxRetries, isAiSuggestionsEnabled } from "@/lib/ai/config";
+import { isTripConsentCurrent } from "@/lib/ai/consent";
 import { loadSuggestionContext } from "@/lib/ai/context";
 import { generateActivitySuggestions } from "@/lib/ai/generate";
 import { logSuggestionFailure } from "@/lib/ai/log";
@@ -55,9 +56,9 @@ export async function suggestActivityIdeas(
     // trip (global flag alone is never enough once a provider is live).
     const setting = await prisma.tripAiSetting.findUnique({
       where: { tripId },
-      select: { suggestionsEnabled: true },
+      select: { suggestionsEnabled: true, consentVersion: true },
     });
-    if (!setting?.suggestionsEnabled) {
+    if (!isTripConsentCurrent(setting)) {
       return fail(
         "AI suggestions are turned off for this trip. The owner can turn them on from Preferences.",
       );
@@ -82,6 +83,9 @@ export async function suggestActivityIdeas(
     });
     if (!reservation.ok) {
       if (reservation.scope === "not_member") return fail("Trip not found.");
+      if (reservation.scope === "not_agreed") {
+        return fail("Confirm that you're 18 or over and agree to the AI notice first.");
+      }
       if (reservation.scope === "disabled") {
         return fail(
           "AI suggestions are turned off for this trip. The owner can turn them on from Preferences.",

@@ -13,6 +13,7 @@ import {
 import { getMyProfile } from "@/actions/preferences";
 import { getMyTrips } from "@/actions/trip";
 import { PROFILE_ONBOARDING_SEEN } from "@/lib/onboarding";
+import { PolicyNotice } from "@/components/legal/PolicyNotice";
 import { NewTripButton } from "@/components/NewTripButton";
 import { TravelProfileCard } from "@/components/preferences/TravelProfileCard";
 import {
@@ -81,6 +82,8 @@ export default async function TripsPage() {
           <NewTripButton />
         </div>
       </div>
+
+      <PolicyNotice />
 
       {/* The only lasting way back into the profile deck: the sign-up redirect
           fires once and the trip banner disappears as soon as it's answered. */}

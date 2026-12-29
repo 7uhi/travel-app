@@ -134,6 +134,11 @@ model TripMember {
   // Set when this member hid the trip from their own list. Personal: it never
   // changes anyone else's list or what this member can do on the trip.
   archivedAt DateTime?
+  // The version of the AI notice (lib/ai/consent.ts) this member agreed to on
+  // this trip, confirming they're 18 or over. 0: never, or taken back. Their
+  // answers go into AI suggestions only while this is the current version.
+  aiAgreementVersion Int       @default(0)
+  aiAgreedAt         DateTime?
 
   userId String
   user   User   @relation(fields: [userId], references: [id], onDelete: Cascade)
@@ -587,6 +592,9 @@ model TripAiSetting {
   /// Who confirmed the disclosure; null while never enabled.
   enabledById        String?
   enabledAt          DateTime?
+  /// The version of the disclosure they confirmed (lib/ai/consent.ts). An
+  /// older one no longer counts, so the trip is off until the owner agrees again.
+  consentVersion     Int       @default(0)
 
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt

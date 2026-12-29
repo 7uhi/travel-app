@@ -1,7 +1,16 @@
 /** Shared facts for the privacy policy and terms pages. */
 
 /** Shown at the top of both pages; change it whenever either page changes. */
-export const LEGAL_LAST_UPDATED = "November 20, 2026";
+export const LEGAL_LAST_UPDATED = "December 29, 2026";
+
+/** Promised in the privacy policy: AI suggestions stay off until this day. */
+export const AI_EARLIEST_START = "January 12, 2027";
+
+/**
+ * Signed-in people see a notice about the last significant change to the
+ * policy until this moment (components/legal/PolicyNotice.tsx).
+ */
+export const POLICY_NOTICE_UNTIL = new Date("2027-01-31T00:00:00Z");
 
 export const MINIMUM_AGE = 13;
 

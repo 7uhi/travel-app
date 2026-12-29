@@ -35,9 +35,9 @@ afterEach(() => {
 });
 
 describe("aiRequestTimeoutMs", () => {
-  it("defaults to 45 seconds when unset", () => {
+  it("defaults to two minutes when unset", () => {
     setEnv("AI_SUGGEST_TIMEOUT_MS", undefined);
-    expect(aiRequestTimeoutMs()).toBe(45_000);
+    expect(aiRequestTimeoutMs()).toBe(120_000);
   });
 
   it("accepts an in-range integer", () => {
@@ -49,7 +49,7 @@ describe("aiRequestTimeoutMs", () => {
     "falls back to the default for malformed or out-of-range %j",
     (value) => {
       setEnv("AI_SUGGEST_TIMEOUT_MS", value);
-      expect(aiRequestTimeoutMs()).toBe(45_000);
+      expect(aiRequestTimeoutMs()).toBe(120_000);
     },
   );
 });

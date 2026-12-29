@@ -1,3 +1,4 @@
+import { AI_CONSENT_VERSION } from "@/lib/ai/consent";
 import { prisma } from "@/lib/prisma";
 import type {
   TravelProfileSummary,
@@ -9,9 +10,9 @@ import type {
  *
  * Loads only the requested trip's data and only the fields the feature
  * needs — trip facts, idea titles plus vote counts, planned activity titles,
- * and group preference summaries. Deliberately excluded: emails, auth data,
- * invite tokens, financial participant identities, packing lists, vote
- * authorship, and anything from other trips.
+ * and preference summaries of the members who agreed to that. Deliberately
+ * excluded: emails, auth data, invite tokens, financial participant
+ * identities, packing lists, vote authorship, and anything from other trips.
  *
  * Membership (any role) is re-checked here so the feature can never be
  * reached for a trip the caller can't see, even if a future caller forgets
@@ -63,9 +64,13 @@ export async function loadSuggestionContext(
   });
   if (!trip) return null;
 
+  // Only the answers of members who agreed (and confirmed they're 18 or over).
+  const agreed = {
+    memberships: { some: { tripId, aiAgreementVersion: AI_CONSENT_VERSION } },
+  };
   const [profiles, tripPreferences] = await Promise.all([
     prisma.travelProfile.findMany({
-      where: { user: { memberships: { some: { tripId } } } },
+      where: { user: agreed },
       select: {
         userId: true,
         pace: true,
@@ -79,7 +84,7 @@ export async function loadSuggestionContext(
       },
     }),
     prisma.tripPreference.findMany({
-      where: { tripId },
+      where: { tripId, user: agreed },
       select: {
         userId: true,
         budgetComfort: true,

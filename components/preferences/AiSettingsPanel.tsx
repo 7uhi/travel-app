@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { Sparkles } from "lucide-react";
@@ -8,15 +9,15 @@ import {
   setTripAiSuggestions,
   type TripAiSettingView,
 } from "@/actions/ai-settings";
+import { AiAgreement } from "@/components/ideas/AiAgreement";
 import { FormError, secondaryButtonClass } from "@/components/ui/form";
 
 /**
- * Per-trip AI suggestion control (owner-managed). Enabling is the consent
- * moment: the disclosure below states exactly what a provider would
- * receive, and the owner must explicitly confirm before it takes effect.
- * Dietary/accessibility notes are never included — this consent does not
- * cover them. Today generation runs on a local mock; enabling also records
- * consent for future external AI processing.
+ * Per-trip AI suggestion control. Turning it on is the owner's consent: the
+ * text below states what is sent and to whom, and the owner confirms it along
+ * with their age and their own answers. Every other member then decides about
+ * their own answers in <AiAgreement />. Changing what this says may need a new
+ * AI_CONSENT_VERSION.
  */
 export function AiSettingsPanel({
   tripId,
@@ -56,20 +57,42 @@ export function AiSettingsPanel({
         {setting.suggestionsEnabled
           ? `Turned on${setting.enabledByName ? ` by ${setting.enabledByName}` : ""}.`
           : "Turned off for this trip."}{" "}
-        Today this runs on a local mock — nothing leaves the server. Turning
-        it on also records consent for future external AI processing.
+        Activity ideas are written by Claude, an AI model made by Anthropic that
+        runs on Amazon Web Services (AWS).
       </p>
+      {setting.needsNewConsent && setting.canManage && (
+        <p className="mt-3 text-sm text-stone-600">
+          You turned this on before we named the company involved. Please read
+          this and turn it on again if you still want it.
+        </p>
+      )}
 
       <div className="mt-3 rounded-xl bg-stone-50 p-3 text-xs text-stone-600">
-        <p className="font-medium text-ink">What a provider would receive</p>
-        <p className="mt-1">
-          Destination, dates, budget, existing idea titles and vote counts,
-          planned activity titles, and the group preference summary
-          (including must-dos, deal-breakers, and conflicts).
+        <p className="font-medium text-ink">
+          Sent to AWS when someone asks for ideas
         </p>
-        <p className="mt-2">
-          Never sent: dietary or accessibility notes, email addresses, invite
-          links, expenses, packing lists, or who voted for what.
+        <ul className="mt-1 list-disc space-y-1 pl-4">
+          <li>Destination, dates, budget and currency</li>
+          <li>Titles of ideas and planned activities, and vote counts</li>
+          <li>
+            A summary, without names, of the answers of members who agreed. It
+            includes their must-dos and dealbreakers as they typed them.
+          </li>
+        </ul>
+        <p className="mt-3 font-medium text-ink">Never sent</p>
+        <p className="mt-1">
+          Dietary or accessibility notes, email addresses, invite links,
+          expenses, packing lists, or who voted for what.
+        </p>
+        <p className="mt-3">
+          AWS doesn&apos;t share this with Anthropic or use it to train AI
+          models.{" "}
+          <Link
+            href="/privacy#ai-suggestions"
+            className="text-pine underline-offset-2 hover:underline"
+          >
+            Read the privacy policy
+          </Link>
         </p>
       </div>
 
@@ -98,8 +121,8 @@ export function AiSettingsPanel({
                 onChange={(event) => setConfirmed(event.target.checked)}
                 className="mt-0.5"
               />
-              I understand what trip information would be shared, and that
-              dietary/accessibility notes are never included.
+              I&apos;m 18 or over. I agree to send these details for this trip
+              and to include my own answers.
             </label>
             <button
               type="button"
@@ -113,8 +136,13 @@ export function AiSettingsPanel({
         ))}
       {!setting.canManage && (
         <p className="mt-3 text-xs text-stone-500">
-          Only the trip owner can change this.
+          Only the trip owner can turn this on or off.
         </p>
+      )}
+      {setting.suggestionsEnabled && (
+        <div className="mt-4 border-t border-stone-200 pt-1">
+          <AiAgreement tripId={tripId} setting={setting} />
+        </div>
       )}
     </section>
   );

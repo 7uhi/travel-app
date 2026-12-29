@@ -36,10 +36,11 @@ export function isAiSuggestionsEnabled(): boolean {
 
 /**
  * Wall-clock budget per provider attempt, in milliseconds. A model that thinks
- * before answering needs far longer than a lookup; Vercel allows 300 s.
+ * before answering needs far longer than a lookup, and AWS may take up to 90 s
+ * to prepare the reply format the first time. Vercel allows 300 s.
  */
 export function aiRequestTimeoutMs(): number {
-  return readInt("AI_SUGGEST_TIMEOUT_MS", 45_000, { min: 10, max: 120_000 });
+  return readInt("AI_SUGGEST_TIMEOUT_MS", 120_000, { min: 10, max: 120_000 });
 }
 
 /**
