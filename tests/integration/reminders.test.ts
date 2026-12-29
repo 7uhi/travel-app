@@ -176,6 +176,40 @@ describe("the daily reminders run", () => {
   });
 });
 
+describe("polls", () => {
+  it("asks those who haven't voted, then tells everyone the result", async () => {
+    const { trip, owner, editor, viewer } = await seedTripWithRoles();
+    await prisma.tripMember.updateMany({ data: { createdAt: new Date(Date.now() - DAY_MS) } });
+    for (const user of [owner, editor, viewer]) {
+      await prisma.tripPreference.create({ data: { userId: user.id, tripId: trip.id } });
+    }
+    const poll = await prisma.tripPoll.create({
+      data: {
+        tripId: trip.id,
+        question: "Where should we stay?",
+        closesAt: new Date(Date.now() + DAY_MS),
+        options: {
+          create: [
+            { label: "Cabin", position: 0, votes: { create: [{ userId: owner.id }, { userId: editor.id }] } },
+            { label: "Hotel", position: 1 },
+          ],
+        },
+      },
+    });
+
+    await run();
+    expect(emails().map((e) => e.to[0])).toEqual([viewer.email]);
+    expect(emails()[0].subject).toContain("needs your vote: Where should we stay?");
+
+    fetchMock.mockClear();
+    await prisma.user.updateMany({ data: { lastTripEmailOn: null } });
+    await prisma.tripPoll.update({ where: { id: poll.id }, data: { closesAt: new Date() } });
+    await run();
+    expect(emails()).toHaveLength(3);
+    expect(emails()[0].text).toContain("The winner is Cabin.");
+  });
+});
+
 describe("news about a trip", () => {
   it("covers dates and a destination that were open, not later corrections", async () => {
     const [owner, friend] = [await seedUser(), await seedUser()];

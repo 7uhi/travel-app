@@ -1,4 +1,5 @@
 import type { Prisma } from "@/generated/prisma/client";
+import { leadingOptions } from "@/lib/polls";
 import { prisma } from "@/lib/prisma";
 import type { ReminderConfig } from "@/lib/reminders/config";
 import { renderEmail, type EmailContent } from "@/lib/reminders/email";
@@ -125,6 +126,19 @@ async function findRecipients(
               datesSetAt: true,
               destinationSetAt: true,
               _count: { select: { members: true } },
+              polls: {
+                orderBy: { createdAt: "asc" },
+                select: {
+                  id: true,
+                  question: true,
+                  createdAt: true,
+                  closesAt: true,
+                  options: {
+                    orderBy: { position: "asc" },
+                    select: { label: true, votes: { select: { userId: true } } },
+                  },
+                },
+              },
             },
           },
         },
@@ -149,6 +163,11 @@ async function findRecipients(
             joinedAt: createdAt,
             markedDays: user.availability.some((a) => a.tripId === trip.id),
             answeredQuestions: user.tripPreferences.some((p) => p.tripId === trip.id),
+            polls: trip.polls.map(({ options, ...poll }) => ({
+              ...poll,
+              voted: options.some((o) => o.votes.some((v) => v.userId === user.id)),
+              leaders: leadingOptions(options).map((o) => o.label),
+            })),
             sent: user.tripEmailItems.filter((item) => item.tripId === trip.id),
           },
           now,

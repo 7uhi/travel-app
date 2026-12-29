@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { planTrip, urgency, type TripFacts } from "./plan";
+import { planTrip, urgency, type PollFacts, type TripFacts } from "./plan";
 
 const NOW = new Date("2030-05-10T15:20:00Z");
 const at = (iso: string) => new Date(iso);
@@ -18,6 +18,7 @@ const trip = (facts: Partial<TripFacts> = {}): TripFacts => ({
   joinedAt: at("2030-05-01T12:00:00Z"),
   markedDays: false,
   answeredQuestions: true,
+  polls: [],
   sent: [],
   ...facts,
 });
@@ -79,6 +80,55 @@ describe("planTrip", () => {
     expect(keys(poll({ sent: [nudge(1, "2030-05-03")] }))).toEqual(["nudge:2"]);
     const three = [nudge(1, "2030-04-12"), nudge(2, "2030-04-19"), nudge(3, "2030-04-26")];
     expect(keys(poll({ sent: three }))).toEqual([]);
+  });
+
+  describe("polls", () => {
+    const question = (facts: Partial<PollFacts> = {}): PollFacts => ({
+      id: "p1",
+      question: "Where should we stay?",
+      createdAt: at("2030-05-09T12:00:00Z"),
+      closesAt: at("2030-05-12T03:59:00Z"),
+      voted: false,
+      leaders: [],
+      ...facts,
+    });
+    const polls = (...list: PollFacts[]) => trip({ polls: list });
+
+    it("asks for a vote once, in the two days before the deadline", () => {
+      expect(planTrip(polls(question()), NOW)).toMatchObject([
+        { key: "poll-vote:p1", action: "Vote now", path: "/trips/t1/ideas" },
+      ]);
+      expect(keys(polls(question({ voted: true })))).toEqual([]);
+      expect(keys(polls(question({ closesAt: at("2030-05-13T03:59:00Z") })))).toEqual([]);
+      expect(keys({ ...polls(question()), sent: [{ key: "poll-vote:p1", sentAt: NOW }] })).toEqual([]);
+      expect(keys({ ...polls(question()), memberCount: 1 })).toEqual([]);
+    });
+
+    it("waits two days when there's no deadline", () => {
+      expect(keys(polls(question({ closesAt: null })))).toEqual([]);
+      const older = question({ closesAt: null, createdAt: at("2030-05-08T12:00:00Z") });
+      expect(keys(polls(older))).toEqual(["poll-vote:p1"]);
+    });
+
+    it("announces a fresh result, or a tie, to those who were there", () => {
+      const closed = (facts: Partial<PollFacts> = {}) =>
+        question({ closesAt: at("2030-05-10T03:59:00Z"), leaders: ["Cabin"], ...facts });
+      expect(planTrip(polls(closed()), NOW)[0].body).toBe("The winner is Cabin.");
+      expect(planTrip(polls(closed({ leaders: ["Cabin", "Hotel"] })), NOW)[0].body).toBe(
+        "It's a tie between Cabin and Hotel.",
+      );
+      expect(keys(polls(closed({ leaders: [] })))).toEqual([]);
+      expect(keys(polls(closed({ closesAt: at("2030-05-05T03:59:00Z") })))).toEqual([]);
+      expect(keys({ ...polls(closed()), joinedAt: at("2030-05-10T09:00:00Z") })).toEqual([]);
+    });
+
+    it("covers three at a time and leaves the rest for the next email", () => {
+      const many = polls(...["a", "b", "c", "d"].map((id) => question({ id })));
+      const first = keys(many);
+      expect(first).toEqual(["poll-vote:a", "poll-vote:b", "poll-vote:c"]);
+      const sent = first.map((key) => ({ key, sentAt: NOW }));
+      expect(keys({ ...many, sent })).toEqual(["poll-vote:d"]);
+    });
   });
 
   it("puts a trip about to start ahead of news and reminders", () => {

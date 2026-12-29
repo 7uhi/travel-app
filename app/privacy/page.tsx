@@ -44,7 +44,7 @@ export default function PrivacyPage() {
         </li>
         <li>
           <strong>Trips:</strong> titles, destinations, dates, itineraries,
-          activities, ideas and votes, the days you&apos;re free, and your
+          activities, ideas, polls and votes, the days you&apos;re free, and your
           answers to each trip&apos;s questions.
         </li>
         <li>
@@ -91,8 +91,8 @@ export default function PrivacyPage() {
         </li>
         <li>
           Everything you add to the trip, including your availability, your
-          answers to the trip&apos;s questions, ideas you suggest, which ideas
-          you voted for, and expenses and repayments involving you.
+          answers to the trip&apos;s questions, ideas you suggest, polls
+          you start, how you vote, and expenses and repayments involving you.
         </li>
       </ul>
       <p>
@@ -111,8 +111,8 @@ export default function PrivacyPage() {
         <li>To show your information to the members of your trips, as above.</li>
         <li>
           To email you about your trips: a reminder when your group needs your
-          answers, news when dates or a destination are picked, and a note before
-          a trip starts. That&apos;s one email a day at most. Every email has a
+          answers or your vote, news when dates or a destination are picked or a
+          poll closes, and a note before a trip starts. That&apos;s one email a day at most. Every email has a
           link to stop them, and you can also turn them off on your account page.
         </li>
         <li>To keep Roam secure, prevent abuse, and fix problems.</li>
@@ -237,8 +237,8 @@ export default function PrivacyPage() {
           packing list, and invite links are removed from them.
         </li>
         <li>
-          Shared trip records, such as expenses, repayments, and ideas you
-          suggested, stay on their trips so the other members&apos; plans and
+          Shared trip records, such as expenses, repayments, ideas you
+          suggested, and polls you started, stay on their trips so the other members&apos; plans and
           balances still add up. They show you as &ldquo;{DELETED_USER_NAME}
           &rdquo; instead of your name.
         </li>

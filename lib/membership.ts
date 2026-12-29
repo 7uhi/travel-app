@@ -1,6 +1,7 @@
 import type { Prisma } from "../generated/prisma/client";
 
 import { currencyUnitCents } from "@/lib/currencies";
+import { haveAllVoted } from "@/lib/polls";
 import { computeBalances, roundBalances } from "@/lib/split";
 
 /*
@@ -51,7 +52,7 @@ export async function balanceOf(
 /**
  * Takes someone off a trip. The ledger stays untouched (see the note at the
  * top of actions/members.ts); what was only theirs on this trip goes with
- * them — availability, trip preference answers, idea votes, and their
+ * them — availability, trip preference answers, idea and poll votes, and their
  * personal packing list — shared packing items they'd claimed become
  * unclaimed, and invite links they created stop working.
  */
@@ -65,12 +66,38 @@ export async function removeFromTrip(
   await tx.tripPreference.deleteMany({ where: { tripId, userId } });
   await tx.tripEmailItem.deleteMany({ where: { tripId, userId } });
   await tx.activityVote.deleteMany({ where: { userId, idea: { tripId } } });
+  await tx.pollVote.deleteMany({ where: { userId, option: { poll: { tripId } } } });
+  await closePollsAllVoted(tx, tripId);
   await tx.packingItem.deleteMany({ where: { tripId, ownerId: userId } });
   await tx.packingItem.updateMany({
     where: { tripId, assigneeId: userId },
     data: { assigneeId: null },
   });
   await revokeInvitesBy(tx, tripId, userId);
+}
+
+/**
+ * Closes the trip's polls that end once everyone has voted, where that is now
+ * so: after a vote, or when the last person who hadn't voted leaves.
+ */
+export async function closePollsAllVoted(tx: Tx, tripId: string): Promise<void> {
+  // Locked in a statement of its own, so the update below sees the votes and
+  // removals of whoever held these rows before.
+  await tx.$queryRaw`
+    SELECT id FROM "TripPoll"
+    WHERE "tripId" = ${tripId} AND "closesWhenAllVoted" AND "closesAt" IS NULL
+    ORDER BY id FOR UPDATE`;
+  const waiting = await tx.tripPoll.findMany({
+    where: { tripId, closesWhenAllVoted: true, closesAt: null },
+    select: { id: true, options: { select: { votes: { select: { userId: true } } } } },
+  });
+  if (waiting.length === 0) return;
+  const members = await tx.tripMember.findMany({ where: { tripId }, select: { userId: true } });
+  const done = waiting.filter(({ options }) => haveAllVoted(options, members));
+  await tx.tripPoll.updateMany({
+    where: { id: { in: done.map((poll) => poll.id) } },
+    data: { closesAt: new Date() },
+  });
 }
 
 /** Revokes the still-active invite links a member created on a trip. */

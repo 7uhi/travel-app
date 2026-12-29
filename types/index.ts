@@ -450,6 +450,46 @@ export interface ActivityIdeaInput {
 }
 
 /* ------------------------------------------------------------------ */
+/* Polls                                                                */
+/* ------------------------------------------------------------------ */
+
+export interface TripPoll {
+  id: string;
+  tripId: string;
+  question: string;
+  /** Whether a member may pick more than one option. */
+  multiple: boolean;
+  /** ISO datetime; null while there's no deadline. */
+  closesAt: string | null;
+  /** Voting closes by itself once every member has voted. */
+  closesWhenAllVoted: boolean;
+  /** Judged by the server's clock when the poll was loaded. */
+  open: boolean;
+  createdBy: { id: string; name: string | null } | null;
+  options: {
+    id: string;
+    label: string;
+    votes: {
+      userId: string;
+      user: { id: string; name: string | null; image: string | null };
+    }[];
+  }[];
+}
+
+/** How voting ends: at a moment, once every member voted, or only by hand. */
+export type PollClosing =
+  | { when: "deadline"; closesAt: string }
+  | { when: "allVoted" }
+  | { when: "manual" };
+
+export interface PollInput {
+  question: string;
+  options: string[];
+  multiple: boolean;
+  closing: PollClosing;
+}
+
+/* ------------------------------------------------------------------ */
 /* Travel preferences — durable per-user taste + per-trip answers       */
 /* ------------------------------------------------------------------ */
 

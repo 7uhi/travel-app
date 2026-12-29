@@ -39,6 +39,8 @@ model User {
   personalPacking PackingItem[]     @relation("PersonalPackingItems")
   ideasCreated    ActivityIdea[]    @relation("IdeasCreated")
   activityVotes   ActivityVote[]
+  pollsCreated    TripPoll[]        @relation("PollsCreated")
+  pollVotes       PollVote[]
   travelProfile   TravelProfile?
   tripPreferences TripPreference[]
   aiGenerations   AiGeneration[]
@@ -126,6 +128,7 @@ model Trip {
   packingItems PackingItem[]
   packingTemplates PackingTemplate[]
   ideas        ActivityIdea[]
+  polls        TripPoll[]
   preferences  TripPreference[]
   aiSetting    TripAiSetting?
   emailItems   TripEmailItem[]
@@ -363,6 +366,62 @@ model ActivityVote {
   user   User   @relation(fields: [userId], references: [id], onDelete: Cascade)
 
   @@unique([ideaId, userId])
+  @@index([userId])
+}
+
+/* ------------------------------------------------------------------ */
+/* Polls — a question with fixed options and, usually, a deadline      */
+/* ------------------------------------------------------------------ */
+
+model TripPoll {
+  id        String    @id @default(cuid())
+  question  String
+  /// Whether a member may pick more than one option.
+  multiple  Boolean   @default(false)
+  /// Voting is closed from this moment on; null means no deadline. Closing a
+  /// poll early sets it to now, and moving it to a later time reopens the poll.
+  closesAt  DateTime?
+  /// Closes the poll, by setting closesAt, once every member has voted.
+  closesWhenAllVoted Boolean @default(false)
+  createdAt DateTime  @default(now())
+
+  tripId String
+  trip   Trip   @relation(fields: [tripId], references: [id], onDelete: Cascade)
+
+  // SetNull so polls survive when the member's account goes.
+  createdById String?
+  createdBy   User?   @relation("PollsCreated", fields: [createdById], references: [id], onDelete: SetNull)
+
+  options PollOption[]
+
+  @@index([tripId])
+}
+
+model PollOption {
+  id       String @id @default(cuid())
+  label    String
+  position Int
+
+  pollId String
+  poll   TripPoll @relation(fields: [pollId], references: [id], onDelete: Cascade)
+
+  votes PollVote[]
+
+  @@unique([pollId, position])
+}
+
+// Row present = the member picked this option.
+model PollVote {
+  id        String   @id @default(cuid())
+  createdAt DateTime @default(now())
+
+  optionId String
+  option   PollOption @relation(fields: [optionId], references: [id], onDelete: Cascade)
+
+  userId String
+  user   User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([optionId, userId])
   @@index([userId])
 }
 

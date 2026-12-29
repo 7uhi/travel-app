@@ -16,6 +16,24 @@ const FIRST_NUDGE_DAYS = 2;
 const NUDGE_GAP_DAYS = 7;
 const MAX_NUDGES = 3;
 
+/** A poll's reminder goes out this long before it closes... */
+const POLL_CLOSING_DAYS = 2;
+/** ...or, without a deadline, this long after it was started. */
+const POLL_WAITING_DAYS = 2;
+/** The most polls one email covers per trip; the others wait for the next. */
+const MAX_POLL_ITEMS = 3;
+
+export interface PollFacts {
+  id: string;
+  question: string;
+  createdAt: Date;
+  closesAt: Date | null;
+  /** Whether this person voted. */
+  voted: boolean;
+  /** The options with the most votes; empty when nobody voted. */
+  leaders: string[];
+}
+
 export interface TripFacts {
   id: string;
   title: string;
@@ -29,6 +47,7 @@ export interface TripFacts {
   /** Whether this person marked any free days / answered the trip's questions. */
   markedDays: boolean;
   answeredQuestions: boolean;
+  polls: PollFacts[];
   /** What earlier emails told them about this trip. */
   sent: { key: string; sentAt: Date }[];
 }
@@ -102,9 +121,61 @@ export function planTrip(trip: TripFacts, now: Date): EmailItem[] {
     });
   }
 
+  planPolls(trip, now)
+    .filter((item) => !trip.sent.some((s) => s.key === item.key))
+    .slice(0, MAX_POLL_ITEMS)
+    .forEach(add);
+
   const nudge = planNudge(trip, now);
   if (nudge) add(nudge);
   return items;
+}
+
+/** Polls about to close that still need this person's vote, and fresh results. */
+function planPolls(
+  trip: TripFacts,
+  now: Date,
+): Omit<EmailItem, "tripId" | "tripTitle">[] {
+  if (trip.memberCount < 2) return [];
+  const path = `/trips/${trip.id}/ideas`;
+
+  return trip.polls.flatMap((poll): Omit<EmailItem, "tripId" | "tripTitle">[] => {
+    if (poll.closesAt === null || poll.closesAt > now) {
+      const due = poll.closesAt
+        ? poll.closesAt.getTime() - now.getTime() <= POLL_CLOSING_DAYS * DAY_MS
+        : now.getTime() - poll.createdAt.getTime() >= POLL_WAITING_DAYS * DAY_MS;
+      if (poll.voted || !due) return [];
+      return [
+        {
+          kind: "nudge",
+          key: `poll-vote:${poll.id}`,
+          headline: `${trip.title} needs your vote: ${poll.question}`,
+          body: poll.closesAt
+            ? "Voting closes soon, so pick what works for you."
+            : "Your group is waiting for your vote.",
+          action: "Vote now",
+          path,
+        },
+      ];
+    }
+
+    const fresh = now.getTime() - poll.closesAt.getTime() < NEWS_DAYS * DAY_MS;
+    if (!fresh || trip.joinedAt >= poll.closesAt || poll.leaders.length === 0) return [];
+    return [
+      {
+        kind: "news",
+        // With the time, so a poll that was reopened announces its new result.
+        key: `poll-result:${poll.id}:${poll.closesAt.toISOString()}`,
+        headline: `${trip.title} voted: ${poll.question}`,
+        body:
+          poll.leaders.length === 1
+            ? `The winner is ${poll.leaders[0]}.`
+            : `It's a tie between ${poll.leaders.join(" and ")}.`,
+        action: "See the votes",
+        path,
+      },
+    ];
+  });
 }
 
 function planNudge(
