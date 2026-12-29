@@ -712,10 +712,17 @@ export async function updateTripDetails(
       return fail("Viewers can't edit the trip details.");
     }
 
-    await prisma.trip.update({
-      where: { id: tripId },
-      data: { title, destination },
-    });
+    await prisma.$transaction([
+      // Only a destination that was still open counts as news to the group.
+      prisma.trip.updateMany({
+        where: { id: tripId, destination: null },
+        data: { destinationSetAt: destination ? new Date() : null },
+      }),
+      prisma.trip.update({
+        where: { id: tripId },
+        data: { title, destination },
+      }),
+    ]);
 
     revalidateTrip(tripId);
     return { success: true, data: { title, destination } };

@@ -42,6 +42,12 @@ model User {
   travelProfile   TravelProfile?
   tripPreferences TripPreference[]
   aiGenerations   AiGeneration[]
+
+  /// Set while the person has turned trip emails off (lib/reminders).
+  tripEmailsOffAt DateTime?
+  /// The UTC day of their latest trip email: nobody gets two in one day.
+  lastTripEmailOn DateTime?       @db.Date
+  tripEmailItems  TripEmailItem[]
 }
 
 model Account {
@@ -102,6 +108,10 @@ model Trip {
   windowEnd    DateTime? @db.Date
   durationDays Int?
   totalBudget Decimal? @db.Decimal(12, 2)
+  // When the group settled something that was open until then, which is what
+  // the "it's decided" emails announce. Null for trips created with it.
+  datesSetAt       DateTime?
+  destinationSetAt DateTime?
   // Single currency per trip: expense splitting and balances assume it.
   currency    String   @default("USD")
   createdAt   DateTime @default(now())
@@ -118,6 +128,7 @@ model Trip {
   ideas        ActivityIdea[]
   preferences  TripPreference[]
   aiSetting    TripAiSetting?
+  emailItems   TripEmailItem[]
   aiGenerations AiGeneration[]
 }
 
@@ -245,6 +256,23 @@ model Settlement {
 }
 
 // One row per (member, day) the member is available; absence = unavailable.
+/// One thing a member was told about a trip by email, so it isn't repeated.
+model TripEmailItem {
+  id     String   @id @default(cuid())
+  /// What it said, e.g. "upcoming:2030-06-01" (lib/reminders/plan.ts).
+  key    String
+  sentAt DateTime @default(now())
+
+  userId String
+  user   User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  tripId String
+  trip   Trip   @relation(fields: [tripId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, tripId, key])
+  @@index([tripId])
+}
+
 model AvailabilityDay {
   id        String   @id @default(cuid())
   date      DateTime @db.Date

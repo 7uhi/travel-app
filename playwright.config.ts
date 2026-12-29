@@ -59,6 +59,12 @@ export default defineConfig({
       // Turns place suggestions on; e2e/fixtures.ts answers the lookups, so
       // nothing reaches Geoapify.
       GEOAPIFY_API_KEY: "e2e",
+      // Offers the trip-email setting. Nothing is sent: the daily run refuses
+      // every call without a CRON_SECRET.
+      EMAIL_REMINDERS: "everyone",
+      RESEND_API_KEY: "e2e",
+      EMAIL_FROM: "Roam <reminders@example.test>",
+      APP_URL: BASE_URL,
       // Off unless the run explicitly enables the mock preview, e.g.
       // AI_SUGGESTIONS_ENABLED=1 npm run test:e2e -- e2e/ai-suggestions.spec.ts
       AI_SUGGESTIONS_ENABLED: process.env.AI_SUGGESTIONS_ENABLED ?? "0",

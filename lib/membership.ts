@@ -63,6 +63,7 @@ export async function removeFromTrip(
   await tx.tripMember.delete({ where: { userId_tripId: { userId, tripId } } });
   await tx.availabilityDay.deleteMany({ where: { tripId, userId } });
   await tx.tripPreference.deleteMany({ where: { tripId, userId } });
+  await tx.tripEmailItem.deleteMany({ where: { tripId, userId } });
   await tx.activityVote.deleteMany({ where: { userId, idea: { tripId } } });
   await tx.packingItem.deleteMany({ where: { tripId, ownerId: userId } });
   await tx.packingItem.updateMany({

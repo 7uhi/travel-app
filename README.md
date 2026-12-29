@@ -74,6 +74,7 @@ Prisma 7 + PostgreSQL, and Auth.js (NextAuth v5) with Google sign-in.
    | `AUTH_GOOGLE_ID` / `AUTH_GOOGLE_SECRET` | The Google OAuth client (next step) |
    | `CONTACT_EMAIL` | The public address `/privacy` and `/terms` give for questions and data requests |
    | `GEOAPIFY_API_KEY` | Optional: suggests places in location and destination fields; they are plain text boxes without it |
+   | `EMAIL_REMINDERS`, `RESEND_API_KEY`, `EMAIL_FROM`, `APP_URL`, `CRON_SECRET` | Optional: trip emails; see [Trip emails](#trip-emails) |
    | `NEXT_PUBLIC_SENTRY_DSN` | Optional: the Sentry project's DSN; error reporting is off without it |
    | `SENTRY_AUTH_TOKEN` / `SENTRY_ORG` / `SENTRY_PROJECT` | Optional: lets the build upload source maps so Sentry shows real file names and lines |
 
@@ -107,8 +108,10 @@ can never write to the production database.
 ## How it works
 
 There is no REST API layer — all reads and mutations go through React Server
-Actions in `actions/`. The only route handlers are Auth.js and the trip's
-calendar download (`app/trips/[id]/calendar/route.ts`).
+Actions in `actions/`. The only route handlers are Auth.js, the trip's
+calendar download (`app/trips/[id]/calendar/route.ts`), place suggestions
+(`app/api/places/route.ts`), and [trip emails](#trip-emails)' daily run and
+one-click unsubscribe.
 
 ```
 auth.ts / auth.config.ts / proxy.ts        Auth wiring (see below)
@@ -287,6 +290,26 @@ leaving a trip, applied to every trip at once:
   `saveMyProfile`) take a share lock on the user row and refuse once the
   account is deleted, so a request racing the deletion can't attach new data
   to it.
+
+### Trip emails
+
+Once a day `vercel.json`'s cron calls `/api/cron/reminders`, which sends each
+person at most one email holding everything they should hear: a trip that
+starts within three days, dates or a destination the group just settled, and
+answers their group is waiting for (at most three times, a week apart).
+
+- **Off by default.** Sending needs `RESEND_API_KEY`, `EMAIL_FROM` (on a domain
+  verified in Resend), `APP_URL`, `CRON_SECRET`, and `EMAIL_REMINDERS`. Set the
+  last to one address to try the emails on that person only, then to
+  `everyone`.
+- **Who hears what** is decided in `lib/reminders/plan.ts`, which is pure.
+  `lib/reminders/send.ts` claims a person for the day (`User.lastTripEmailOn`)
+  and records what they're told (`TripEmailItem`) before sending, so a repeated
+  run can't email anyone twice. A refused email releases the claim.
+- **Turning them off** works from the account page, the link in every email
+  (`/unsubscribe`, no sign-in needed), and the mail app's own button
+  (`/api/unsubscribe`). Links are signed with `AUTH_SECRET`, so rotating it
+  invalidates old ones.
 
 ### Error reporting
 

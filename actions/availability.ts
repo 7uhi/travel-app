@@ -192,7 +192,7 @@ export async function setTripDates(
     const claimed = await prisma.$transaction(async (tx) => {
       const { count } = await tx.trip.updateMany({
         where: { id: tripId, startDate: null },
-        data: { startDate, endDate },
+        data: { startDate, endDate, datesSetAt: new Date() },
       });
       if (count === 0) return false;
       await tx.tripDay.createMany({
