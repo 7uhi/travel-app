@@ -33,7 +33,6 @@ export function IdeaCard({
   canEdit,
   currency,
   destination,
-  suggestPlaces,
   days,
 }: {
   idea: ActivityIdeaWithVotes;
@@ -41,7 +40,6 @@ export function IdeaCard({
   canEdit: boolean;
   currency: string;
   destination: string | null;
-  suggestPlaces: boolean;
   days: { id: string; date: string }[];
 }) {
   const [editOpen, setEditOpen] = useState(false);
@@ -183,7 +181,6 @@ export function IdeaCard({
           idea={idea}
           currency={currency}
           destination={destination}
-          suggestPlaces={suggestPlaces}
           onClose={() => setEditOpen(false)}
         />
       )}

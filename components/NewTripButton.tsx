@@ -14,6 +14,7 @@ import {
   primaryButtonClass,
   secondaryButtonClass,
 } from "@/components/ui/form";
+import { PlaceField } from "@/components/ui/PlaceField";
 import { SegmentedControl } from "@/components/ui/SegmentedControl";
 import { CURRENCIES } from "@/lib/currencies";
 
@@ -108,14 +109,14 @@ export function NewTripButton() {
           />
 
           {place === "known" ? (
-            <Field label="Destination" required>
-              <input
-                name="destination"
-                required
-                placeholder="City or country"
-                className={inputClass}
-              />
-            </Field>
+            <PlaceField
+              kind="destination"
+              label="Destination"
+              name="destination"
+              required
+              maxLength={80}
+              placeholder="City, region, or country"
+            />
           ) : (
             <p className="text-xs leading-relaxed text-stone-600">
               Everyone answers a few questions, then the group picks a place.

@@ -19,7 +19,7 @@ import {
   primaryButtonClass,
   secondaryButtonClass,
 } from "@/components/ui/form";
-import { LocationField } from "@/components/ui/LocationField";
+import { PlaceField } from "@/components/ui/PlaceField";
 import type { ActivityIdeaWithVotes } from "@/types";
 
 /**
@@ -31,14 +31,12 @@ export function IdeaDialog({
   idea,
   currency,
   destination,
-  suggestPlaces,
   onClose,
 }: {
   tripId: string;
   idea: ActivityIdeaWithVotes | null;
   currency: string;
   destination: string | null;
-  suggestPlaces: boolean;
   onClose: () => void;
 }) {
   const [error, setError] = useState<string | null>(null);
@@ -121,11 +119,14 @@ export function IdeaDialog({
           />
         </Field>
 
-        <LocationField
+        <PlaceField
+          kind="location"
+          label="Location"
+          name="locationName"
+          placeholder="Place or address"
           defaultValue={idea?.locationName ?? ""}
           maxLength={80}
           destination={destination}
-          suggest={suggestPlaces}
         />
         <div className="field-row">
           <Field label="Cost">

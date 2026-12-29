@@ -64,9 +64,48 @@ test("the location box suggests places, by keyboard and by pointer", async ({
   await dialog.getByRole("button", { name: "Add activity" }).click();
   await expect(page.getByRole("link", { name: /Pena Palace, Sintra/ })).toBeVisible();
 
-  // The shortest dialog with a location still shows a full list uncut.
+  // The idea dialog shows a full list uncut too.
   await page.goto(`/trips/${trip.id}/ideas`);
   await page.getByRole("button", { name: "Add idea" }).click();
   await dialog.getByLabel("Location").fill("pena");
   await expect(options.first()).toBeInViewport({ ratio: 1 });
+});
+
+test("a new trip's destination suggests places and opens the trip with the pick", async ({
+  page,
+  db,
+  signIn,
+}) => {
+  const owner = await createUser(db, "Destination Picker");
+  await page.route("**/api/places", async (route) => {
+    expect(route.request().postDataJSON().kind).toBe("destination");
+    await route.fulfill({
+      json: {
+        suggestions: [
+          { value: "Portugal", title: "Portugal", detail: "" },
+          { value: "Porto, Portugal", title: "Porto", detail: "Portugal" },
+          { value: "Portland, Oregon", title: "Portland", detail: "Oregon, United States" },
+          { value: "Portland, Maine", title: "Portland", detail: "Maine, United States" },
+        ],
+      },
+    });
+  });
+  await signIn(owner);
+  await page.goto("/trips");
+  await page.getByRole("button", { name: "New trip" }).first().click();
+  const dialog = page.getByRole("dialog");
+  await dialog.getByLabel("Trip name").fill("Port weekend");
+  await dialog.getByLabel("Destination").fill("port");
+  const options = dialog.getByRole("listbox", { name: "Suggested places" }).getByRole("option");
+  await expect(options).toHaveCount(4);
+  await expect(options.first()).toBeInViewport({ ratio: 1 });
+  await expect(options.last()).toBeInViewport({ ratio: 1 });
+  await options.nth(1).click();
+  await expect(dialog.getByLabel("Destination")).toHaveValue("Porto, Portugal");
+
+  await dialog.getByLabel("Start date").fill("2030-06-01");
+  await dialog.getByLabel("End date").fill("2030-06-02");
+  await dialog.getByRole("button", { name: "Create trip" }).click();
+  await page.waitForURL(/\/trips\/.+/);
+  await expect(page.getByText("Porto, Portugal").first()).toBeVisible();
 });

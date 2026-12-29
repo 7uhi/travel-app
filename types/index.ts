@@ -95,7 +95,10 @@ export interface TripDay {
   updatedAt: string;
 }
 
-/** One entry in the list a location field offers while someone types. */
+/** What a place field is for, which decides what it suggests. */
+export type PlaceKind = "location" | "destination";
+
+/** One entry in the list a place field offers while someone types. */
 export interface PlaceSuggestion {
   /** The text that picking it puts in the field. */
   value: string;
