@@ -41,6 +41,8 @@ model User {
   activityVotes   ActivityVote[]
   pollsCreated    TripPoll[]        @relation("PollsCreated")
   pollVotes       PollVote[]
+  bookingsCreated Booking[]         @relation("BookingsCreated")
+  privateBookings Booking[]         @relation("PrivateBookings")
   travelProfile   TravelProfile?
   tripPreferences TripPreference[]
   aiGenerations   AiGeneration[]
@@ -129,6 +131,7 @@ model Trip {
   packingTemplates PackingTemplate[]
   ideas        ActivityIdea[]
   polls        TripPoll[]
+  bookings     Booking[]
   preferences  TripPreference[]
   aiSetting    TripAiSetting?
   emailItems   TripEmailItem[]
@@ -423,6 +426,51 @@ model PollVote {
 
   @@unique([optionId, userId])
   @@index([userId])
+}
+
+/* ------------------------------------------------------------------ */
+/* Bookings — flights, stays, and other reservations                   */
+/* ------------------------------------------------------------------ */
+
+enum BookingType {
+  FLIGHT
+  TRAIN
+  STAY
+  CAR
+  FOOD
+  OTHER
+}
+
+model Booking {
+  id               String      @id @default(cuid())
+  type             BookingType
+  title            String
+  confirmationCode String?
+  /// Dates and "HH:MM" times as printed on the booking, local to each place.
+  /// A flight's two ends can be in different time zones, so they are never
+  /// turned into moments or compared by time.
+  startDate        DateTime?   @db.Date
+  startTime        String?
+  endDate          DateTime?   @db.Date
+  endTime          String?
+  locationName     String?
+  link             String?
+  notes            String?
+  createdAt        DateTime    @default(now())
+  updatedAt        DateTime    @updatedAt
+
+  tripId String
+  trip   Trip   @relation(fields: [tripId], references: [id], onDelete: Cascade)
+
+  // Null = the whole trip sees it; set = only that member does. Cascade so a
+  // private booking doesn't outlive (and leak from) its owner.
+  ownerId String?
+  owner   User?   @relation("PrivateBookings", fields: [ownerId], references: [id], onDelete: Cascade)
+
+  createdById String?
+  createdBy   User?   @relation("BookingsCreated", fields: [createdById], references: [id], onDelete: SetNull)
+
+  @@index([tripId, ownerId])
 }
 
 /* ------------------------------------------------------------------ */

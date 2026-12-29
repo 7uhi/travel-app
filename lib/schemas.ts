@@ -3,6 +3,7 @@ import { z } from "zod";
 import type {
   ActivityIdeaInput,
   ActivityInput,
+  BookingInput,
   ExpenseInput,
   PackingItemInput,
   PackingTemplateInput,
@@ -119,6 +120,20 @@ export const activityIdeaInputSchema: z.ZodType<ActivityIdeaInput> = z.object({
 export const promoteIdeaInputSchema = z.object({
   title: text,
   time: text.nullish(),
+});
+
+export const bookingInputSchema: z.ZodType<BookingInput> = z.object({
+  type: z.enum(["FLIGHT", "TRAIN", "STAY", "CAR", "FOOD", "OTHER"]),
+  title: text,
+  confirmationCode: text.nullish(),
+  startDate: text.nullish(),
+  startTime: text.nullish(),
+  endDate: text.nullish(),
+  endTime: text.nullish(),
+  locationName: text.nullish(),
+  link: text.nullish(),
+  notes: text.nullish(),
+  isPrivate: z.boolean(),
 });
 
 export const pollClosingSchema: z.ZodType<PollClosing> = z.discriminatedUnion("when", [

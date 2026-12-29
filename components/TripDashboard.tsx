@@ -7,6 +7,7 @@ import { PreferencesBanner } from "@/components/preferences/PreferencesBanner";
 import { formatCurrency, formatDateRange } from "@/lib/format";
 import { itineraryTotals } from "@/lib/trip-header";
 import type {
+  Booking,
   TripAvailability,
   TripHeaderData,
   TripRole,
@@ -27,6 +28,7 @@ export function TripDashboard({
   availability = null,
   currentUserId = null,
   preferencesNudge = null,
+  bookings = [],
 }: {
   trip: TripWithDays;
   /** From getTripHeader. */
@@ -42,6 +44,8 @@ export function TripDashboard({
   currentUserId?: string | null;
   /** Which deck the viewer still owes, or null when they're all set. */
   preferencesNudge?: "profile" | "trip" | null;
+  /** The bookings this person can see, shown on their days. */
+  bookings?: Booking[];
 }) {
   const summary = header ?? headerFromTrip(trip, currentUserRole ?? "VIEWER");
   const scheduled = trip.startDate !== null;
@@ -83,6 +87,7 @@ export function TripDashboard({
               </div>
               <ItineraryList
                 days={trip.days}
+                bookings={bookings}
                 currency={trip.currency}
                 destination={trip.destination}
                 canEdit={

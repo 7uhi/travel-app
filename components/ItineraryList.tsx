@@ -1,15 +1,20 @@
 "use client";
 
 import { useEffect, useId, useRef, useState } from "react";
+import Link from "next/link";
 import { ChevronDown, MapPin, Pencil, Plus } from "lucide-react";
 
+import { BOOKING_ICONS } from "@/components/bookings/icons";
 import { ActivityDialog } from "@/components/itinerary/ActivityDialog";
+import { bookingMoments, type BookingMoment } from "@/lib/bookings";
 import { formatCurrency, formatDayDate, formatTime } from "@/lib/format";
 import { mapsSearchUrl } from "@/lib/maps";
-import type { Activity, TripDayWithActivities } from "@/types";
+import type { Activity, Booking, TripDayWithActivities } from "@/types";
 
 interface ItineraryListProps {
   days: TripDayWithActivities[];
+  /** Shown on the days they start and end. */
+  bookings?: Booking[];
   currency?: string;
   /** Narrows map searches for activity locations. */
   destination?: string | null;
@@ -24,6 +29,7 @@ interface DialogState {
 
 export function ItineraryList({
   days,
+  bookings = [],
   currency = "USD",
   destination = null,
   canEdit = false,
@@ -53,6 +59,7 @@ export function ItineraryList({
     );
   }
 
+  const moments = bookings.flatMap(bookingMoments);
   const activityTotal = days.reduce((n, day) => n + day.activities.length, 0);
 
   return (
@@ -76,6 +83,7 @@ export function ItineraryList({
           <DayCard
             key={day.id}
             day={day}
+            moments={moments.filter((m) => m.date === day.date.slice(0, 10))}
             dayNumber={index + 1}
             currency={currency}
             destination={destination}
@@ -103,6 +111,7 @@ export function ItineraryList({
 
 function DayCard({
   day,
+  moments,
   dayNumber,
   currency,
   destination,
@@ -113,6 +122,7 @@ function DayCard({
   onEdit,
 }: {
   day: TripDayWithActivities;
+  moments: BookingMoment[];
   dayNumber: number;
   currency: string;
   destination: string | null;
@@ -124,6 +134,20 @@ function DayCard({
 }) {
   const dayCost = day.activities.reduce((sum, a) => sum + (a.cost ?? 0), 0);
   const count = day.activities.length;
+  const bookingCount = moments.length;
+  // By time, as printed; anything without one comes last.
+  const rows = [
+    ...moments.map((moment) => ({ time: moment.time, moment, activity: null })),
+    ...day.activities.map((activity) => ({
+      time: activity.time && formatTime(activity.time),
+      moment: null,
+      activity,
+    })),
+  ].sort((a, b) => minutes(a.time) - minutes(b.time));
+  const summary = [
+    count > 0 && `${count} ${count === 1 ? "activity" : "activities"}`,
+    bookingCount > 0 && `${bookingCount} ${bookingCount === 1 ? "booking" : "bookings"}`,
+  ].filter(Boolean);
 
   return (
     <li className="overflow-hidden rounded-2xl border border-stone-200/80 bg-white shadow-[0_1px_2px_rgba(28,25,23,0.04)]">
@@ -145,9 +169,7 @@ function DayCard({
         <span className="min-w-0 flex-1">
           <span className="block font-medium">{formatDayDate(day.date)}</span>
           <span className="block text-xs text-stone-500">
-            {count === 0
-              ? "Free day"
-              : `${count} ${count === 1 ? "activity" : "activities"}`}
+            {summary.length === 0 ? "Free day" : summary.join(" · ")}
           </span>
         </span>
 
@@ -166,7 +188,7 @@ function DayCard({
 
       {!isCollapsed && (
         <>
-          {count === 0 ? (
+          {rows.length === 0 ? (
             !canEdit && (
               <div className="px-5 pb-5">
                 <p className="rounded-xl border border-dashed border-stone-200 px-4 py-3 text-sm text-stone-500">
@@ -176,20 +198,24 @@ function DayCard({
             )
           ) : (
             <ul className="divide-y divide-stone-100 border-t border-stone-100">
-              {day.activities.map((activity) => (
-                <ActivityRow
-                  key={activity.id}
-                  activity={activity}
-                  currency={currency}
-                  destination={destination}
-                  onEdit={canEdit ? () => onEdit(activity) : undefined}
-                />
-              ))}
+              {rows.map(({ moment, activity }) =>
+                moment ? (
+                  <BookingRow key={moment.key} tripId={day.tripId} moment={moment} />
+                ) : (
+                  <ActivityRow
+                    key={activity.id}
+                    activity={activity}
+                    currency={currency}
+                    destination={destination}
+                    onEdit={canEdit ? () => onEdit(activity) : undefined}
+                  />
+                ),
+              )}
             </ul>
           )}
 
           {canEdit && (
-            <div className={`px-5 pb-4 ${count === 0 ? "" : "pt-3"}`}>
+            <div className={`px-5 pb-4 ${rows.length === 0 ? "" : "pt-3"}`}>
               <button
                 type="button"
                 onClick={onAdd}
@@ -202,6 +228,40 @@ function DayCard({
           )}
         </>
       )}
+    </li>
+  );
+}
+
+/** "09:40" → 580; no time sorts last. */
+function minutes(time: string | null): number {
+  if (!time) return Number.MAX_SAFE_INTEGER;
+  const [hours, mins] = time.split(":").map(Number);
+  return hours * 60 + mins;
+}
+
+/** One end of a booking, such as a check-in; details are on the Bookings tab. */
+function BookingRow({ tripId, moment }: { tripId: string; moment: BookingMoment }) {
+  const Icon = BOOKING_ICONS[moment.booking.type];
+  return (
+    <li className="grid grid-cols-[3.5rem_minmax(0,1fr)] gap-x-3 bg-stone-50/60 px-5 py-3 sm:gap-x-4">
+      <div className="pt-0.5">
+        {moment.time ? (
+          <span className="inline-block rounded-md bg-stone-100 px-1.5 py-0.5 text-xs font-medium tabular-nums text-stone-600">
+            {moment.time}
+          </span>
+        ) : (
+          <Icon size={16} aria-hidden className="mt-0.5 text-stone-500" />
+        )}
+      </div>
+      <p className="min-w-0 pt-0.5 text-sm leading-6">
+        <span className="text-stone-600">{moment.label}: </span>
+        <Link
+          href={`/trips/${tripId}/bookings`}
+          className="font-medium underline-offset-2 hover:text-pine hover:underline"
+        >
+          {moment.booking.title}
+        </Link>
+      </p>
     </li>
   );
 }

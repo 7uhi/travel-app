@@ -312,7 +312,7 @@ async function ownerGate(
 /** Member counts and roles show in every section's header and on /trips. */
 function revalidateMembership(tripId: string): void {
   revalidatePath("/trips");
-  for (const section of ["", "/ideas", "/expenses", "/packing", "/preferences"]) {
+  for (const section of ["", "/ideas", "/bookings", "/expenses", "/packing", "/preferences"]) {
     revalidatePath(`/trips/${tripId}${section}`);
   }
 }

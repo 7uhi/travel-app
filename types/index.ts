@@ -450,6 +450,35 @@ export interface ActivityIdeaInput {
 }
 
 /* ------------------------------------------------------------------ */
+/* Bookings                                                             */
+/* ------------------------------------------------------------------ */
+
+export type BookingType = "FLIGHT" | "TRAIN" | "STAY" | "CAR" | "FOOD" | "OTHER";
+
+export interface BookingInput {
+  type: BookingType;
+  title: string;
+  confirmationCode?: string | null;
+  /** "YYYY-MM-DD" */
+  startDate?: string | null;
+  /** "HH:MM", local to the place */
+  startTime?: string | null;
+  endDate?: string | null;
+  endTime?: string | null;
+  locationName?: string | null;
+  link?: string | null;
+  notes?: string | null;
+  /** Only the person adding it can see it. */
+  isPrivate: boolean;
+}
+
+export type Booking = Required<BookingInput> & {
+  id: string;
+  tripId: string;
+  createdBy: { id: string; name: string | null } | null;
+};
+
+/* ------------------------------------------------------------------ */
 /* Polls                                                                */
 /* ------------------------------------------------------------------ */
 

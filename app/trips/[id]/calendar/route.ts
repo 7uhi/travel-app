@@ -1,3 +1,4 @@
+import { getBookings } from "@/actions/bookings";
 import { getTripById } from "@/actions/trip";
 import { icsFilename, tripToIcs } from "@/lib/calendar";
 
@@ -18,7 +19,11 @@ export async function GET(
     return new Response(result.error, { status: missing ? 404 : 500 });
   }
 
-  const ics = tripToIcs(result.data, new Date());
+  const bookings = await getBookings(id);
+  // Better no file than one that silently leaves the flights out.
+  if (!bookings.success) return new Response(bookings.error, { status: 500 });
+
+  const ics = tripToIcs(result.data, bookings.data, new Date());
   if (ics === null) {
     return new Response("This trip has no dates yet.", { status: 404 });
   }
