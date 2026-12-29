@@ -83,3 +83,53 @@ test("the date poll renders the same text on the server and in the browser", asy
   // A date range formatted differently on each side is React error #418.
   expect(errors).toEqual([]);
 });
+
+test("free days are marked by tapping the first and last day of a range", async ({
+  page,
+  db,
+  signIn,
+}) => {
+  const user = await createUser(db, "Rae Range");
+  const trip = await db.trip.create({
+    data: {
+      title: "Range trip",
+      windowStart: new Date(Date.UTC(2030, 6, 1)),
+      windowEnd: new Date(Date.UTC(2030, 7, 31)),
+      durationDays: 4,
+      members: { create: { userId: user.id, role: "OWNER" } },
+    },
+  });
+  await signIn(user);
+  await page.goto(`/trips/${trip.id}`);
+  const day = (label: string) => page.getByRole("button", { name: new RegExp(`${label}\\b.*free`) });
+
+  await day("Jul 30").click();
+  await expect(page.getByText("Now tap your last free day")).toBeVisible();
+  await day("Aug 2").click();
+  await expect(page.getByText("Tap your first free day")).toBeVisible();
+  await expect(day("Jul 31")).toHaveAttribute("aria-pressed", "true");
+  await expect(page.getByText("4 days marked")).toBeVisible();
+
+  // One day on its own, then one day taken back out of the range.
+  await day("Aug 10").click();
+  await day("Aug 10").click();
+  await day("Jul 31").click();
+  await expect(page.getByText("4 days marked")).toBeVisible();
+
+  await page.getByRole("button", { name: "Save availability" }).click();
+  // The "Who's responded" count comes from the server, so it waits for the save.
+  await expect(page.getByText("4 days", { exact: true })).toBeVisible();
+  const saved = await db.availabilityDay.findMany({
+    where: { tripId: trip.id },
+    orderBy: { date: "asc" },
+  });
+  expect(saved.map((d) => d.date.toISOString().slice(0, 10))).toEqual([
+    "2030-07-30",
+    "2030-08-01",
+    "2030-08-02",
+    "2030-08-10",
+  ]);
+
+  await page.getByRole("button", { name: "Clear all" }).click();
+  await expect(page.getByText("0 days marked")).toBeVisible();
+});
