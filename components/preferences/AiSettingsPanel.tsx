@@ -139,7 +139,7 @@ export function AiSettingsPanel({
           Only the trip owner can turn this on or off.
         </p>
       )}
-      {setting.suggestionsEnabled && (
+      {(setting.suggestionsEnabled || setting.youAgreed) && (
         <div className="mt-4 border-t border-stone-200 pt-1">
           <AiAgreement tripId={tripId} setting={setting} />
         </div>

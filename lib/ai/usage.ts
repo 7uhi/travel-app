@@ -31,7 +31,12 @@ export type QuotaScope = "user" | "trip" | "app" | "budget";
 const AI_LEDGER_LOCK = 718_290_441;
 
 export type ReserveResult =
-  | { ok: true; generationId: string }
+  | {
+      ok: true;
+      generationId: string;
+      /** Members whose answers may be sent, as of admission. */
+      agreedUserIds: string[];
+    }
   | { ok: false; scope: QuotaScope | "not_member" | "not_agreed" | "disabled" };
 
 function utcDayStart(now: Date): Date {
@@ -61,10 +66,11 @@ export async function reserveAiGeneration(input: {
     // lock blocks this request (no ledger row is created); a request
     // admitted first may finish even if consent is later withdrawn. The
     // transaction never spans the provider call itself.
-    const membership = await tx.tripMember.findUnique({
-      where: { userId_tripId: { userId: input.userId, tripId: input.tripId } },
-      select: { aiAgreementVersion: true },
+    const members = await tx.tripMember.findMany({
+      where: { tripId: input.tripId },
+      select: { userId: true, aiAgreementVersion: true },
     });
+    const membership = members.find((member) => member.userId === input.userId);
     if (!membership) return { ok: false, scope: "not_member" };
     const setting = await tx.tripAiSetting.findUnique({
       where: { tripId: input.tripId },
@@ -114,7 +120,13 @@ export async function reserveAiGeneration(input: {
       },
       select: { id: true },
     });
-    return { ok: true, generationId: row.id };
+    return {
+      ok: true,
+      generationId: row.id,
+      agreedUserIds: members
+        .filter((member) => member.aiAgreementVersion === AI_CONSENT_VERSION)
+        .map((member) => member.userId),
+    };
   });
 }
 

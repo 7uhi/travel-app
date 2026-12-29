@@ -44,7 +44,7 @@ export function AiAgreement({
   if (setting.youAgreed) {
     return (
       <div className="mt-3 text-sm text-stone-600">
-        <p>Your answers are included in AI suggestions for this trip.</p>
+        <p>You agreed to include your answers in AI suggestions for this trip.</p>
         <FormError message={error} className="mt-3" />
         <button
           type="button"
