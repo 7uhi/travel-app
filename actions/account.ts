@@ -146,7 +146,12 @@ export async function deleteMyAccount(
       await tx.travelProfile.deleteMany({ where: { userId } });
       await tx.account.deleteMany({ where: { userId } });
       await tx.session.deleteMany({ where: { userId } });
-      await tx.signInCode.deleteMany({ where: { email: user.email } });
+      // Kept without the address, so deleting accounts can't reset the limits
+      // on sending codes.
+      await tx.signInCode.updateMany({
+        where: { email: user.email },
+        data: { email: "", usedAt: new Date() },
+      });
       await tx.user.update({
         where: { id: userId },
         data: {

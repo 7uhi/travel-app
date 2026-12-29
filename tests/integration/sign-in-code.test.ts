@@ -178,12 +178,12 @@ it("saves a tidied name and goes on only to a page in Roam", async () => {
   expect(await prisma.user.findUnique({ where: { id: user.id } })).toMatchObject({ name: "Ann Lee" });
 });
 
-it("deletes sign-in requests along with the account, and the address can start over", async () => {
+it("forgets a deleted account's address but still counts its codes, and it can start over", async () => {
   const first = await ask("a@example.test");
   const user = await redeemSignInCode(first.id, first.code);
   actAs(user!.id);
   await expect(deleteMyAccount("DELETE")).rejects.toThrow("accountDeleted");
-  expect(await prisma.signInCode.count()).toBe(0);
+  expect(await prisma.signInCode.findMany()).toMatchObject([{ email: "", usedAt: expect.any(Date) }]);
   const next = await ask("a@example.test");
   expect((await redeemSignInCode(next.id, next.code))!.id).not.toBe(user!.id);
 });
