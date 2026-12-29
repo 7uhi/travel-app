@@ -9,11 +9,19 @@ import Google from "next-auth/providers/google";
  * proxy can verify the session cookie without a database round-trip.
  */
 export default {
-  providers: [Google],
+  providers: [
+    // Someone who first signed in with an emailed code gets the same account
+    // when they use Google later. Both prove they own the address: Google's
+    // side is checked in the signIn callback below, the code's by redeeming it.
+    Google({ allowDangerousEmailAccountLinking: true }),
+  ],
   session: { strategy: "jwt" },
   // Our own page for sign-in, and for errors on the way back from Google.
   pages: { signIn: "/signin", error: "/signin" },
   callbacks: {
+    signIn({ account, profile }) {
+      return account?.provider !== "google" || profile?.email_verified === true;
+    },
     session({ session, token }) {
       // token.sub is the database user id (set by the adapter at sign-in)
       if (token.sub) session.user.id = token.sub;

@@ -11,6 +11,7 @@ import {
 
 import { auth, signIn, signOut } from "@/auth";
 import { LegalLinks } from "@/components/legal/LegalPage";
+import { isEmailSignInEnabled } from "@/lib/sign-in-code";
 
 const FEATURES = [
   {
@@ -132,6 +133,14 @@ export default async function Home({
                 Sign in with Google
               </button>
             </form>
+            {isEmailSignInEnabled() && (
+              <Link
+                href="/signin"
+                className="mt-3 inline-block text-sm font-medium text-pine underline-offset-2 hover:underline"
+              >
+                Sign in with email
+              </Link>
+            )}
             <p className="mt-3 text-xs text-stone-500">
               By signing in, you agree to the{" "}
               <Link href="/terms" className="underline underline-offset-2 hover:text-ink">

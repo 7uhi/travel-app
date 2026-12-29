@@ -35,6 +35,14 @@ export default function PrivacyPage() {
           can&apos;t see your contacts, calendar, email, or files.
         </li>
       </ul>
+      <h3>When you sign in with email</h3>
+      <ul>
+        <li>Your email address, and the name you give us.</li>
+        <li>
+          A record of each sign-in code we send, with a scrambled form of your
+          network address, so we can stop abuse. We delete it after about a day.
+        </li>
+      </ul>
       <h3>What you add</h3>
       <ul>
         <li>
@@ -200,7 +208,7 @@ export default function PrivacyPage() {
           includes your name, email address, cookies, or anything you typed.
         </li>
         <li>
-          <strong>Google</strong> handles sign-in. Your profile photo is loaded
+          <strong>Google</strong> handles sign-in if you use it. Your profile photo is loaded
           from Google&apos;s servers, so Google may see when someone views it.
         </li>
         <li>
@@ -210,8 +218,8 @@ export default function PrivacyPage() {
         </li>
         <li>
           <strong>Resend</strong> delivers our emails. It receives your email
-          address and what the email says, such as your first name and a
-          trip&apos;s name, destination, and dates, and keeps them for 30 days.
+          address and what the email says, such as a sign-in code, your first name,
+          or a trip&apos;s name, destination, and dates, and keeps them for 30 days.
         </li>
         <li>
           <strong>Amazon Web Services</strong> runs the AI model behind activity
@@ -233,8 +241,8 @@ export default function PrivacyPage() {
       </p>
       <ul>
         <li>
-          Your name, email address, photo, travel profile, and Google sign-in
-          link are erased, and you&apos;re signed out everywhere.
+          Your name, email address, photo, travel profile, and any Google
+          sign-in link are erased, and you&apos;re signed out everywhere.
         </li>
         <li>
           Trips where you were the only member are deleted. You leave every

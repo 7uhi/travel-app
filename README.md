@@ -5,7 +5,8 @@ availability polls to pick trip dates together, invite links, and
 Splitwise-style group expense splitting.
 
 Built with Next.js 16 (App Router), React 19, TypeScript, Tailwind CSS 4,
-Prisma 7 + PostgreSQL, and Auth.js (NextAuth v5) with Google sign-in.
+Prisma 7 + PostgreSQL, and Auth.js (NextAuth v5) with Google or an
+emailed code for sign-in.
 
 ## Getting started
 
@@ -74,7 +75,7 @@ Prisma 7 + PostgreSQL, and Auth.js (NextAuth v5) with Google sign-in.
    | `AUTH_GOOGLE_ID` / `AUTH_GOOGLE_SECRET` | The Google OAuth client (next step) |
    | `CONTACT_EMAIL` | The public address `/privacy` and `/terms` give for questions and data requests |
    | `GEOAPIFY_API_KEY` | Optional: suggests places in location and destination fields; they are plain text boxes without it |
-   | `EMAIL_REMINDERS`, `RESEND_API_KEY`, `EMAIL_FROM`, `APP_URL`, `CRON_SECRET` | Optional: trip emails; see [Trip emails](#trip-emails) |
+   | `EMAIL_REMINDERS`, `RESEND_API_KEY`, `EMAIL_FROM`, `APP_URL`, `CRON_SECRET` | Optional: trip emails; see [Trip emails](#trip-emails). `RESEND_API_KEY` and `EMAIL_FROM` alone turn on [sign-in by email](#sign-in-by-email) |
    | `NEXT_PUBLIC_SENTRY_DSN` | Optional: the Sentry project's DSN; error reporting is off without it |
    | `SENTRY_AUTH_TOKEN` / `SENTRY_ORG` / `SENTRY_PROJECT` | Optional: lets the build upload source maps so Sentry shows real file names and lines |
 
@@ -140,7 +141,7 @@ lib/
   action-result.ts  ActionResult<T> union returned by every action
 types/index.ts                             JSON-safe types crossing to the client
 app/
-  /                landing + Google sign-in
+  /                landing + sign-in
   /signin          branded sign-in; returns to the page or invite you came from
   /onboarding      the account-level travel profile deck (first sign-in)
   /trips           your trips → /trips/[id] itinerary, with /ideas, /bookings,
@@ -288,7 +289,22 @@ the database:
 - `auth.ts` — spreads the same config and adds the `PrismaAdapter` for the
   Node runtime (sign-in persists users to Postgres), plus a `jwt` callback
   that ends the session of a user who no longer exists or deleted their
-  account (`lib/account.ts` → `isActiveUser`, memoized per request).
+  account (`lib/account.ts` → `activeUser`, memoized per request), and the
+  emailed-code provider, which needs the database.
+
+### Sign-in by email
+
+`/signin` also emails a 6-digit code when `RESEND_API_KEY` and `EMAIL_FROM` are
+set (`lib/sign-in-code.ts`, `actions/sign-in.ts`).
+
+- A code works for 10 minutes, once, for five tries, and only in the browser
+  that asked for it. Only a keyed hash of it is stored.
+- Sending is limited per address, per network, and to 50 a day for all of Roam,
+  since Resend's free plan allows 100 a day and trip emails need the rest. Raise
+  both constants together on a paid plan.
+- Accounts are matched by address, so Google and email lead to the same one.
+- A code brings no name, so `/account/name` asks for it before anything else.
+- Browser tests send to a stand-in for Resend (`e2e/mailbox.mjs`).
 
 ### Account deletion
 
@@ -312,7 +328,7 @@ leaving a trip, applied to every trip at once:
 ### Trip emails
 
 Once a day `vercel.json`'s cron calls `/api/cron/reminders`, which sends each
-person at most one email holding everything they should hear: a trip that
+person at most one email (50 people a day at most) holding everything they should hear: a trip that
 starts within three days, dates, a destination, or a poll the group just
 settled, a poll about to close without their vote (once), and answers their
 group is waiting for (at most three times, a week apart).

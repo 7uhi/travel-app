@@ -18,6 +18,10 @@ export function signInReturnPath(callbackUrl: unknown): string {
   }
 }
 
+/** The step that asks for a name, which signing in by email doesn't bring. */
+export const nameStepPath = (next: string) =>
+  `/account/name?next=${encodeURIComponent(next)}`;
+
 /**
  * Returns `next` only if it's a path inside this app, else `fallback`. A
  * prefix check isn't enough: browsers treat "/\\evil.example" like

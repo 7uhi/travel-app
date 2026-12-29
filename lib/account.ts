@@ -16,18 +16,21 @@ export function deletedUserEmail(userId: string): string {
 }
 
 /**
- * Whether a session's user still exists and hasn't deleted their account.
+ * A session's user, or null when they no longer exist or deleted their account.
  * Sessions are stateless JWTs, so this is what ends them on every device once
  * the account is gone (auth.ts's jwt callback). Memoized per request: a page
  * checks the session once per server action it calls.
  */
-export const isActiveUser = cache(async (userId: string): Promise<boolean> => {
+export const activeUser = cache(async (userId: string) => {
   const user = await prisma.user.findUnique({
     where: { id: userId },
-    select: { deletedAt: true },
+    select: { name: true, deletedAt: true },
   });
-  return user !== null && user.deletedAt === null;
+  return user?.deletedAt === null ? { name: user.name } : null;
 });
+
+export const isActiveUser = async (userId: string): Promise<boolean> =>
+  (await activeUser(userId)) !== null;
 
 /**
  * Inside a transaction that's about to create rows owned by the user (a

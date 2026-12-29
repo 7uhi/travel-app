@@ -1,18 +1,5 @@
+import { emailPage, escapeHtml, type EmailContent } from "@/lib/email";
 import type { EmailItem } from "@/lib/reminders/plan";
-
-export interface EmailContent {
-  subject: string;
-  html: string;
-  text: string;
-}
-
-const escapeHtml = (text: string) =>
-  text
-    .replace(/&/g, "&amp;")
-    .replace(/</g, "&lt;")
-    .replace(/>/g, "&gt;")
-    .replace(/"/g, "&quot;")
-    .replace(/'/g, "&#39;");
 
 /** Trip titles are typed by people; a line break must not reach a mail header. */
 const oneLine = (text: string) => text.replace(/\s+/g, " ").trim();
@@ -56,23 +43,12 @@ export function renderEmail({
       <a href="${escapeHtml(appUrl + item.path)}" style="display:inline-block;padding:10px 20px;border-radius:999px;background:#0f5d45;color:#ffffff;font-weight:600;text-decoration:none">${escapeHtml(item.action)}</a>`,
     )
     .join("");
-  const html = `<!doctype html>
-<html lang="en">
-  <head>
-    <meta charset="utf-8">
-    <meta name="viewport" content="width=device-width,initial-scale=1">
-  </head>
-  <body style="margin:0;padding:24px;background:#f5f3ee;color:#1c1917;font-family:-apple-system,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;font-size:15px;line-height:1.5">
-    <div style="max-width:480px;margin:0 auto;padding:28px;border-radius:16px;background:#ffffff">
-      <p style="margin:0">${escapeHtml(greeting)}</p>${sections}
-    </div>
-    <p style="max-width:480px;margin:16px auto 0;text-align:center;color:#57534e;font-size:12px">
-      ${escapeHtml(why)}<br>
+  const html = emailPage(
+    `<p style="margin:0">${escapeHtml(greeting)}</p>${sections}`,
+    `${escapeHtml(why)}<br>
       <a href="${escapeHtml(unsubscribeUrl)}" style="color:#57534e">Stop these emails</a> &middot;
-      <a href="${escapeHtml(appUrl)}/privacy" style="color:#57534e">Privacy</a>
-    </p>
-  </body>
-</html>`;
+      <a href="${escapeHtml(appUrl)}/privacy" style="color:#57534e">Privacy</a>`,
+  );
 
   return { subject: subjectFor(items), html, text };
 }
