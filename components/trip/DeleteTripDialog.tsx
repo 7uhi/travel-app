@@ -46,7 +46,7 @@ export function DeleteTripDialog({
       open
       onClose={close}
       title="Delete this trip?"
-      description="This permanently deletes the trip for everyone: its itinerary, ideas, expenses and repayments, packing lists, preferences, and invite links. It can't be undone."
+      description="This deletes the trip and everything in it, for everyone. It can't be undone."
     >
       <form action={submit} className="space-y-4">
         <Field label={`Type “${title}” to confirm`}>

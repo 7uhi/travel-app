@@ -329,8 +329,6 @@ export interface ActivityInput {
   /** ISO datetime string */
   time?: string | null;
   locationName?: string | null;
-  latitude?: number | null;
-  longitude?: number | null;
   cost?: number | null;
   tripDayId: string;
 }

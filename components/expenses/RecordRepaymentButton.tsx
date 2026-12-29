@@ -8,12 +8,12 @@ import { Dialog } from "@/components/ui/Dialog";
 import {
   Field,
   FormError,
+  MoneyInput,
   inputClass,
   primaryButtonClass,
   secondaryButtonClass,
 } from "@/components/ui/form";
 import {
-  amountInputProps,
   amountInputValue,
   currencyUnitCents,
   isWholeUnit,
@@ -118,7 +118,7 @@ export function RecordRepaymentButton({
         open={open}
         onClose={close}
         title="Record a repayment"
-        description="Log money one member already paid another outside Roam — cash, a bank transfer, a payment app. This doesn't send any money."
+        description="Add a payment someone already made, like cash or a bank transfer. Roam doesn't send money."
       >
         <form action={submit} className="space-y-4">
           {suggestion ? (
@@ -158,20 +158,19 @@ export function RecordRepaymentButton({
           )}
 
           <Field
-            label={`Amount (${currency})`}
+            label="Amount"
             hint={
               suggestion
                 ? `Suggested to settle up: ${formatCents(suggestion.amountCents, currency)}. Enter less for a partial repayment.`
-                : "Can't be more than the payer currently owes the recipient."
+                : "Can't be more than what's owed."
             }
           >
-            <input
-              {...amountInputProps(currency)}
+            <MoneyInput
+              currency={currency}
               min={currencyUnitCents(currency) / 100}
               required
               value={amount}
               onChange={(e) => setAmount(e.target.value)}
-              className={inputClass}
               data-autofocus
             />
           </Field>

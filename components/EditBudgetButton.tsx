@@ -9,14 +9,12 @@ import { Dialog } from "@/components/ui/Dialog";
 import {
   Field,
   FormError,
-  inputClass,
+  MoneyInput,
   primaryButtonClass,
   secondaryButtonClass,
 } from "@/components/ui/form";
 import {
-  amountInputProps,
   isWholeUnit,
-  isZeroDecimal,
   parseAmountInput,
 } from "@/lib/currencies";
 import { formatCurrency } from "@/lib/format";
@@ -98,21 +96,20 @@ export function EditBudgetButton({
 
       <Dialog open={open} onClose={close} title="Trip budget" size="sm">
         <form onSubmit={submit} className="space-y-4">
-          <Field label={`Budget in ${currency} — whole trip`}>
-            <input
-              {...amountInputProps(currency)}
+          <Field label="Budget for the whole group">
+            <MoneyInput
+              currency={currency}
               min="0"
-              placeholder={isZeroDecimal(currency) ? "2000" : "2000.00"}
+              placeholder="0"
               value={value}
               onChange={(e) => setValue(e.target.value)}
               aria-describedby={hintId}
-              className={inputClass}
               data-autofocus
             />
           </Field>
           <p id={hintId} className="text-xs text-stone-600">
-            Compared against the planned cost of itinerary activities. Leave
-            empty to remove the budget.
+            Roam compares this with the cost of your plans. Leave it empty for
+            no budget.
           </p>
 
           <FormError message={error} />

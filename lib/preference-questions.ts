@@ -240,7 +240,7 @@ const BUDGET_OPTIONS: readonly QuestionOption[] = [
 export const PROFILE_QUESTIONS: readonly PreferenceQuestion[] = [
   {
     id: "pace",
-    prompt: "How full do you like your days?",
+    prompt: "How busy do you like your days?",
     kind: "single-select",
     target: { kind: "profileField", field: "pace" },
     options: [
@@ -337,7 +337,7 @@ export const PROFILE_QUESTIONS: readonly PreferenceQuestion[] = [
   },
   {
     id: "interests-love",
-    prompt: "What would you build a day around?",
+    prompt: "What do you love doing on trips?",
     hint: "Pick as many as you like.",
     kind: "multi-select",
     target: { kind: "interests", weight: 2 },
@@ -357,16 +357,16 @@ export const PROFILE_QUESTIONS: readonly PreferenceQuestion[] = [
     hint: "Allergies, diets, foods you avoid. Everyone on your trips can see this.",
     kind: "text",
     target: { kind: "profileField", field: "dietaryNotes" },
-    placeholder: "Vegetarian, no shellfish",
+    placeholder: "Vegetarian",
     maxLength: 200,
   },
   {
     id: "accessibility",
-    prompt: "Anything that affects how you get around?",
+    prompt: "Any accessibility needs?",
     hint: "Stairs, long walks, motion sickness. Everyone on your trips can see this.",
     kind: "text",
     target: { kind: "profileField", field: "accessibilityNotes" },
-    placeholder: "Bad knee, so no long staircases",
+    placeholder: "No long walks",
     maxLength: 200,
   },
 ];
@@ -427,7 +427,7 @@ const TRIP_DEAL_BREAKERS: PreferenceQuestion = {
   hint: AI_TEXT_HINT,
   kind: "text",
   target: { kind: "tripField", field: "dealBreakers" },
-  placeholder: "Sharing a bed, flights before 8am",
+  placeholder: "Early flights",
   maxLength: 300,
 };
 
@@ -493,7 +493,7 @@ export const DESTINATION_QUESTIONS: readonly PreferenceQuestion[] = [
   },
   {
     id: "dest-max-travel",
-    prompt: "How long will you travel to get there?",
+    prompt: "What's the longest you'd travel to get there?",
     hint: "The group goes with the shortest answer.",
     kind: "single-select",
     target: { kind: "tripField", field: "maxTravelHours" },

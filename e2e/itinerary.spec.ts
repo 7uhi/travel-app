@@ -61,3 +61,36 @@ test("signed-out visitors can't download a calendar", async ({ page }) => {
 
   await expect(page).toHaveURL(/\/signin\?callbackUrl=/);
 });
+
+test("an activity needs only a title, and its cost shows the trip's currency", async ({
+  page,
+  db,
+  signIn,
+}) => {
+  const owner = await createUser(db, "Euro Owner");
+  const day = new Date("2030-06-01T00:00:00.000Z");
+  const trip = await db.trip.create({
+    data: {
+      title: "Porto weekend",
+      destination: "Porto, Portugal",
+      currency: "EUR",
+      startDate: day,
+      endDate: day,
+      days: { create: { date: day } },
+      members: { create: { userId: owner.id, role: "OWNER" } },
+    },
+  });
+  await signIn(owner);
+  await page.goto(`/trips/${trip.id}`);
+  await page.getByRole("button", { name: "Add activity" }).click();
+  const dialog = page.getByRole("dialog");
+
+  await expect(dialog.getByText("€", { exact: true })).toBeVisible();
+  await expect(dialog.getByText(/optional|latitude|longitude/i)).toHaveCount(0);
+  await dialog.getByLabel("Title").fill("Port tasting");
+  await dialog.getByLabel("Cost").fill("12.50");
+  await dialog.getByRole("button", { name: "Add activity" }).click();
+
+  await expect(page.getByText("Port tasting")).toBeVisible();
+  await expect(page.getByText("€12.50").first()).toBeVisible();
+});

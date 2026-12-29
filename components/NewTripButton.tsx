@@ -9,12 +9,13 @@ import { Dialog } from "@/components/ui/Dialog";
 import {
   Field,
   FormError,
+  MoneyInput,
   inputClass,
   primaryButtonClass,
   secondaryButtonClass,
 } from "@/components/ui/form";
 import { SegmentedControl } from "@/components/ui/SegmentedControl";
-import { amountInputProps, CURRENCIES } from "@/lib/currencies";
+import { CURRENCIES } from "@/lib/currencies";
 
 /** "New trip" button that opens a create-trip dialog and routes to the new dashboard. */
 export function NewTripButton() {
@@ -86,11 +87,11 @@ export function NewTripButton() {
 
       <Dialog open={open} onClose={close} title="New trip">
         <form action={submit} className="space-y-4">
-          <Field label="Title">
+          <Field label="Trip name" required>
             <input
               name="title"
               required
-              placeholder="Lisbon & the Algarve"
+              placeholder="Summer in Italy"
               className={inputClass}
               data-autofocus
             />
@@ -107,18 +108,17 @@ export function NewTripButton() {
           />
 
           {place === "known" ? (
-            <Field label="Destination">
+            <Field label="Destination" required>
               <input
                 name="destination"
                 required
-                placeholder="Portugal"
+                placeholder="City or country"
                 className={inputClass}
               />
             </Field>
           ) : (
             <p className="text-xs leading-relaxed text-stone-600">
-              Everyone answers a few questions about what they're after, and
-              the group picks a place from there.
+              Everyone answers a few questions, then the group picks a place.
             </p>
           )}
 
@@ -134,7 +134,7 @@ export function NewTripButton() {
 
           {mode === "dates" ? (
             <div className="field-row">
-              <Field label="Start date">
+              <Field label="Start date" required>
                 <input
                   name="startDate"
                   type="date"
@@ -142,7 +142,7 @@ export function NewTripButton() {
                   className={inputClass}
                 />
               </Field>
-              <Field label="End date">
+              <Field label="End date" required>
                 <input
                   name="endDate"
                   type="date"
@@ -154,7 +154,7 @@ export function NewTripButton() {
           ) : (
             <>
               <div className="field-row">
-                <Field label="Window opens">
+                <Field label="Earliest day" required>
                   <input
                     name="windowStart"
                     type="date"
@@ -162,7 +162,7 @@ export function NewTripButton() {
                     className={inputClass}
                   />
                 </Field>
-                <Field label="Window closes">
+                <Field label="Latest day" required>
                   <input
                     name="windowEnd"
                     type="date"
@@ -171,7 +171,7 @@ export function NewTripButton() {
                   />
                 </Field>
               </div>
-              <Field label="Trip length (days)">
+              <Field label="Trip length (days)" required>
                 <input
                   name="durationDays"
                   type="number"
@@ -183,8 +183,7 @@ export function NewTripButton() {
                 />
               </Field>
               <p className="text-xs leading-relaxed text-stone-600">
-                Members mark the days they're free inside the window; you
-                confirm the trip dates from the overlap.
+                Everyone marks the days they're free, then you pick the dates.
               </p>
             </>
           )}
@@ -203,13 +202,12 @@ export function NewTripButton() {
                 ))}
               </select>
             </Field>
-            <Field label={`Budget in ${currency}`}>
-              <input
+            <Field label="Group budget">
+              <MoneyInput
+                currency={currency}
                 name="totalBudget"
-                {...amountInputProps(currency)}
                 min="0"
-                placeholder="Optional"
-                className={inputClass}
+                placeholder="0"
               />
             </Field>
           </div>

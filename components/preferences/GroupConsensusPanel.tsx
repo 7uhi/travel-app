@@ -67,8 +67,7 @@ export function GroupConsensusPanel({
 
       {group.answeredCount === 0 ? (
         <p className="mt-4 text-sm text-stone-500">
-          Nobody has answered yet. Once a couple of people do, the shared
-          picture shows up here.
+          No answers yet. They show up here as people add them.
         </p>
       ) : (
         <>

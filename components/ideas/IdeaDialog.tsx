@@ -15,6 +15,7 @@ import {
   Field,
   FormError,
   inputClass,
+  MoneyInput,
   primaryButtonClass,
   secondaryButtonClass,
 } from "@/components/ui/form";
@@ -27,10 +28,12 @@ import type { ActivityIdeaWithVotes } from "@/types";
 export function IdeaDialog({
   tripId,
   idea,
+  currency,
   onClose,
 }: {
   tripId: string;
   idea: ActivityIdeaWithVotes | null;
+  currency: string;
   onClose: () => void;
 }) {
   const [error, setError] = useState<string | null>(null);
@@ -90,61 +93,59 @@ export function IdeaDialog({
   return (
     <Dialog open onClose={close} title={idea ? "Edit idea" : "Add idea"}>
       <form action={submit} className="space-y-4">
-        <Field label="Title">
+        <Field label="Title" required>
           <input
             name="title"
             required
             maxLength={80}
             defaultValue={idea?.title ?? ""}
-            placeholder="Sunset kayak tour"
+            placeholder="Boat tour"
             className={inputClass}
             data-autofocus
           />
         </Field>
 
-        <Field label="Description (optional)">
+        <Field label="Notes">
           <textarea
             name="description"
             rows={2}
             maxLength={500}
             defaultValue={idea?.description ?? ""}
-            placeholder="Two-hour guided paddle along the coast."
+            placeholder="Why it sounds fun"
             className={`${inputClass} resize-none`}
           />
         </Field>
 
+        <Field label="Location">
+          <input
+            name="locationName"
+            maxLength={80}
+            defaultValue={idea?.locationName ?? ""}
+            placeholder="Place or address"
+            className={inputClass}
+          />
+        </Field>
         <div className="field-row">
-          <Field label="Location (optional)">
-            <input
-              name="locationName"
-              maxLength={80}
-              defaultValue={idea?.locationName ?? ""}
-              placeholder="Lagos marina"
-              className={inputClass}
-            />
-          </Field>
-          <Field label="Est. cost (optional)">
-            <input
+          <Field label="Cost">
+            <MoneyInput
+              currency={currency}
               name="estimatedCost"
-              type="number"
               min="0"
               step="0.01"
               defaultValue={idea?.estimatedCost ?? ""}
-              placeholder="35.00"
+              placeholder="0"
+            />
+          </Field>
+          <Field label="Link">
+            <input
+              name="link"
+              maxLength={500}
+              defaultValue={idea?.link ?? ""}
+              placeholder="Paste a link"
               className={inputClass}
             />
           </Field>
         </div>
-
-        <Field label="Link (optional)">
-          <input
-            name="link"
-            maxLength={500}
-            defaultValue={idea?.link ?? ""}
-            placeholder="getyourguide.com/lagos-kayak-tour"
-            className={inputClass}
-          />
-        </Field>
 
         <FormError message={error} />
 

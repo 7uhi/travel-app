@@ -6,6 +6,7 @@ import { Dialog } from "@/components/ui/Dialog";
 import {
   Field,
   FormError,
+  MoneyInput,
   inputClass,
   primaryButtonClass,
   secondaryButtonClass,
@@ -253,11 +254,11 @@ export function ExpenseDialog({
   return (
     <Dialog open onClose={close} title={title} size="lg">
       <form action={submit} className="space-y-4">
-        <Field label="Description">
+        <Field label="Description" required>
           <input
             name="description"
             required
-            placeholder="Dinner at Time Out Market"
+            placeholder="Dinner"
             defaultValue={initial?.description}
             className={inputClass}
             data-autofocus
@@ -265,19 +266,18 @@ export function ExpenseDialog({
         </Field>
 
         <div className="field-row">
-          <Field label={`Amount (${currency})`}>
-            <input
+          <Field label="Amount" required>
+            <MoneyInput
+              currency={currency}
               name="amount"
-              {...amountInputProps(currency)}
               min={unit / 100}
               required
-              placeholder={unit === 1 ? "90.00" : "9000"}
+              placeholder={unit === 1 ? "0.00" : "0"}
               value={amount}
               onChange={(e) => setAmount(e.target.value)}
-              className={inputClass}
             />
           </Field>
-          <Field label="Date">
+          <Field label="Date" required>
             <input
               name="date"
               type="date"
@@ -334,25 +334,23 @@ export function ExpenseDialog({
 
         {mode === "EXACT" && (
           <div className="field-row">
-            <Field label={`Tax (${currency}) · optional`}>
-              <input
-                {...amountInputProps(currency)}
+            <Field label="Tax">
+              <MoneyInput
+                currency={currency}
                 min="0"
                 placeholder={unit === 1 ? "0.00" : "0"}
                 value={tax}
                 onChange={(e) => setTax(e.target.value)}
-                className={inputClass}
               />
             </Field>
             <div>
-              <Field label={`Tip (${currency}) · optional`}>
-                <input
-                  {...amountInputProps(currency)}
+              <Field label="Tip">
+                <MoneyInput
+                  currency={currency}
                   min="0"
                   placeholder={unit === 1 ? "0.00" : "0"}
                   value={tip}
                   onChange={(e) => setTip(e.target.value)}
-                  className={inputClass}
                 />
               </Field>
               <SegmentedControl

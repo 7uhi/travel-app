@@ -6,7 +6,13 @@ import { Plus } from "lucide-react";
 import { IdeaDialog } from "@/components/ideas/IdeaDialog";
 
 /** Opens the idea dialog in create mode. Rendered for OWNER/EDITOR only. */
-export function AddIdeaButton({ tripId }: { tripId: string }) {
+export function AddIdeaButton({
+  tripId,
+  currency,
+}: {
+  tripId: string;
+  currency: string;
+}) {
   const [open, setOpen] = useState(false);
 
   return (
@@ -20,7 +26,12 @@ export function AddIdeaButton({ tripId }: { tripId: string }) {
         Add idea
       </button>
       {open && (
-        <IdeaDialog tripId={tripId} idea={null} onClose={() => setOpen(false)} />
+        <IdeaDialog
+          tripId={tripId}
+          idea={null}
+          currency={currency}
+          onClose={() => setOpen(false)}
+        />
       )}
     </>
   );

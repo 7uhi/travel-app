@@ -4,6 +4,7 @@ import {
   amountInputProps,
   amountInputValue,
   CURRENCIES,
+  currencySymbol,
   currencyUnitCents,
   isWholeUnit,
   isZeroDecimal,
@@ -13,6 +14,17 @@ import {
   type TripAmountsInput,
 } from "@/lib/currencies";
 import { formatCents, formatCurrency } from "@/lib/format";
+
+describe("currencySymbol", () => {
+  it.each([
+    ["USD", "$"],
+    ["AUD", "A$"],
+    ["JPY", "¥"],
+    ["CHF", "CHF"],
+  ])("shows %s as %s", (code, symbol) => {
+    expect(currencySymbol(code)).toBe(symbol);
+  });
+});
 
 describe("currencyUnitCents", () => {
   it("gives every listed currency a unit hundredths can hold (no 3-decimal currencies)", () => {

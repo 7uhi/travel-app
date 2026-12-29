@@ -75,7 +75,7 @@ export function AddToItineraryDialog({
       description={idea.title}
     >
       <form action={submit} className="space-y-4">
-        <Field label="Day">
+        <Field label="Day" required>
           <select
             name="tripDayId"
             required
@@ -91,7 +91,7 @@ export function AddToItineraryDialog({
         </Field>
 
         <div className="field-row">
-          <Field label="Title">
+          <Field label="Title" required>
             <input
               name="title"
               required
@@ -99,7 +99,7 @@ export function AddToItineraryDialog({
               className={inputClass}
             />
           </Field>
-          <Field label="Time (optional)">
+          <Field label="Time">
             <input name="time" type="time" className={inputClass} />
           </Field>
         </div>
