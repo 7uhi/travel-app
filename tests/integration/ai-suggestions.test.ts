@@ -4,19 +4,8 @@ import { addIdea } from "@/actions/activity-ideas";
 import { suggestActivityIdeas } from "@/actions/ai-suggestions";
 import { prisma } from "@/lib/prisma";
 
-import { seedTripWithRoles } from "./factories";
+import { enableAi, seedTripWithRoles } from "./factories";
 
-/** Enables per-trip AI suggestions as the owner would (consent recorded). */
-async function enableAi(tripId: string, ownerId: string) {
-  await prisma.tripAiSetting.create({
-    data: {
-      tripId,
-      suggestionsEnabled: true,
-      enabledById: ownerId,
-      enabledAt: new Date(),
-    },
-  });
-}
 import { actAs } from "./helpers";
 
 beforeEach(() => {

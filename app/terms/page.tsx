@@ -70,9 +70,10 @@ export default function TermsPage() {
       <p>
         Roam doesn&apos;t book travel or check whether plans are possible.
         Opening hours, prices, travel times, safety, accessibility, and
-        allergens are up to you and the businesses involved. If AI suggestions
-        are turned on for a trip, they can be wrong or out of date. Check
-        anything important before relying on it.
+        allergens are up to you and the businesses involved. AI suggestions
+        are optional and only for people aged 18 or over. They are written by an
+        AI model, and what they state as fact can be wrong or out of date.
+        Don&apos;t rely on it without checking it yourself.
       </p>
 
       <h2>Acceptable use</h2>

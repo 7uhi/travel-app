@@ -7,6 +7,7 @@ import { auth } from "@/auth";
 import { LoadError } from "@/components/LoadError";
 import { TripHeader } from "@/components/TripHeader";
 import { AddIdeaButton } from "@/components/ideas/AddIdeaButton";
+import { AiAgreement } from "@/components/ideas/AiAgreement";
 import { AiSuggestions } from "@/components/ideas/AiSuggestions";
 import { IdeaCard } from "@/components/ideas/IdeaCard";
 import { isAiSuggestionsEnabled } from "@/lib/ai/config";
@@ -37,8 +38,10 @@ export default async function TripIdeasPage({
   const aiSetting = isAiSuggestionsEnabled()
     ? await getTripAiSetting(id)
     : null;
-  const aiEnabled =
-    aiSetting?.success === true && aiSetting.data.suggestionsEnabled;
+  const ai =
+    aiSetting?.success && aiSetting.data.suggestionsEnabled
+      ? aiSetting.data
+      : null;
   const session = await auth();
   const currentUserId = session?.user?.id ?? null;
   const canEdit = trip.role === "OWNER" || trip.role === "EDITOR";
@@ -55,13 +58,24 @@ export default async function TripIdeasPage({
           {canEdit && <AddIdeaButton tripId={trip.id} />}
         </div>
 
-        {aiEnabled ? (
+        {ai ? (
           <div className="mb-4">
-            <AiSuggestions
-              tripId={trip.id}
-              canApply={canEdit}
-              currency={trip.currency}
-            />
+            {ai.youAgreed ? (
+              <AiSuggestions
+                tripId={trip.id}
+                canApply={canEdit}
+                currency={trip.currency}
+                membersNotIncluded={ai.membersNotIncluded}
+              />
+            ) : (
+              <section
+                aria-label="AI suggestions notice"
+                className="mt-6 rounded-2xl border border-dashed border-stone-300 bg-white/60 p-5"
+              >
+                <h3 className="font-display text-lg">AI suggestions are on</h3>
+                <AiAgreement tripId={trip.id} setting={ai} />
+              </section>
+            )}
           </div>
         ) : (
           isAiSuggestionsEnabled() &&

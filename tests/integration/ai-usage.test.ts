@@ -7,9 +7,10 @@ import {
   failAiGeneration,
   reserveAiGeneration,
 } from "@/lib/ai/usage";
+import { AI_CONSENT_VERSION } from "@/lib/ai/consent";
 import { prisma } from "@/lib/prisma";
 
-import { seedTripWithRoles, seedUser } from "./factories";
+import { enableAi, seedTripWithRoles, seedUser } from "./factories";
 import { actAs, holdOpen, untilBlocked } from "./helpers";
 
 const LIMIT_KEYS = [
@@ -40,17 +41,6 @@ const meta = (overrides: Partial<GenerateMeta> = {}): GenerateMeta => ({
   outputTokens: null,
   ...overrides,
 });
-
-async function enableAi(tripId: string, ownerId: string) {
-  await prisma.tripAiSetting.create({
-    data: {
-      tripId,
-      suggestionsEnabled: true,
-      enabledById: ownerId,
-      enabledAt: new Date(),
-    },
-  });
-}
 
 async function ledger(tripId: string) {
   return prisma.aiGeneration.findMany({
@@ -104,7 +94,12 @@ describe("suggestActivityIdeas quota accounting", () => {
     await enableAi(second.trip.id, second.owner.id);
     // Same viewer generates on both trips; only the first may succeed.
     await prisma.tripMember.create({
-      data: { tripId: second.trip.id, userId: first.viewer.id, role: "VIEWER" },
+      data: {
+        tripId: second.trip.id,
+        userId: first.viewer.id,
+        role: "VIEWER",
+        aiAgreementVersion: AI_CONSENT_VERSION,
+      },
     });
     actAs(first.viewer.id);
 
@@ -123,7 +118,12 @@ describe("reserveAiGeneration", () => {
     await enableAi(seed.trip.id, seed.owner.id);
     const other = await seedUser({ name: "Second Generator" });
     await prisma.tripMember.create({
-      data: { tripId: seed.trip.id, userId: other.id, role: "VIEWER" },
+      data: {
+        tripId: seed.trip.id,
+        userId: other.id,
+        role: "VIEWER",
+        aiAgreementVersion: AI_CONSENT_VERSION,
+      },
     });
 
     const commit = await holdOpen(
@@ -337,7 +337,12 @@ describe("limits across all of Roam", () => {
     const other = await seedTripWithRoles();
     await enableAi(other.trip.id, other.owner.id);
     await prisma.tripMember.create({
-      data: { tripId: other.trip.id, userId: viewer.id, role: "VIEWER" },
+      data: {
+        tripId: other.trip.id,
+        userId: viewer.id,
+        role: "VIEWER",
+        aiAgreementVersion: AI_CONSENT_VERSION,
+      },
     });
     expect(
       await reserveAiGeneration({

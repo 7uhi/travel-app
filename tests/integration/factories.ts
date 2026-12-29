@@ -1,3 +1,4 @@
+import { AI_CONSENT_VERSION } from "@/lib/ai/consent";
 import type { ExpenseCategory, TripRole } from "../../generated/prisma/client";
 
 import { prisma } from "@/lib/prisma";
@@ -178,5 +179,25 @@ export function seedPackingTemplate(tripId: string, items: string[]) {
       name: "Beach bag",
       items: { create: items.map((name) => ({ name, category: "OTHER" as const })) },
     },
+  });
+}
+
+/**
+ * Turns AI suggestions on as the owner would, under the current disclosure,
+ * with every member's agreement.
+ */
+export async function enableAi(tripId: string, ownerId: string): Promise<void> {
+  await prisma.tripAiSetting.create({
+    data: {
+      tripId,
+      suggestionsEnabled: true,
+      enabledById: ownerId,
+      enabledAt: new Date(),
+      consentVersion: AI_CONSENT_VERSION,
+    },
+  });
+  await prisma.tripMember.updateMany({
+    where: { tripId },
+    data: { aiAgreementVersion: AI_CONSENT_VERSION, aiAgreedAt: new Date() },
   });
 }

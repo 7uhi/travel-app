@@ -11,19 +11,21 @@ environment variables say.
 
 ## What's left before it goes live
 
-1. **Privacy policy first.** `app/privacy/page.tsx` promises that it will be
-   updated, with the provider named, before trip information goes to an outside
-   AI company. Check how long AWS keeps prompts for the chosen model.
-   Also say that a usage record (who asked, when, and what it cost, never what
-   was asked) is kept after a trip is deleted.
-2. **Consent.** `AiSettingsPanel` says the feature runs on a local mock. Change
-   it, tell the other members, ask trips that turned it on earlier again, and
-   decide on an age check (Roam allows 13 and up).
+1. **Privacy policy published.** `app/privacy/page.tsx` names AWS and Claude and
+   promises an earliest start date, `AI_EARLIEST_START` in `lib/legal.ts`. If the
+   policy is published late, move that date to at least two weeks after it. A
+   notice on the trips page points to the change until `POLICY_NOTICE_UNTIL`.
+2. **No storage at AWS.** The policy says our AWS account is set not to store
+   requests or replies, so do this before sending any real trip's data. With the
+   AWS command line, for each of `us-east-2`, `us-east-1` and `us-west-2` (the
+   regions a request can be processed in):
+   `aws bedrock put-account-data-retention --mode none --region us-east-2`, then
+   check it with `aws bedrock get-account-data-retention --region us-east-2`.
 3. **AWS access.** Submit Anthropic's use-case form in Bedrock, check the
    account's quotas, and create a Bedrock API key limited to this use.
 4. **Trial on made-up trips**, locally, with the cases in `lib/ai/fixtures.ts`.
    Compare `sonnet-5.6` with `haiku-5.5`, measure how long replies take against
-   the 45-second limit, and check the prices in `lib/ai/bedrock-provider.ts`
+   the two-minute limit, and check the prices in `lib/ai/bedrock-provider.ts`
    against the AWS bill. They are the list price plus 10% for US processing.
 5. **Alerting.** Watch FAILED and `validationFailed` rates, `durationMs`, and
    `costMicros` in the `AiGeneration` table.
@@ -63,10 +65,15 @@ or stays at the maximum if the real one is unknown, as after a timeout.
 
 - **Group preferences come from `profileToPromptContext` only.** No feature
   works out the group's preferences for itself.
-- **Consent is per trip and owner-only** (`actions/ai-settings.ts`). It covers
-  destination, dates, budget, idea titles and vote counts, planned activity
-  titles, and the group preference summary, including must-dos and
-  deal-breakers.
+- **Consent has two parts.** The owner turns the feature on for a trip
+  (`actions/ai-settings.ts`), which covers destination, dates, budget, idea
+  titles and vote counts, and planned activity titles. Each member decides about
+  their own profile and trip answers, including must-dos and dealbreakers, and
+  confirms they're 18 or over. Until they do, their answers are left out and
+  they can't ask for ideas.
+- **Raise `AI_CONSENT_VERSION`** (`lib/ai/consent.ts`) when something new is sent
+  or the provider changes, and update the policy first. Every trip and member is
+  then off until they agree again.
 - **Dietary and accessibility notes are never sent.** That consent doesn't
   cover them, and `includeSensitiveNotes` stays off.
 - **Also kept out of model input:** emails, auth data, invite tokens, expenses,

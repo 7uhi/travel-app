@@ -7,7 +7,7 @@ import { generateActivitySuggestions, type GenerateMeta } from "@/lib/ai/generat
 import { prisma } from "@/lib/prisma";
 import { completeAiGeneration, failAiGeneration } from "@/lib/ai/usage";
 
-import { seedTripWithRoles } from "./factories";
+import { enableAi, seedTripWithRoles } from "./factories";
 import { actAs, actInTurn, holdOpen, untilBlocked } from "./helpers";
 
 vi.mock("@/lib/ai/generate", async (original) => {
@@ -34,17 +34,6 @@ const holdTrip = (tripId: string) =>
   holdOpen(
     (tx) => tx.$queryRaw`SELECT id FROM "Trip" WHERE id = ${tripId} FOR UPDATE`,
   );
-
-async function enableAi(tripId: string, ownerId: string) {
-  await prisma.tripAiSetting.create({
-    data: {
-      tripId,
-      suggestionsEnabled: true,
-      enabledById: ownerId,
-      enabledAt: new Date(),
-    },
-  });
-}
 
 beforeEach(() => {
   vi.stubEnv("AI_SUGGESTIONS_ENABLED", "1");

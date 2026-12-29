@@ -4,6 +4,7 @@ import {
   aiTripDailyLimit,
   aiUserDailyLimit,
 } from "@/lib/ai/config";
+import { AI_CONSENT_VERSION, isTripConsentCurrent } from "@/lib/ai/consent";
 import type { GenerateMeta } from "@/lib/ai/generate";
 import { prisma } from "@/lib/prisma";
 
@@ -31,7 +32,7 @@ const AI_LEDGER_LOCK = 718_290_441;
 
 export type ReserveResult =
   | { ok: true; generationId: string }
-  | { ok: false; scope: QuotaScope | "not_member" | "disabled" };
+  | { ok: false; scope: QuotaScope | "not_member" | "not_agreed" | "disabled" };
 
 function utcDayStart(now: Date): Date {
   return new Date(
@@ -62,15 +63,16 @@ export async function reserveAiGeneration(input: {
     // transaction never spans the provider call itself.
     const membership = await tx.tripMember.findUnique({
       where: { userId_tripId: { userId: input.userId, tripId: input.tripId } },
-      select: { id: true },
+      select: { aiAgreementVersion: true },
     });
     if (!membership) return { ok: false, scope: "not_member" };
     const setting = await tx.tripAiSetting.findUnique({
       where: { tripId: input.tripId },
-      select: { suggestionsEnabled: true },
+      select: { suggestionsEnabled: true, consentVersion: true },
     });
-    if (!setting?.suggestionsEnabled) {
-      return { ok: false, scope: "disabled" };
+    if (!isTripConsentCurrent(setting)) return { ok: false, scope: "disabled" };
+    if (membership.aiAgreementVersion !== AI_CONSENT_VERSION) {
+      return { ok: false, scope: "not_agreed" };
     }
 
     await tx.$queryRaw`SELECT pg_advisory_xact_lock(${AI_LEDGER_LOCK})::text`;

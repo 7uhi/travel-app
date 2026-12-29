@@ -1,5 +1,6 @@
 import type { PrismaClient } from "../generated/prisma/client";
 
+import { AI_CONSENT_VERSION } from "../lib/ai/consent";
 import { expect, test } from "./fixtures";
 import { createUser } from "./seed";
 
@@ -24,7 +25,7 @@ async function snap(page: PageLike, testInfo: TestInfoLike, name: string) {
   await testInfo.attach(name, { path, contentType: "image/png" });
 }
 
-/** A fresh undecided trip with one user per role. */
+/** A fresh trip with one user per role. Suggestions are on and everyone agreed. */
 async function seedOwnTrip(db: PrismaClient) {
   const [owner, editor, viewer] = await Promise.all([
     createUser(db, "Ora Owner"),
@@ -59,7 +60,12 @@ async function seedOwnTrip(db: PrismaClient) {
       suggestionsEnabled: true,
       enabledById: owner.id,
       enabledAt: new Date(),
+      consentVersion: AI_CONSENT_VERSION,
     },
+  });
+  await db.tripMember.updateMany({
+    where: { tripId: trip.id },
+    data: { aiAgreementVersion: AI_CONSENT_VERSION, aiAgreedAt: new Date() },
   });
   return { trip, owner, editor, viewer };
 }
@@ -192,30 +198,42 @@ test.describe("per-trip AI consent (enabled server)", () => {
     signIn,
   }, testInfo) => {
     const { trip, owner } = await seedOwnTrip(db);
+    // Turned on before the notice named a provider, so it has to be asked again.
     await db.tripAiSetting.update({
       where: { tripId: trip.id },
-      data: { suggestionsEnabled: false },
+      data: { consentVersion: 0 },
+    });
+    await db.tripMember.updateMany({
+      where: { tripId: trip.id },
+      data: { aiAgreementVersion: 0 },
     });
     await signIn(owner);
     await page.goto(`/trips/${trip.id}/preferences`);
 
     const panel = page.locator('section[aria-label="AI suggestion settings"]');
-    await expect(panel.getByText("What a provider would receive")).toBeVisible();
+    await expect(panel.getByText(/runs on Amazon Web Services/)).toBeVisible();
+    await expect(panel.getByText(/^Dietary or accessibility notes/)).toBeVisible();
     await expect(
-      panel.getByText(/Never sent: dietary or accessibility notes/),
+      panel.getByText(/You turned this on before we named the company/),
     ).toBeVisible();
     const enable = panel.getByRole("button", { name: "Turn on for this trip" });
     await expect(enable).toBeDisabled();
 
     await panel.getByRole("checkbox").check();
     await expect(enable).toBeEnabled();
+    await panel.scrollIntoViewIfNeeded();
+    await snap(page, testInfo, "ai-consent-ask");
     await enable.click();
     await expect(panel.getByText(/Turned on/)).toBeVisible();
+    await expect(panel.getByText(/Your answers are included/)).toBeVisible();
     await snap(page, testInfo, "ai-consent-enabled");
 
     await page.goto(`/trips/${trip.id}/ideas`);
     await expect(
       page.locator('section[aria-label="Suggested ideas preview"]'),
+    ).toBeVisible();
+    await expect(
+      page.getByText(/2 members haven.t agreed to include their answers/),
     ).toBeVisible();
 
     await page.goto(`/trips/${trip.id}/preferences`);
@@ -237,10 +255,51 @@ test.describe("per-trip AI consent (enabled server)", () => {
     await page.goto(`/trips/${trip.id}/preferences`);
 
     const panel = page.locator('section[aria-label="AI suggestion settings"]');
-    await expect(panel.getByText("Only the trip owner can change this.")).toBeVisible();
+    await expect(panel.getByText("Only the trip owner can turn this on or off.")).toBeVisible();
     await expect(
       panel.getByRole("button", { name: /Turn (on|off) for this trip/ }),
     ).toHaveCount(0);
+  });
+});
+
+test.describe("a member's own AI agreement (enabled server)", () => {
+  test.skip(!ENABLED, "requires AI_SUGGESTIONS_ENABLED=1 on the test server");
+
+  test("a member agrees before suggesting, and can take it back", async ({
+    page,
+    db,
+    signIn,
+  }, testInfo) => {
+    const { trip, viewer } = await seedOwnTrip(db);
+    await db.tripMember.updateMany({
+      where: { tripId: trip.id, userId: viewer.id },
+      data: { aiAgreementVersion: 0 },
+    });
+    await signIn(viewer);
+    await page.goto(`/trips/${trip.id}/ideas`);
+
+    const notice = page.locator('section[aria-label="AI suggestions notice"]');
+    await expect(
+      notice.getByText("Your own answers are left out unless you agree."),
+    ).toBeVisible();
+    await expect(page.getByRole("button", { name: "Suggest ideas" })).toHaveCount(0);
+    const agree = notice.getByRole("button", { name: "Agree and use AI suggestions" });
+    await expect(agree).toBeDisabled();
+    await notice.scrollIntoViewIfNeeded();
+    await snap(page, testInfo, "ai-member-notice");
+
+    await notice.getByRole("checkbox", { name: /I'm 18 or over/ }).check();
+    await agree.click();
+    await expect(page.getByRole("button", { name: "Suggest ideas" })).toBeVisible();
+
+    await page.goto(`/trips/${trip.id}/preferences`);
+    const panel = page.locator('section[aria-label="AI suggestion settings"]');
+    await panel.getByRole("button", { name: "Leave my answers out" }).click();
+    await expect(
+      panel.getByText("Your own answers are left out unless you agree."),
+    ).toBeVisible();
+    await page.goto(`/trips/${trip.id}/ideas`);
+    await expect(notice).toBeVisible();
   });
 });
 

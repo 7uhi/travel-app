@@ -407,9 +407,14 @@ const TRIP_INTERESTS_DOWN: PreferenceQuestion = {
   options: INTEREST_OPTIONS,
 };
 
+/** These two are sent to the AI provider as typed, for members who agreed. */
+const AI_TEXT_HINT =
+  "Leave out names and health details. If you agree to AI suggestions, this is sent as you typed it.";
+
 const TRIP_MUST_DO: PreferenceQuestion = {
   id: "trip-must-do",
   prompt: "Anything you don't want to miss?",
+  hint: AI_TEXT_HINT,
   kind: "text",
   target: { kind: "tripField", field: "mustDo" },
   placeholder: "A cooking class",
@@ -419,6 +424,7 @@ const TRIP_MUST_DO: PreferenceQuestion = {
 const TRIP_DEAL_BREAKERS: PreferenceQuestion = {
   id: "trip-deal-breakers",
   prompt: "Any dealbreakers?",
+  hint: AI_TEXT_HINT,
   kind: "text",
   target: { kind: "tripField", field: "dealBreakers" },
   placeholder: "Sharing a bed, flights before 8am",

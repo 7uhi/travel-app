@@ -2,7 +2,7 @@ import Link from "next/link";
 
 import { ContactEmail, LegalPage } from "@/components/legal/LegalPage";
 import { DELETED_USER_NAME } from "@/lib/account";
-import { MINIMUM_AGE } from "@/lib/legal";
+import { AI_EARLIEST_START, MINIMUM_AGE } from "@/lib/legal";
 
 export const metadata = {
   title: "Privacy policy",
@@ -117,15 +117,57 @@ export default function PrivacyPage() {
         to build profiles about you outside Roam.
       </p>
 
-      <h2>AI suggestions</h2>
+      <h2 id="ai-suggestions">AI suggestions</h2>
       <p>
-        Roam has an optional feature that suggests activity ideas for a trip.
-        Only a trip&apos;s owner can turn it on for that trip, after reading what
-        it would use. Today the suggestions are generated within Roam itself,
-        and no trip information is sent to an outside AI company. If we connect
-        one in the future, we&apos;ll update this policy first and name the
-        provider here. Dietary and accessibility notes, email addresses,
-        expenses, packing lists, and who voted for what are never included.
+        Roam has an optional feature that suggests activity ideas for a trip. It
+        is off unless the trip&apos;s owner turns it on, and we won&apos;t start
+        it before {AI_EARLIEST_START}. The ideas are written by Claude, an AI
+        model made by Anthropic, which we use through Amazon Web Services (AWS).
+      </p>
+      <p>
+        <strong>What is sent.</strong> When someone on the trip asks for ideas,
+        we send AWS:
+      </p>
+      <ul>
+        <li>the trip&apos;s destination, dates, budget, and currency;</li>
+        <li>
+          the titles of ideas and planned activities, whoever added them, and
+          how many votes each idea has; and
+        </li>
+        <li>
+          a summary, without names, of the travel profiles and trip answers of
+          the members who agreed to include theirs. Must-dos and dealbreakers
+          are sent as they were typed.
+        </li>
+      </ul>
+      <p>
+        <strong>What is never sent.</strong> Dietary and accessibility notes,
+        email addresses, invite links, expenses, packing lists, who voted for
+        what, and anything from your other trips. Titles, must-dos, and
+        dealbreakers are whatever people typed, so please leave names and health
+        details out of them.
+      </p>
+      <p>
+        <strong>Your choice.</strong> Each member decides whether their own
+        answers are included, and can change their mind on the trip&apos;s
+        Preferences tab. Until you agree, your answers are left out. You must be
+        18 or over to agree or to ask for ideas. The owner can turn the feature
+        off at any time.
+      </p>
+      <p>
+        <strong>What happens to it.</strong> AWS processes the request in the
+        United States. It doesn&apos;t share it with Anthropic, and neither
+        company uses it to train AI models. We&apos;ve set our AWS account not
+        to store requests or replies. The one exception is material that
+        AWS&apos;s automated checks flag as child sexual abuse, which AWS may
+        keep, review, and report.
+      </p>
+      <p>
+        <strong>What Roam keeps.</strong> Each time someone asks for ideas, we
+        record who asked, for which trip, when, whether it worked, and what it
+        cost, so we can limit use and spending. We don&apos;t record what was
+        sent or suggested. Suggestions are saved only if someone adds one to the
+        trip.
       </p>
 
       <h2>Services we rely on</h2>
@@ -149,6 +191,11 @@ export default function PrivacyPage() {
         <li>
           <strong>Google</strong> handles sign-in. Your profile photo is loaded
           from Google&apos;s servers, so Google may see when someone views it.
+        </li>
+        <li>
+          <strong>Amazon Web Services</strong> runs the AI model behind activity
+          suggestions, only on trips where they&apos;re turned on (see{" "}
+          <a href="#ai-suggestions">AI suggestions</a>).
         </li>
       </ul>
       <p>
@@ -179,9 +226,15 @@ export default function PrivacyPage() {
           balances still add up. They show you as &ldquo;{DELETED_USER_NAME}
           &rdquo; instead of your name.
         </li>
+        <li>
+          Our record of AI requests you made stays, but no longer leads back to
+          your name or email address.
+        </li>
       </ul>
       <p>
-        When a trip owner deletes a trip, everything in it is deleted. Copies in
+        When a trip owner deletes a trip, everything in it is deleted. Our
+        record of AI requests stays, without the link to that trip, so that
+        deleting a trip doesn&apos;t reset the limits. Copies in
         our providers&apos; logs and any backups are removed on their regular
         schedules.
       </p>
