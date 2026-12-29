@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { dailyCounts, suggestWindows } from "@/lib/availability";
+import { dailyCounts, suggestWindows, tapDay, type DaySelection } from "@/lib/availability";
 import type { AvailabilityEntry } from "@/types";
 
 /** ISO string at UTC midnight for a day in July 2026. */
@@ -23,6 +23,52 @@ describe("dailyCounts", () => {
     expect(counts.get(day(2))).toBe(2);
     expect(counts.get(day(3))).toBe(1);
     expect(counts.get(day(4))).toBeUndefined();
+  });
+});
+
+describe("tapDay", () => {
+  /** Taps the given July days in order, starting from already marked ones. */
+  const tap = (taps: number[], marked: number[] = []) => {
+    const { days, rangeStart } = taps.reduce<DaySelection>(
+      (selection, d) => tapDay(selection, day(d)),
+      { days: new Set(marked.map(day)), rangeStart: null },
+    );
+    return { days: [...days].sort(), rangeStart };
+  };
+
+  it("marks the first day and waits for the last", () => {
+    expect(tap([5])).toEqual({ days: [day(5)], rangeStart: day(5) });
+  });
+
+  it("marks every day between the two taps, in either order", () => {
+    const range = { days: [5, 6, 7, 8].map(day), rangeStart: null };
+    expect(tap([5, 8])).toEqual(range);
+    expect(tap([8, 5])).toEqual(range);
+  });
+
+  it("continues across the end of a month", () => {
+    expect(tap([30, 33]).days).toEqual([
+      "2026-07-30T00:00:00.000Z",
+      "2026-07-31T00:00:00.000Z",
+      "2026-08-01T00:00:00.000Z",
+      "2026-08-02T00:00:00.000Z",
+    ]);
+  });
+
+  it("marks a single day when it is tapped twice", () => {
+    expect(tap([5, 5])).toEqual({ days: [day(5)], rangeStart: null });
+  });
+
+  it("adds a second range next to the first", () => {
+    expect(tap([1, 2, 8, 9]).days).toEqual([1, 2, 8, 9].map(day));
+  });
+
+  it("clears only the tapped day when no range is open", () => {
+    expect(tap([6], [5, 6, 7])).toEqual({ days: [5, 7].map(day), rangeStart: null });
+  });
+
+  it("can end a range on a day that is already marked", () => {
+    expect(tap([4, 7], [7, 8])).toEqual({ days: [4, 5, 6, 7, 8].map(day), rangeStart: null });
   });
 });
 

@@ -6,7 +6,7 @@ import { CalendarCheck } from "lucide-react";
 import { setMyAvailability, setTripDates } from "@/actions/availability";
 import { Avatar } from "@/components/Avatar";
 import { FormError, inputClass } from "@/components/ui/form";
-import { dailyCounts } from "@/lib/availability";
+import { dailyCounts, tapDay, type DaySelection } from "@/lib/availability";
 import { formatDateRange, formatDayDate } from "@/lib/format";
 import type { TripAvailability, TripMemberWithUser } from "@/types";
 
@@ -14,7 +14,7 @@ const WEEKDAYS = ["M", "T", "W", "T", "F", "S", "S"];
 
 /**
  * The date-picking poll shown in place of the itinerary while a trip has no
- * dates: a heatmap calendar where each member toggles their available days,
+ * dates: a heatmap calendar where each member marks ranges of available days,
  * ranked window suggestions, and (for the owner) confirming the trip dates.
  */
 export function AvailabilityPlanner({
@@ -32,7 +32,7 @@ export function AvailabilityPlanner({
 }) {
   const { windowStart, windowEnd, entries, suggestions } = availability;
 
-  const [draft, setDraft] = useState<Set<string> | null>(null);
+  const [draft, setDraft] = useState<DaySelection | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [confirming, setConfirming] = useState<{
     startDate: string;
@@ -78,10 +78,10 @@ export function AvailabilityPlanner({
       ),
     [entries, currentUserId],
   );
-  const mine = draft ?? savedMine;
+  const mine = draft?.days ?? savedMine;
+  const rangeStart = draft?.rangeStart ?? null;
   const dirty =
-    draft !== null &&
-    (draft.size !== savedMine.size || [...draft].some((d) => !savedMine.has(d)));
+    mine.size !== savedMine.size || [...mine].some((d) => !savedMine.has(d));
 
   const counts = useMemo(() => dailyCounts(entries), [entries]);
   const months = useMemo(
@@ -99,15 +99,9 @@ export function AvailabilityPlanner({
     );
   }
 
-  function toggle(iso: string) {
+  function edit(next: DaySelection) {
     if (!currentUserId || saving) return;
     setError(null);
-    const next = new Set(draft ?? savedMine);
-    if (next.has(iso)) {
-      next.delete(iso);
-    } else {
-      next.add(iso);
-    }
     setDraft(next);
   }
 
@@ -115,7 +109,7 @@ export function AvailabilityPlanner({
     if (!draft) return;
     setError(null);
     startSaving(async () => {
-      const result = await setMyAvailability(tripId, [...draft]);
+      const result = await setMyAvailability(tripId, [...draft.days]);
       if (!result.success) {
         setError(result.error);
         return;
@@ -147,8 +141,11 @@ export function AvailabilityPlanner({
       {/* Calendar */}
       <div className="rounded-2xl border border-stone-200/80 bg-white p-5 shadow-[0_1px_2px_rgba(28,25,23,0.04)]">
         <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
-          <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-stone-500">
-            Tap the days you're free
+          <p
+            aria-live="polite"
+            className="text-[11px] font-semibold uppercase tracking-[0.14em] text-stone-500"
+          >
+            {rangeStart ? "Now tap your last free day" : "Tap your first free day"}
           </p>
           <div className="flex items-center gap-2 text-xs text-stone-500">
             <span className="h-3 w-3 rounded bg-pine/20" />
@@ -191,7 +188,7 @@ export function AvailabilityPlanner({
                     <button
                       key={iso}
                       type="button"
-                      onClick={() => toggle(iso)}
+                      onClick={() => edit(tapDay({ days: mine, rangeStart }, iso))}
                       disabled={!currentUserId}
                       aria-pressed={selected}
                       aria-label={`${formatDayDate(iso)}, ${count} of ${members.length} free`}
@@ -201,7 +198,9 @@ export function AvailabilityPlanner({
                       // everything below gets black.
                       className={`flex h-9 items-center justify-center rounded-lg text-xs tabular-nums transition-[box-shadow,background-color] hover:ring-1 hover:ring-pine/50 ${
                         heat >= 0.75 ? "text-white" : "text-black"
-                      } ${selected ? "font-bold ring-2 ring-inset ring-clay" : ""}`}
+                      } ${selected ? "font-bold ring-2 ring-inset ring-clay" : ""} ${
+                        iso === rangeStart ? "outline-2 outline-offset-2 outline-clay" : ""
+                      }`}
                       style={{
                         backgroundColor:
                           count > 0
@@ -221,18 +220,32 @@ export function AvailabilityPlanner({
         <div className="mt-4 flex flex-wrap items-center justify-between gap-3">
           <p className="text-xs text-stone-500">
             {mine.size} {mine.size === 1 ? "day" : "days"} marked
-            <span className="text-stone-500"> · outlined days are yours</span>
+            {rangeStart
+              ? " · just one day? Tap it again"
+              : mine.size > 0 && " · tap an outlined day to clear it"}
           </p>
-          {dirty && (
-            <button
-              type="button"
-              onClick={save}
-              disabled={saving}
-              className="rounded-full bg-pine px-5 py-2 text-sm font-medium text-white transition-colors hover:bg-pine-dark disabled:opacity-60"
-            >
-              {saving ? "Saving…" : "Save availability"}
-            </button>
-          )}
+          <div className="ml-auto flex items-center gap-2">
+            {mine.size > 0 && (
+              <button
+                type="button"
+                onClick={() => edit({ days: new Set(), rangeStart: null })}
+                disabled={saving}
+                className="rounded-full px-3 py-2 text-sm font-medium text-stone-600 transition-colors hover:text-ink disabled:opacity-60"
+              >
+                Clear all
+              </button>
+            )}
+            {dirty && (
+              <button
+                type="button"
+                onClick={save}
+                disabled={saving}
+                className="rounded-full bg-pine px-5 py-2 text-sm font-medium text-white transition-colors hover:bg-pine-dark disabled:opacity-60"
+              >
+                {saving ? "Saving…" : "Save availability"}
+              </button>
+            )}
+          </div>
         </div>
       </div>
 

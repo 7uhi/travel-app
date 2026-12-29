@@ -4,6 +4,7 @@
  * input order, output is stable.
  */
 
+import { dayDatesBetween } from "@/lib/dates";
 import type { AvailabilityEntry, SuggestedWindow } from "@/types";
 
 const MS_PER_DAY = 86_400_000;
@@ -15,6 +16,30 @@ export function dailyCounts(entries: AvailabilityEntry[]): Map<string, number> {
     counts.set(entry.date, (counts.get(entry.date) ?? 0) + 1);
   }
   return counts;
+}
+
+/** A member's marked days, plus the first day of a range still being picked. */
+export type DaySelection = { days: ReadonlySet<string>; rangeStart: string | null };
+
+/**
+ * What tapping a day does to a selection. The first tap marks a day and starts
+ * a range; the second marks everything between the two, in either order.
+ * Tapping the start again leaves just that day, and tapping a marked day when
+ * no range is open clears it.
+ */
+export function tapDay({ days, rangeStart }: DaySelection, day: string): DaySelection {
+  const next = new Set(days);
+  if (rangeStart !== null) {
+    // ISO dates sort as text, so this also handles picking the last day first.
+    const [first, last] = [rangeStart, day].sort();
+    for (const date of dayDatesBetween(new Date(first), new Date(last))) {
+      next.add(date.toISOString());
+    }
+    return { days: next, rangeStart: null };
+  }
+  if (next.delete(day)) return { days: next, rangeStart: null };
+  next.add(day);
+  return { days: next, rangeStart: day };
 }
 
 /**

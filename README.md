@@ -157,7 +157,8 @@ components/                                UI (server + client components)
   because Roam doesn't know the destination's.
 - **Availability poll.** A trip can instead be created with a candidate
   window + desired length; members mark free days (`AvailabilityDay`, one row
-  per member-day) on a heatmap calendar, and the owner confirms dates from
+  per member-day) on a heatmap calendar by tapping the first and last day of
+  each range, and the owner confirms dates from
   ranked suggestions (`lib/availability.ts`) — which generates the `TripDay`
   rows and unlocks the itinerary.
 - **Membership & roles.** `TripMember` links users to trips with a role:
