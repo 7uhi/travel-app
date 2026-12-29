@@ -1,28 +1,32 @@
+# Routine updates arrive as one PR a month, without major versions: those are
+# upgraded by hand. Security fixes don't wait for this schedule. They are turned
+# on in the repository's Advanced Security settings, and the ignore rules below
+# (version-update:*) don't apply to them.
 version: 2
 updates:
   - package-ecosystem: npm
     directory: /
     schedule:
-      interval: weekly
+      interval: monthly
     ignore:
-      # Types must match the Node version CI and Vercel run, not the newest one.
-      - dependency-name: "@types/node"
+      - dependency-name: "*"
         update-types: ["version-update:semver-major"]
     groups:
-      # The Prisma CLI and client must stay on the same version, so every
-      # Prisma update (majors included) comes as one PR. Listed first because
-      # a dependency joins the first group it matches.
-      prisma:
-        patterns: ["prisma", "@prisma/*"]
-      minor-and-patch:
+      monthly:
         patterns: ["*"]
-        update-types: [minor, patch]
+      # The Prisma CLI and client must stay on the same version, so security
+      # fixes for them are grouped into one PR.
+      prisma-security:
+        applies-to: security-updates
+        patterns: ["prisma", "@prisma/*"]
 
   - package-ecosystem: github-actions
     directory: /
     schedule:
-      interval: weekly
+      interval: monthly
+    ignore:
+      - dependency-name: "*"
+        update-types: ["version-update:semver-major"]
     groups:
-      minor-and-patch:
+      monthly:
         patterns: ["*"]
-        update-types: [minor, patch]
