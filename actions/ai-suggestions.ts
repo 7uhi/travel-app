@@ -97,7 +97,19 @@ export async function suggestActivityIdeas(
     const generationId = reservation.generationId;
     const startedAt = Date.now();
     try {
-      const result = await generateActivitySuggestions(context, { provider });
+      // The context was read before the lock, so drop the answers of anyone
+      // who has since left the trip or taken back their agreement.
+      const agreed = new Set(reservation.agreedUserIds);
+      const result = await generateActivitySuggestions(
+        {
+          ...context,
+          profiles: context.profiles.filter(({ userId }) => agreed.has(userId)),
+          tripPreferences: context.tripPreferences.filter(({ userId }) =>
+            agreed.has(userId),
+          ),
+        },
+        { provider },
+      );
       if (!result.ok) {
         logSuggestionFailure(result.reason);
         await settleSafely(() => failAiGeneration(generationId, result.meta));

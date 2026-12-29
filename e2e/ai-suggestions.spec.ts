@@ -225,7 +225,7 @@ test.describe("per-trip AI consent (enabled server)", () => {
     await snap(page, testInfo, "ai-consent-ask");
     await enable.click();
     await expect(panel.getByText(/Turned on/)).toBeVisible();
-    await expect(panel.getByText(/Your answers are included/)).toBeVisible();
+    await expect(panel.getByText(/You agreed to include your answers/)).toBeVisible();
     await snap(page, testInfo, "ai-consent-enabled");
 
     await page.goto(`/trips/${trip.id}/ideas`);
@@ -294,7 +294,23 @@ test.describe("a member's own AI agreement (enabled server)", () => {
 
     await page.goto(`/trips/${trip.id}/preferences`);
     const panel = page.locator('section[aria-label="AI suggestion settings"]');
-    await panel.getByRole("button", { name: "Leave my answers out" }).click();
+    const leaveOut = panel.getByRole("button", { name: "Leave my answers out" });
+    await expect(leaveOut).toBeVisible();
+
+    // Still possible while the owner has suggestions off for the trip.
+    const setSuggestions = (suggestionsEnabled: boolean) =>
+      db.tripAiSetting.update({
+        where: { tripId: trip.id },
+        data: { suggestionsEnabled },
+      });
+    await setSuggestions(false);
+    await page.reload();
+    await expect(panel.getByText(/Turned off for this trip/)).toBeVisible();
+    await leaveOut.click();
+    await expect(leaveOut).toHaveCount(0);
+
+    await setSuggestions(true);
+    await page.reload();
     await expect(
       panel.getByText("Your own answers are left out unless you agree."),
     ).toBeVisible();

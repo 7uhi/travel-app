@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-import { setTripAiSuggestions } from "@/actions/ai-settings";
+import { setMyAiAgreement, setTripAiSuggestions } from "@/actions/ai-settings";
 import { suggestActivityIdeas } from "@/actions/ai-suggestions";
 import { removeMember, transferOwnership } from "@/actions/members";
 import { generateActivitySuggestions, type GenerateMeta } from "@/lib/ai/generate";
@@ -108,6 +108,30 @@ describe("generation admission racing membership and consent changes", () => {
     });
     expect(generateActivitySuggestions).not.toHaveBeenCalled();
     expect(await prisma.aiGeneration.count()).toBe(0);
+  });
+
+  it("leaves out a member's answers when their withdrawal wins the trip lock", async () => {
+    const { trip, owner, viewer } = await seedTripWithRoles();
+    await enableAi(trip.id, owner.id);
+    for (const { id: userId } of [owner, viewer]) {
+      await prisma.travelProfile.create({ data: { userId } });
+      await prisma.tripPreference.create({ data: { userId, tripId: trip.id } });
+    }
+    const release = await holdTrip(trip.id);
+    actInTurn(viewer.id, owner.id);
+
+    const withdrawal = setMyAiAgreement(trip.id, false, false);
+    await untilBlocked(1, withdrawal);
+    // Reads both members' answers, then waits behind the withdrawal.
+    const generation = suggestActivityIdeas(trip.id);
+    await untilBlocked(2, generation);
+    await release();
+
+    expect((await withdrawal).success).toBe(true);
+    expect((await generation).success).toBe(true);
+    const [sent] = vi.mocked(generateActivitySuggestions).mock.calls[0];
+    expect(sent.profiles.map((profile) => profile.userId)).toEqual([owner.id]);
+    expect(sent.tripPreferences.map((pref) => pref.userId)).toEqual([owner.id]);
   });
 
   it("an already-queued generation is admitted before a later disablement", async () => {
