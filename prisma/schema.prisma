@@ -602,10 +602,15 @@ enum AiGenerationStatus {
 /// operational metadata. Never stores prompts, suggestions, notes, or any
 /// other content — only outcome, timing, and attempt counts.
 ///
-/// Quota semantics: today's RESERVED + COMPLETED rows count against the
-/// per-user and per-trip daily limits; FAILED rows are recorded for
-/// operations but do not consume quota. Internal provider retries share
-/// the request's single reservation and are counted in `attempts`.
+/// Quota semantics: every row counts against the daily limits (user, trip, and
+/// all of Roam) unless `countsTowardQuota` is false, which is set only when a
+/// request failed without costing anything. `costMicros` starts at the most the
+/// request could cost and is replaced by the real cost once it's known; the
+/// monthly budget adds it up. Retries share the request's single row and are
+/// counted in `attempts`.
+///
+/// Rows outlive their trip (tripId becomes null), so deleting a trip can't
+/// reset anyone's limit or hide money already spent.
 model AiGeneration {
   id        String             @id @default(cuid())
   status    AiGenerationStatus @default(RESERVED)
@@ -614,15 +619,22 @@ model AiGeneration {
   durationMs Int?
   /// Provider output failed schema validation (a subset of FAILED).
   validationFailed Boolean @default(false)
+  /// False only when the request failed and nothing was billed.
+  countsTowardQuota Boolean @default(true)
+  /// Millionths of a US dollar.
+  costMicros   Int  @default(0)
+  inputTokens  Int?
+  outputTokens Int?
   createdAt DateTime  @default(now())
   settledAt DateTime?
 
-  tripId String
-  trip   Trip   @relation(fields: [tripId], references: [id], onDelete: Cascade)
+  tripId String?
+  trip   Trip?   @relation(fields: [tripId], references: [id], onDelete: SetNull)
 
   userId String
   user   User   @relation(fields: [userId], references: [id], onDelete: Cascade)
 
   @@index([tripId, createdAt])
   @@index([userId, createdAt])
+  @@index([createdAt])
 }

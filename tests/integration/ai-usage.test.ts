@@ -1,6 +1,7 @@
-import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { suggestActivityIdeas } from "@/actions/ai-suggestions";
+import type { GenerateMeta } from "@/lib/ai/generate";
 import {
   completeAiGeneration,
   failAiGeneration,
@@ -15,6 +16,9 @@ const LIMIT_KEYS = [
   "AI_SUGGESTIONS_ENABLED",
   "AI_SUGGEST_USER_DAILY_LIMIT",
   "AI_SUGGEST_TRIP_DAILY_LIMIT",
+  "AI_SUGGEST_APP_DAILY_LIMIT",
+  "AI_SUGGEST_MONTHLY_BUDGET_CENTS",
+  "AI_SUGGESTIONS_PROVIDER",
 ] as const;
 
 beforeEach(() => {
@@ -23,6 +27,18 @@ beforeEach(() => {
 
 afterEach(() => {
   for (const key of LIMIT_KEYS) delete process.env[key];
+});
+
+/** What a generation reports about itself; tests override what matters. */
+const meta = (overrides: Partial<GenerateMeta> = {}): GenerateMeta => ({
+  attempts: 1,
+  durationMs: 40,
+  validationFailed: false,
+  costMicros: 0,
+  billable: true,
+  inputTokens: null,
+  outputTokens: null,
+  ...overrides,
 });
 
 async function enableAi(tripId: string, ownerId: string) {
@@ -117,13 +133,13 @@ describe("reserveAiGeneration", () => {
     const first = reserveAiGeneration({
       tripId: seed.trip.id,
       userId: seed.viewer.id,
-      provider: "mock",
+      provider: "mock", maxCostMicros: 0,
     });
     await untilBlocked(1, first);
     const second = reserveAiGeneration({
       tripId: seed.trip.id,
       userId: other.id,
-      provider: "mock",
+      provider: "mock", maxCostMicros: 0,
     });
     await untilBlocked(2, second);
     await commit();
@@ -132,34 +148,35 @@ describe("reserveAiGeneration", () => {
     expect(await second).toEqual({ ok: false, scope: "trip" });
   });
 
-  it("releases quota when a generation fails, but keeps the record", async () => {
+  it.each([
+    { billable: true, slot: "keeps" },
+    { billable: false, slot: "frees" },
+  ])("a failure with billable=$billable $slot its slot", async ({ billable }) => {
     process.env.AI_SUGGEST_TRIP_DAILY_LIMIT = "1";
     const seed = await seedTripWithRoles();
     await enableAi(seed.trip.id, seed.owner.id);
+    const reserve = () =>
+      reserveAiGeneration({
+        tripId: seed.trip.id,
+        userId: seed.viewer.id,
+        provider: "mock",
+        maxCostMicros: 0,
+      });
 
-    const reserved = await reserveAiGeneration({
-      tripId: seed.trip.id,
-      userId: seed.viewer.id,
-      provider: "mock",
-    });
+    const reserved = await reserve();
     if (!reserved.ok) throw new Error("reservation should succeed");
-    await failAiGeneration(reserved.generationId, {
-      attempts: 2,
-      durationMs: 120,
-      validationFailed: true,
-    });
+    await failAiGeneration(
+      reserved.generationId,
+      meta({ billable, validationFailed: billable }),
+    );
 
-    // The failed attempt freed the slot: a fresh reservation succeeds.
-    const again = await reserveAiGeneration({
-      tripId: seed.trip.id,
-      userId: seed.viewer.id,
-      provider: "mock",
+    expect(await reserve()).toMatchObject(
+      billable ? { ok: false, scope: "trip" } : { ok: true },
+    );
+    expect((await ledger(seed.trip.id))[0]).toMatchObject({
+      status: "FAILED",
+      validationFailed: billable,
     });
-    expect(again.ok).toBe(true);
-
-    const rows = await ledger(seed.trip.id);
-    expect(rows.map((r) => r.status)).toEqual(["FAILED", "RESERVED"]);
-    expect(rows[0]).toMatchObject({ attempts: 2, validationFailed: true });
   });
 
   it("consumes quota on completion", async () => {
@@ -170,19 +187,19 @@ describe("reserveAiGeneration", () => {
     const reserved = await reserveAiGeneration({
       tripId: seed.trip.id,
       userId: seed.viewer.id,
-      provider: "mock",
+      provider: "mock", maxCostMicros: 0,
     });
     if (!reserved.ok) throw new Error("reservation should succeed");
-    await completeAiGeneration(reserved.generationId, {
+    await completeAiGeneration(reserved.generationId, meta({
       attempts: 1,
       durationMs: 40,
-    });
+    }));
 
     expect(
       await reserveAiGeneration({
         tripId: seed.trip.id,
         userId: seed.viewer.id,
-        provider: "mock",
+        provider: "mock", maxCostMicros: 0,
       }),
     ).toEqual({ ok: false, scope: "user" });
   });
@@ -193,27 +210,158 @@ describe("reserveAiGeneration", () => {
       const seed = await seedTripWithRoles();
       await enableAi(seed.trip.id, seed.owner.id);
       const reserved = await reserveAiGeneration({
-        tripId: seed.trip.id, userId: seed.viewer.id, provider: "mock",
+        tripId: seed.trip.id, userId: seed.viewer.id, provider: "mock", maxCostMicros: 0,
       });
       if (!reserved.ok) throw new Error("reservation should succeed");
       if (status === "COMPLETED") {
-        await completeAiGeneration(reserved.generationId, { attempts: 1, durationMs: 40 });
+        await completeAiGeneration(reserved.generationId, meta({ attempts: 1, durationMs: 40 }));
       } else {
-        await failAiGeneration(reserved.generationId, {
+        await failAiGeneration(reserved.generationId, meta({
           attempts: 2, durationMs: 80, validationFailed: true,
-        });
+        }));
       }
       const settled = await prisma.aiGeneration.findUniqueOrThrow({
         where: { id: reserved.generationId },
       });
 
-      await completeAiGeneration(reserved.generationId, { attempts: 3, durationMs: 120 });
-      await failAiGeneration(reserved.generationId, {
+      await completeAiGeneration(reserved.generationId, meta({ attempts: 3, durationMs: 120 }));
+      await failAiGeneration(reserved.generationId, meta({
         attempts: 3, durationMs: 120, validationFailed: false,
-      });
+      }));
       expect(await prisma.aiGeneration.findUniqueOrThrow({
         where: { id: reserved.generationId },
       })).toEqual(settled);
     },
   );
+});
+
+describe("limits across all of Roam", () => {
+  /** A trip with AI on, and a way to reserve on it as its viewer. */
+  async function seedReserver(maxCostMicros: number) {
+    const seed = await seedTripWithRoles();
+    await enableAi(seed.trip.id, seed.owner.id);
+    return {
+      ...seed,
+      reserve: () =>
+        reserveAiGeneration({
+          tripId: seed.trip.id,
+          userId: seed.viewer.id,
+          provider: "metered",
+          maxCostMicros,
+        }),
+    };
+  }
+
+  it("enforces the app-wide daily limit across trips and users", async () => {
+    process.env.AI_SUGGEST_APP_DAILY_LIMIT = "1";
+    const first = await seedReserver(0);
+    const second = await seedReserver(0);
+
+    expect((await first.reserve()).ok).toBe(true);
+    expect(await second.reserve()).toEqual({ ok: false, scope: "app" });
+
+    actAs(second.viewer.id);
+    expect(await suggestActivityIdeas(second.trip.id)).toEqual({
+      success: false,
+      error: "Roam has reached today's suggestion limit. Try again tomorrow.",
+    });
+  });
+
+  it("holds the full cost while a request runs, then only the real cost", async () => {
+    process.env.AI_SUGGEST_MONTHLY_BUDGET_CENTS = "1"; // 10,000 micros
+    const { reserve } = await seedReserver(6_000);
+
+    const first = await reserve();
+    if (!first.ok) throw new Error("reservation should succeed");
+    expect(await reserve()).toEqual({ ok: false, scope: "budget" });
+
+    await completeAiGeneration(
+      first.generationId,
+      meta({ costMicros: 1_500, inputTokens: 100, outputTokens: 200 }),
+    );
+    expect(
+      await prisma.aiGeneration.findUniqueOrThrow({
+        where: { id: first.generationId },
+      }),
+    ).toMatchObject({ costMicros: 1_500, inputTokens: 100, outputTokens: 200 });
+    expect((await reserve()).ok).toBe(true);
+  });
+
+  it("counts failed requests, but not last month's, against the budget", async () => {
+    process.env.AI_SUGGEST_MONTHLY_BUDGET_CENTS = "1";
+    const { reserve } = await seedReserver(6_000);
+    const failed = await reserve();
+    if (!failed.ok) throw new Error("reservation should succeed");
+    await failAiGeneration(failed.generationId, meta({ costMicros: 6_000 }));
+    expect(await reserve()).toEqual({ ok: false, scope: "budget" });
+
+    const now = new Date();
+    await prisma.aiGeneration.updateMany({
+      data: {
+        createdAt: new Date(
+          Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), 1) - 1,
+        ),
+      },
+    });
+    expect((await reserve()).ok).toBe(true);
+  });
+
+  it("lets only one of two simultaneous requests take the last of the budget", async () => {
+    process.env.AI_SUGGEST_MONTHLY_BUDGET_CENTS = "1";
+    const first = await seedReserver(6_000);
+    const second = await seedReserver(6_000);
+    // Different trips and users, so only the app-wide lock can serialize them.
+    const commit = await holdOpen(
+      (tx) => tx.$queryRaw`SELECT pg_advisory_xact_lock(718290441)::text`,
+    );
+    const racing = [first.reserve()];
+    await untilBlocked(1, racing[0]);
+    racing.push(second.reserve());
+    await untilBlocked(2, racing[1]);
+    await commit();
+
+    const results = await Promise.all(racing);
+    expect(results.filter((result) => result.ok)).toHaveLength(1);
+    expect(results).toContainEqual({ ok: false, scope: "budget" });
+  });
+
+  it("deleting a trip doesn't give back the user's quota or the money", async () => {
+    process.env.AI_SUGGEST_USER_DAILY_LIMIT = "1";
+    const { trip, viewer, reserve } = await seedReserver(6_000);
+    expect((await reserve()).ok).toBe(true);
+    await prisma.trip.delete({ where: { id: trip.id } });
+
+    expect(await prisma.aiGeneration.findMany()).toMatchObject([
+      { tripId: null, userId: viewer.id, costMicros: 6_000 },
+    ]);
+    const other = await seedTripWithRoles();
+    await enableAi(other.trip.id, other.owner.id);
+    await prisma.tripMember.create({
+      data: { tripId: other.trip.id, userId: viewer.id, role: "VIEWER" },
+    });
+    expect(
+      await reserveAiGeneration({
+        tripId: other.trip.id,
+        userId: viewer.id,
+        provider: "metered",
+        maxCostMicros: 0,
+      }),
+    ).toEqual({ ok: false, scope: "user" });
+  });
+
+  it("refuses without recording anything when the provider is misconfigured", async () => {
+    process.env.AI_SUGGESTIONS_PROVIDER = "typo";
+    const log = vi.spyOn(console, "error").mockImplementation(() => {});
+    const { trip, viewer } = await seedReserver(0);
+    actAs(viewer.id);
+    expect(await suggestActivityIdeas(trip.id)).toEqual({
+      success: false,
+      error: "Suggestions are unavailable right now. Try again later.",
+    });
+    expect(log).toHaveBeenCalledWith("suggestActivityIdeas failed", {
+      code: "provider_not_configured",
+    });
+    log.mockRestore();
+    expect(await prisma.aiGeneration.count()).toBe(0);
+  });
 });

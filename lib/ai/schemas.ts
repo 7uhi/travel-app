@@ -20,6 +20,8 @@ export const aiSuggestionSchema = z.object({
   estimatedCost: z.number().nullish(),
   /** Why this fits the group, in one sentence. Shown with the suggestion. */
   reason: z.string().max(280).nullish(),
+  /** Whether it rests on trip details or on the model's general knowledge. */
+  confidence: z.enum(["grounded", "estimated"]).nullish(),
 });
 
 export type AiSuggestion = z.infer<typeof aiSuggestionSchema>;
@@ -32,7 +34,7 @@ export type AiConfidence = "grounded" | "estimated";
  * status. Missing provider confidence is conservatively treated as
  * "estimated" during normalization — never upgraded to "grounded".
  */
-export type AiSuggestionWithConfidence = AiSuggestion & {
+export type AiSuggestionWithConfidence = Omit<AiSuggestion, "confidence"> & {
   confidence: AiConfidence;
 };
 
@@ -44,8 +46,6 @@ export type AiSuggestionWithConfidence = AiSuggestion & {
  */
 export const aiSuggestionResponseSchema = z.object({
   suggestions: z.array(aiSuggestionSchema).max(12),
-  /** Provider-declared confidence per suggestion, aligned by index. */
-  confidence: z.array(z.enum(["grounded", "estimated"])).max(12).optional(),
 });
 
 export type AiSuggestionResponse = z.infer<typeof aiSuggestionResponseSchema>;

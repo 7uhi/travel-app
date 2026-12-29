@@ -86,6 +86,9 @@ test.describe("AI suggestion preview (mock, enabled)", () => {
       preview.getByText("Estimate — verify locally").first(),
     ).toBeVisible();
     await expect(
+      preview.getByText(/^Mock suggestion near Lisbon/).first(),
+    ).toBeVisible();
+    await expect(
       preview.getByRole("button", { name: "Add as idea" }),
     ).toHaveCount(0);
     await snap(page, testInfo, "ai-preview-viewer");
