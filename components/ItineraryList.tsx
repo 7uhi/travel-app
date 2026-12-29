@@ -5,11 +5,14 @@ import { ChevronDown, MapPin, Pencil, Plus } from "lucide-react";
 
 import { ActivityDialog } from "@/components/itinerary/ActivityDialog";
 import { formatCurrency, formatDayDate, formatTime } from "@/lib/format";
+import { mapsSearchUrl } from "@/lib/maps";
 import type { Activity, TripDayWithActivities } from "@/types";
 
 interface ItineraryListProps {
   days: TripDayWithActivities[];
   currency?: string;
+  /** Narrows map searches for activity locations. */
+  destination?: string | null;
   /** OWNER/EDITOR viewers get add/edit affordances; viewers are read-only. */
   canEdit?: boolean;
 }
@@ -22,6 +25,7 @@ interface DialogState {
 export function ItineraryList({
   days,
   currency = "USD",
+  destination = null,
   canEdit = false,
 }: ItineraryListProps) {
   const [collapsed, setCollapsed] = useState<Record<string, boolean>>({});
@@ -74,6 +78,7 @@ export function ItineraryList({
             day={day}
             dayNumber={index + 1}
             currency={currency}
+            destination={destination}
             canEdit={canEdit}
             isCollapsed={Boolean(collapsed[day.id])}
             onToggle={() => toggleDay(day.id)}
@@ -98,6 +103,7 @@ function DayCard({
   day,
   dayNumber,
   currency,
+  destination,
   canEdit,
   isCollapsed,
   onToggle,
@@ -107,6 +113,7 @@ function DayCard({
   day: TripDayWithActivities;
   dayNumber: number;
   currency: string;
+  destination: string | null;
   canEdit: boolean;
   isCollapsed: boolean;
   onToggle: () => void;
@@ -172,6 +179,7 @@ function DayCard({
                   key={activity.id}
                   activity={activity}
                   currency={currency}
+                  destination={destination}
                   onEdit={canEdit ? () => onEdit(activity) : undefined}
                 />
               ))}
@@ -199,10 +207,12 @@ function DayCard({
 function ActivityRow({
   activity,
   currency,
+  destination,
   onEdit,
 }: {
   activity: Activity;
   currency: string;
+  destination: string | null;
   onEdit?: () => void;
 }) {
   return (
@@ -223,10 +233,16 @@ function ActivityRow({
           <ActivityDescription text={activity.description} />
         )}
         {activity.locationName && (
-          <p className="mt-1.5 flex items-center gap-1 text-xs text-stone-500">
-            <MapPin size={12} className="shrink-0 text-stone-400" />
+          <a
+            href={mapsSearchUrl(activity.locationName, destination)}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="mt-0.5 flex w-fit max-w-full items-center gap-1 py-1 text-xs text-pine underline-offset-2 transition-colors hover:underline"
+          >
+            <MapPin size={12} className="shrink-0" aria-hidden />
             <span className="min-w-0">{activity.locationName}</span>
-          </p>
+            <span className="sr-only">(open in Google Maps)</span>
+          </a>
         )}
       </div>
 

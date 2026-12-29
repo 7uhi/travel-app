@@ -106,7 +106,8 @@ can never write to the production database.
 ## How it works
 
 There is no REST API layer — all reads and mutations go through React Server
-Actions in `actions/`, and the only API route is the Auth.js handler.
+Actions in `actions/`. The only route handlers are Auth.js and the trip's
+calendar download (`app/trips/[id]/calendar/route.ts`).
 
 ```
 auth.ts / auth.config.ts / proxy.ts        Auth wiring (see below)
@@ -149,7 +150,10 @@ components/                                UI (server + client components)
 
 - **Trip → TripDay → Activity.** One `TripDay` per calendar day is
   pre-generated when a trip is created with fixed dates. Activities hold
-  title, time, location, and optional cost.
+  title, time, location, and optional cost. A location links to a Google Maps
+  search (`lib/maps.ts`), and *Add to calendar* downloads the trip as an `.ics`
+  file (`lib/calendar.ts`): a one-time copy, with times left without a timezone
+  because Roam doesn't know the destination's.
 - **Availability poll.** A trip can instead be created with a candidate
   window + desired length; members mark free days (`AvailabilityDay`, one row
   per member-day) on a heatmap calendar, and the owner confirms dates from
