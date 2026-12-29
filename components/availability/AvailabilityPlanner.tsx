@@ -307,8 +307,8 @@ export function AvailabilityPlanner({
                 Set {formatDateRange(confirming.startDate, confirming.endDate)}?
               </p>
               <p className="mt-1 text-xs text-stone-600">
-                This creates the day-by-day itinerary and closes the poll. It
-                can't be undone from the app.
+                This closes the poll and sets up your itinerary. You can't reopen
+                the poll.
               </p>
               <div className="mt-2.5 flex flex-wrap justify-end gap-2">
                 <button

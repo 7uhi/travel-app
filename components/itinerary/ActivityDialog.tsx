@@ -15,6 +15,7 @@ import {
   Field,
   FormError,
   inputClass,
+  MoneyInput,
   primaryButtonClass,
   secondaryButtonClass,
 } from "@/components/ui/form";
@@ -32,10 +33,12 @@ import type { Activity, TripDayWithActivities } from "@/types";
 export function ActivityDialog({
   day,
   activity,
+  currency,
   onClose,
 }: {
   day: TripDayWithActivities;
   activity: Activity | null;
+  currency: string;
   onClose: () => void;
 }) {
   const [error, setError] = useState<string | null>(null);
@@ -63,8 +66,6 @@ export function ActivityDialog({
         description: text("description"),
         time: timeRaw ? `${day.date.slice(0, 10)}T${timeRaw}:00.000Z` : null,
         locationName: text("locationName"),
-        latitude: num("latitude"),
-        longitude: num("longitude"),
         cost: num("cost"),
       };
 
@@ -103,29 +104,29 @@ export function ActivityDialog({
       description={formatDayDate(day.date)}
     >
       <form action={submit} className="space-y-4">
-        <Field label="Title">
+        <Field label="Title" required>
           <input
             name="title"
             required
             defaultValue={activity?.title ?? ""}
-            placeholder="Pena Palace & gardens"
+            placeholder="Museum visit"
             className={inputClass}
             data-autofocus
           />
         </Field>
 
-        <Field label="Description (optional)">
+        <Field label="Notes">
           <textarea
             name="description"
             rows={2}
             defaultValue={activity?.description ?? ""}
-            placeholder="Timed entry at 10:30 — take the shuttle up."
+            placeholder="Anything the group should know"
             className={`${inputClass} resize-none`}
           />
         </Field>
 
         <div className="field-row">
-          <Field label="Time (optional)">
+          <Field label="Time">
             <input
               name="time"
               type="time"
@@ -133,54 +134,27 @@ export function ActivityDialog({
               className={inputClass}
             />
           </Field>
-          <Field label="Cost (optional)">
-            <input
+          <Field label="Cost">
+            {/* Planned costs are estimates, so cents are fine in any currency. */}
+            <MoneyInput
+              currency={currency}
               name="cost"
-              type="number"
               min="0"
               step="0.01"
               defaultValue={activity?.cost ?? ""}
-              placeholder="28.00"
-              className={inputClass}
+              placeholder="0"
             />
           </Field>
         </div>
 
-        <Field label="Location (optional)">
+        <Field label="Location">
           <input
             name="locationName"
             defaultValue={activity?.locationName ?? ""}
-            placeholder="Sintra"
+            placeholder="Place or address"
             className={inputClass}
           />
         </Field>
-
-        <div className="field-row">
-          <Field label="Latitude (optional)">
-            <input
-              name="latitude"
-              type="number"
-              min="-90"
-              max="90"
-              step="any"
-              defaultValue={activity?.latitude ?? ""}
-              placeholder="38.7876"
-              className={inputClass}
-            />
-          </Field>
-          <Field label="Longitude (optional)">
-            <input
-              name="longitude"
-              type="number"
-              min="-180"
-              max="180"
-              step="any"
-              defaultValue={activity?.longitude ?? ""}
-              placeholder="-9.3904"
-              className={inputClass}
-            />
-          </Field>
-        </div>
 
         <FormError message={error} />
 

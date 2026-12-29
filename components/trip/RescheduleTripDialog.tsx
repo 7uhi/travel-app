@@ -73,7 +73,7 @@ export function RescheduleTripDialog({
       open
       onClose={close}
       title="Change dates"
-      description="The whole plan moves with the trip: day 1 stays day 1, and every activity keeps its day and time."
+      description="Your plan moves to the new dates. Day 1 stays day 1, and times stay the same."
     >
       <form action={submit} className="space-y-4">
         <div className="field-row">

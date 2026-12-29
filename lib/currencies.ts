@@ -67,6 +67,12 @@ export function isZeroDecimal(currency: string): boolean {
   return currencyUnitCents(currency) === 100;
 }
 
+/** "$", "€", "A$", "CHF": the same symbol formatted amounts show. */
+export function currencySymbol(currency: string): string {
+  const parts = new Intl.NumberFormat("en", { style: "currency", currency }).formatToParts(0);
+  return parts.find((part) => part.type === "currency")?.value ?? currency;
+}
+
 /** Whether an amount in hundredths is a whole number of the currency's unit. */
 export function isWholeUnit(cents: number, currency: string): boolean {
   return Number.isInteger(cents) && cents % currencyUnitCents(currency) === 0;

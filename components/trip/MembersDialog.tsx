@@ -86,7 +86,7 @@ export function MembersDialog({
         if (!pending) onClose();
       }}
       title="Members"
-      description="Editors plan the itinerary, expenses, and shared packing list. Viewers see everything, vote on ideas, answer the group questions, and log their own repayments."
+      description="Editors can change the plan, expenses, and packing list. Viewers can look, vote, and add their own answers and repayments."
     >
       {loadError ? (
         <FormError message={loadError} />

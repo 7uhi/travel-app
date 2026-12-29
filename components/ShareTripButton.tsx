@@ -15,13 +15,13 @@ const ROLE_OPTIONS: { role: InviteRole; label: string; description: string }[] =
     role: "VIEWER",
     label: "Viewer",
     description:
-      "Sees the plan, votes on ideas, answers the group questions, and logs their own repayments.",
+      "Can look, vote, and add their own answers and repayments.",
   },
   {
     role: "EDITOR",
     label: "Editor",
     description:
-      "Also plans the itinerary, adds expenses, and edits the shared packing list.",
+      "Can also change the plan, expenses, and packing list.",
   },
 ];
 
@@ -119,7 +119,7 @@ function ShareDialog({
         if (!pending) onClose();
       }}
       title="Share this trip"
-      description="Invite links work for 7 days and can be used by anyone who has them. Pick the role people get when they join."
+      description="Anyone with the link can join. Links work for 7 days."
     >
       <div className="space-y-6">
         <section>

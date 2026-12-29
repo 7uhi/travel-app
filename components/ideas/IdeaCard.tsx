@@ -177,6 +177,7 @@ export function IdeaCard({
         <IdeaDialog
           tripId={idea.tripId}
           idea={idea}
+          currency={currency}
           onClose={() => setEditOpen(false)}
         />
       )}

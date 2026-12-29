@@ -1011,8 +1011,6 @@ function parseActivityFields(input: unknown):
       description: string | null;
       time: Date | null;
       locationName: string | null;
-      latitude: number | null;
-      longitude: number | null;
       cost: number | null;
     }
   | { error: string } {
@@ -1043,24 +1041,12 @@ function parseActivityFields(input: unknown):
     if (!time) return { error: "Time must be a valid ISO datetime string." };
   }
 
-  const latitude = data.latitude ?? null;
-  const longitude = data.longitude ?? null;
-  if ((latitude === null) !== (longitude === null)) {
-    return { error: "Latitude and longitude must be provided together." };
-  }
-  if (latitude !== null && !(latitude >= -90 && latitude <= 90)) {
-    return { error: "Latitude must be between -90 and 90." };
-  }
-  if (longitude !== null && !(longitude >= -180 && longitude <= 180)) {
-    return { error: "Longitude must be between -180 and 180." };
-  }
-
   const cost = parseBudget(data.cost);
   if (typeof cost === "object" && cost !== null) {
     return { error: "Cost must be a non-negative number." };
   }
 
-  return { title, description, time, locationName, latitude, longitude, cost };
+  return { title, description, time, locationName, cost };
 }
 
 /**

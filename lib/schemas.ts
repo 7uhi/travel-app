@@ -50,8 +50,6 @@ export const activityInputSchema: z.ZodType<Omit<ActivityInput, "tripDayId">> =
     description: text.nullish(),
     time: text.nullish(),
     locationName: text.nullish(),
-    latitude: numeric.nullish(),
-    longitude: numeric.nullish(),
     cost: numeric.nullish(),
   });
 

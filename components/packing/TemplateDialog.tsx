@@ -88,7 +88,7 @@ export function TemplateDialog({
             onChange={(e) => setName(e.target.value)}
             required
             maxLength={80}
-            placeholder="Ski Weekend"
+            placeholder="Beach trip"
             className={inputClass}
             data-autofocus
           />
@@ -108,7 +108,7 @@ export function TemplateDialog({
                   value={row.name}
                   onChange={(e) => setRow(i, { name: e.target.value })}
                   maxLength={80}
-                  placeholder={i === 0 ? "Ski goggles" : "Item"}
+                  placeholder={i === 0 ? "Sunscreen" : "Item"}
                   aria-label={`Item ${i + 1} name`}
                   className={inputClass}
                 />

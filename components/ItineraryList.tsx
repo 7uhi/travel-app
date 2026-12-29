@@ -92,6 +92,7 @@ export function ItineraryList({
         <ActivityDialog
           day={dialog.day}
           activity={dialog.activity}
+          currency={currency}
           onClose={() => setDialog(null)}
         />
       )}

@@ -93,8 +93,8 @@ export default async function TripsPage() {
         <div className="mt-10 rounded-2xl border border-dashed border-stone-300 bg-white/60 p-12 text-center">
           <p className="font-display text-2xl">No trips yet</p>
           <p className="mx-auto mt-2 max-w-sm text-sm text-stone-600">
-            Create your first trip and Roam will lay out a day-by-day itinerary
-            you can share with friends.
+            Create your first trip, then invite your friends to plan it with
+            you.
           </p>
         </div>
       ) : trips.length === 0 ? (

@@ -54,7 +54,7 @@ export function EditTripDialog({
         required
         maxLength={80}
         defaultValue={destination ?? ""}
-        placeholder="Lisbon, Portugal"
+        placeholder="City or country"
         className={inputClass}
       />
     </Field>
@@ -83,14 +83,14 @@ export function EditTripDialog({
       title={settingDestination ? "Set the destination" : "Edit trip"}
       description={
         settingDestination
-          ? "Once the group has agreed on a place, set it here. The trip deck then asks about plans there instead of where to go."
+          ? "Add the place your group agreed on."
           : undefined
       }
     >
       <form action={submit} className="space-y-4">
         {settingDestination && destinationField}
 
-        <Field label="Title">
+        <Field label="Trip name">
           <input
             name="title"
             required
