@@ -69,4 +69,11 @@ describe("scrubBreadcrumb", () => {
   it("drops console breadcrumbs", () => {
     expect(scrubBreadcrumb({ category: "console", message: "hi" })).toBeNull();
   });
+
+  it("drops the query of outgoing requests, which can hold typed text", () => {
+    const data = { url: "https://api.example/search", "http.query": "?text=home" };
+    expect(scrubBreadcrumb({ category: "http", data })?.data).toEqual({
+      url: "https://api.example/search",
+    });
+  });
 });

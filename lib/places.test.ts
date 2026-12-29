@@ -1,0 +1,95 @@
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+
+import {
+  arePlaceSuggestionsEnabled,
+  findPlaces,
+  takeLookup,
+  toSuggestions,
+  USER_DAILY_LOOKUPS,
+} from "./places";
+
+describe("takeLookup", () => {
+  it("gives each person a daily share that starts over the next day", () => {
+    const today = new Date("2030-06-01T12:00:00Z");
+    for (let i = 0; i < USER_DAILY_LOOKUPS; i++) expect(takeLookup("a", today)).toBe(true);
+    expect(takeLookup("a", today)).toBe(false);
+    expect(takeLookup("b", today)).toBe(true);
+    expect(takeLookup("a", new Date("2030-06-02T00:00:00Z"))).toBe(true);
+  });
+});
+
+describe("toSuggestions", () => {
+  it("saves a place with its city, so a maps search can find it", () => {
+    expect(
+      toSuggestions([
+        { name: "Pena Palace", city: "Sintra", address_line2: "2710-609 Sintra, Portugal" },
+      ]),
+    ).toEqual([
+      { value: "Pena Palace, Sintra", title: "Pena Palace", detail: "2710-609 Sintra, Portugal" },
+    ]);
+  });
+
+  it("doesn't repeat a city the name already has", () => {
+    const [porto] = toSuggestions([{ name: "Porto Cathedral", city: "Porto" }]);
+    expect(porto.value).toBe("Porto Cathedral");
+  });
+
+  it("uses the street address when a place has no name, and skips one with neither", () => {
+    const found = toSuggestions([{ address_line1: "Rua Augusta 10", city: "Lisbon" }, { city: "Lisbon" }]);
+    expect(found.map((s) => s.value)).toEqual(["Rua Augusta 10, Lisbon"]);
+  });
+
+  it("drops duplicates and keeps the saved text within the 80 characters an idea allows", () => {
+    const name = "x".repeat(75);
+    const long = { name, city: "Lisbon" };
+    expect(toSuggestions([long, long]).map((s) => s.value)).toEqual([name]);
+    expect(toSuggestions([{ name: "y".repeat(120) }])[0].value).toHaveLength(80);
+  });
+});
+
+describe("findPlaces", () => {
+  const fetchMock = vi.fn<typeof fetch>();
+  const urls = () => fetchMock.mock.calls.map(([url]) => new URL(String(url)));
+
+  beforeEach(() => {
+    vi.stubEnv("GEOAPIFY_API_KEY", "secret-key");
+    vi.stubGlobal("fetch", fetchMock.mockReset());
+  });
+  afterEach(() => {
+    vi.unstubAllEnvs();
+    vi.unstubAllGlobals();
+  });
+
+  it("puts places near the destination first", async () => {
+    fetchMock
+      .mockResolvedValueOnce(Response.json({ results: [{ lat: 38.7, lon: -9.1 }] }))
+      .mockResolvedValueOnce(Response.json({ results: [{ name: "Time Out Market" }] }));
+
+    const found = await findPlaces("time out", "Lisbon, Portugal");
+
+    expect(found.map((s) => s.title)).toEqual(["Time Out Market"]);
+    const [destination, search] = urls();
+    expect(destination.searchParams.get("text")).toBe("Lisbon, Portugal");
+    expect(search.searchParams.get("text")).toBe("time out");
+    expect(search.searchParams.get("bias")).toBe("proximity:-9.1,38.7");
+  });
+
+  it("still searches when the destination can't be placed", async () => {
+    fetchMock
+      .mockResolvedValueOnce(new Response(null, { status: 500 }))
+      .mockResolvedValueOnce(Response.json({ results: [{ name: "Time Out Market" }] }));
+
+    expect(await findPlaces("time out", "Somewhere warm")).toHaveLength(1);
+    expect(urls()[1].searchParams.has("bias")).toBe(false);
+  });
+
+  it("fails without revealing the key or the typed text", async () => {
+    fetchMock.mockResolvedValue(new Response(null, { status: 429 }));
+    await expect(findPlaces("my home", "")).rejects.toThrow(/^Geoapify answered 429$/);
+  });
+
+  it("is off without a key", () => {
+    vi.stubEnv("GEOAPIFY_API_KEY", " ");
+    expect(arePlaceSuggestionsEnabled()).toBe(false);
+  });
+});

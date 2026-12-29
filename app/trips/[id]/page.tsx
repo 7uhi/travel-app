@@ -6,6 +6,7 @@ import { getTripById, getTripHeader } from "@/actions/trip";
 import { auth } from "@/auth";
 import { LoadError } from "@/components/LoadError";
 import { TripDashboard } from "@/components/TripDashboard";
+import { arePlaceSuggestionsEnabled } from "@/lib/places";
 
 export default async function TripPage({
   params,
@@ -59,6 +60,7 @@ export default async function TripPage({
       availability={availability}
       currentUserId={currentUserId}
       preferencesNudge={preferencesNudge}
+      suggestPlaces={arePlaceSuggestionsEnabled()}
     />
   );
 }

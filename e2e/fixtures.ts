@@ -19,6 +19,14 @@ export const test = base.extend<
   storageState: async ({ signedInAs, storageState }, use) => {
     await use(signedInAs ? authStatePath(signedInAs) : storageState);
   },
+  context: async ({ context }, use) => {
+    // Place suggestions come from an outside service; tests that need some
+    // route this themselves.
+    await context.route("**/api/places", (route) =>
+      route.fulfill({ json: { suggestions: [] } }),
+    );
+    await use(context);
+  },
   signIn: async ({ context }, use) => {
     await use(async (user) => {
       await context.addCookies([await sessionCookie(user)]);

@@ -27,6 +27,7 @@ export function TripDashboard({
   availability = null,
   currentUserId = null,
   preferencesNudge = null,
+  suggestPlaces = false,
 }: {
   trip: TripWithDays;
   /** From getTripHeader. */
@@ -36,6 +37,8 @@ export function TripDashboard({
    * builds its header from the mock trip instead.
    */
   currentUserRole?: TripRole | null;
+  /** Whether location fields suggest places while typing. */
+  suggestPlaces?: boolean;
   showTabs?: boolean;
   /** The date poll; only provided (and shown) while the trip has no dates. */
   availability?: TripAvailability | null;
@@ -85,6 +88,7 @@ export function TripDashboard({
                 days={trip.days}
                 currency={trip.currency}
                 destination={trip.destination}
+                suggestPlaces={suggestPlaces}
                 canEdit={
                   summary.role === "OWNER" || summary.role === "EDITOR"
                 }

@@ -5,6 +5,9 @@ import { amountInputProps, currencySymbol } from "@/lib/currencies";
 export const inputClass =
   "block min-h-11 w-full min-w-0 max-w-full rounded-xl border border-stone-300 bg-white px-3 py-2 text-base outline-none sm:min-h-10 sm:text-sm [&:is(select)]:h-11 sm:[&:is(select)]:h-10 transition-colors focus:border-pine focus-visible:ring-2 focus-visible:ring-pine/30";
 
+export const fieldLabelClass =
+  "mb-1.5 block text-[11px] font-semibold uppercase tracking-[0.14em] text-stone-600";
+
 export const primaryButtonClass =
   "rounded-full bg-pine px-5 py-2 text-sm font-medium text-white transition-colors hover:bg-pine-dark disabled:opacity-60";
 
@@ -52,7 +55,7 @@ export function Field({
 }) {
   return (
     <label className="block min-w-0">
-      <span className="mb-1.5 block text-[11px] font-semibold uppercase tracking-[0.14em] text-stone-600">
+      <span className={fieldLabelClass}>
         {label}
         {required && (
           <span aria-hidden className="ml-0.5 text-red-700">

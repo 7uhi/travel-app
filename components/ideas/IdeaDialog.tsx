@@ -19,6 +19,7 @@ import {
   primaryButtonClass,
   secondaryButtonClass,
 } from "@/components/ui/form";
+import { LocationField } from "@/components/ui/LocationField";
 import type { ActivityIdeaWithVotes } from "@/types";
 
 /**
@@ -29,11 +30,15 @@ export function IdeaDialog({
   tripId,
   idea,
   currency,
+  destination,
+  suggestPlaces,
   onClose,
 }: {
   tripId: string;
   idea: ActivityIdeaWithVotes | null;
   currency: string;
+  destination: string | null;
+  suggestPlaces: boolean;
   onClose: () => void;
 }) {
   const [error, setError] = useState<string | null>(null);
@@ -116,15 +121,12 @@ export function IdeaDialog({
           />
         </Field>
 
-        <Field label="Location">
-          <input
-            name="locationName"
-            maxLength={80}
-            defaultValue={idea?.locationName ?? ""}
-            placeholder="Place or address"
-            className={inputClass}
-          />
-        </Field>
+        <LocationField
+          defaultValue={idea?.locationName ?? ""}
+          maxLength={80}
+          destination={destination}
+          suggest={suggestPlaces}
+        />
         <div className="field-row">
           <Field label="Cost">
             <MoneyInput
