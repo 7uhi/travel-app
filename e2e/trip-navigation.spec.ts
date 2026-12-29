@@ -5,6 +5,7 @@ test.use({ signedInAs: "viewer" });
 
 const SECTIONS = [
   { tab: "Ideas", path: "/ideas", heading: "Activity ideas" },
+  { tab: "Bookings", path: "/bookings", heading: "Bookings" },
   { tab: "Expenses", path: "/expenses", heading: "Expenses" },
   { tab: "Packing", path: "/packing", heading: "Packing" },
   { tab: "Preferences", path: "/preferences", heading: "Preferences" },

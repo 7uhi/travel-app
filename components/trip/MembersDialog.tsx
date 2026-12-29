@@ -86,7 +86,7 @@ export function MembersDialog({
         if (!pending) onClose();
       }}
       title="Members"
-      description="Editors can change the plan, expenses, and packing list. Viewers can look, vote, and add their own answers and repayments."
+      description="Editors can change the plan, bookings, expenses, and packing list. Viewers can look, vote, and add their own answers and repayments."
     >
       {loadError ? (
         <FormError message={loadError} />

@@ -7,6 +7,7 @@ import { reportError } from "@/lib/report-error";
 import { fail, type ActionResult } from "@/lib/action-result";
 import { sortIdeasByVotes } from "@/lib/ideas";
 import { parseIsoDateTime } from "@/lib/dates";
+import { parseLink } from "@/lib/links";
 import { prisma } from "@/lib/prisma";
 import {
   activityIdeaInputSchema,
@@ -23,7 +24,6 @@ export type { ActivityIdeaInput };
 const MAX_TITLE_LENGTH = 80;
 const MAX_DESCRIPTION_LENGTH = 500;
 const MAX_LOCATION_LENGTH = 80;
-const MAX_LINK_LENGTH = 500;
 
 const IDEA_INCLUDE = {
   createdBy: { select: { id: true, name: true, image: true } },
@@ -360,20 +360,8 @@ function parseIdeaFields(input: ActivityIdeaInput):
     };
   }
 
-  // Bare domains are fine ("getyourguide.com"); everything is stored with a
-  // scheme so the card can render it as a safe href.
-  let link = data.link?.trim() || null;
-  if (link) {
-    if (!/^https?:\/\//i.test(link)) link = `https://${link}`;
-    if (link.length > MAX_LINK_LENGTH) {
-      return { error: `Link must be ${MAX_LINK_LENGTH} characters or fewer.` };
-    }
-    try {
-      new URL(link);
-    } catch {
-      return { error: "Link must be a valid URL." };
-    }
-  }
+  const parsedLink = parseLink(data.link);
+  if ("error" in parsedLink) return parsedLink;
 
   if (
     data.estimatedCost != null &&
@@ -386,7 +374,7 @@ function parseIdeaFields(input: ActivityIdeaInput):
     title,
     description,
     locationName,
-    link,
+    link: parsedLink.link,
     estimatedCost: data.estimatedCost ?? null,
   };
 }

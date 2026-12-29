@@ -48,6 +48,10 @@ export default function PrivacyPage() {
           answers to each trip&apos;s questions.
         </li>
         <li>
+          <strong>Bookings:</strong> flights, stays, and other reservations you
+          add, with details such as dates and confirmation numbers.
+        </li>
+        <li>
           <strong>Money:</strong> expenses, how they&apos;re split, and
           repayments. Roam only records these amounts. It never handles real
           payments or asks for bank or card details.
@@ -92,12 +96,13 @@ export default function PrivacyPage() {
         <li>
           Everything you add to the trip, including your availability, your
           answers to the trip&apos;s questions, ideas you suggest, polls
-          you start, how you vote, and expenses and repayments involving you.
+          you start, how you vote, bookings you share, and expenses and
+          repayments involving you.
         </li>
       </ul>
       <p>
-        <strong>Only you</strong> can see your personal packing list and your
-        packing templates.
+        <strong>Only you</strong> can see your personal packing list, your packing
+        templates, and bookings you mark &ldquo;Only me&rdquo;.
       </p>
       <p>
         Anyone with a valid invite link can join that trip and see what&apos;s in
@@ -148,7 +153,7 @@ export default function PrivacyPage() {
       </ul>
       <p>
         <strong>What is never sent.</strong> Dietary and accessibility notes,
-        email addresses, invite links, expenses, packing lists, who voted for
+        email addresses, invite links, bookings, expenses, packing lists, who voted for
         what, and anything from your other trips. Titles, must-dos, and
         dealbreakers are whatever people typed, so please leave names and health
         details out of them.
@@ -233,12 +238,12 @@ export default function PrivacyPage() {
         </li>
         <li>
           Trips where you were the only member are deleted. You leave every
-          other trip, and your availability, trip answers, votes, personal
-          packing list, and invite links are removed from them.
+          other trip, and your availability, trip answers, votes, private
+          bookings, personal packing list, and invite links are removed from them.
         </li>
         <li>
-          Shared trip records, such as expenses, repayments, ideas you
-          suggested, and polls you started, stay on their trips so the other members&apos; plans and
+          Shared trip records, such as expenses, repayments, shared
+          bookings, ideas you suggested, and polls you started, stay on their trips so the other members&apos; plans and
           balances still add up. They show you as &ldquo;{DELETED_USER_NAME}
           &rdquo; instead of your name.
         </li>

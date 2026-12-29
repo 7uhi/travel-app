@@ -7,8 +7,9 @@
  * the description repeats the local time.
  */
 
+import { bookingMoments } from "@/lib/bookings";
 import { formatTime } from "@/lib/format";
-import type { Activity, TripWithDays } from "@/types";
+import type { Activity, Booking, TripWithDays } from "@/types";
 
 const MS_PER_DAY = 86_400_000;
 
@@ -19,16 +20,17 @@ const DEFAULT_DURATION = "PT1H";
 const MAX_LINE_OCTETS = 75;
 
 /**
- * The whole trip as one all-day event, plus one event per activity: at its
- * time when it has one, all day otherwise. Ids are stable, so importing a
- * newer file can update events instead of repeating them. Null while the trip
- * has no dates.
+ * The whole trip as one all-day event, plus one event per activity and per
+ * booking start and end: at its time when it has one, all day otherwise. Ids
+ * are stable, so importing a newer file can update events instead of repeating
+ * them. Null while the trip has no dates.
  */
 export function tripToIcs(
   trip: Pick<
     TripWithDays,
     "id" | "title" | "destination" | "startDate" | "endDate" | "days"
   >,
+  bookings: Booking[],
   now: Date,
 ): string | null {
   if (!trip.startDate || !trip.endDate) return null;
@@ -50,6 +52,15 @@ export function tripToIcs(
       day.activities.flatMap((activity) =>
         event(`activity-${activity.id}`, stamp, activityLines(activity, day.date)),
       ),
+    ),
+    // No confirmation codes: people share calendars more widely than trips.
+    ...bookings.flatMap(bookingMoments).flatMap(({ key, date, time, label, booking }) =>
+      event(`booking-${key}`, stamp, [
+        ...when(date, time),
+        `SUMMARY:${escapeText(`${label}: ${booking.title}`)}`,
+        ...optionalText("LOCATION", booking.locationName),
+        ...optionalText("DESCRIPTION", time && `${time} local time`),
+      ]),
     ),
     "END:VCALENDAR",
   ];
@@ -79,15 +90,19 @@ function activityLines(activity: Activity, dayDate: string): string[] {
     .join("\n\n");
   return [
     // The day it's listed under decides the date, as it does on the page.
-    ...(time
-      ? [
-          `DTSTART:${icsDate(dayDate)}T${time.replace(":", "")}00`,
-          `DURATION:${DEFAULT_DURATION}`,
-        ]
-      : allDay(dayDate, dayDate)),
+    ...when(dayDate, time),
     `SUMMARY:${escapeText(activity.title)}`,
     ...optionalText("LOCATION", activity.locationName),
     ...optionalText("DESCRIPTION", notes),
+  ];
+}
+
+/** A date with an "HH:MM" local time, or all day without one. */
+function when(date: string, time: string | null): string[] {
+  if (!time) return allDay(date, date);
+  return [
+    `DTSTART:${icsDate(date)}T${time.replace(":", "")}00`,
+    `DURATION:${DEFAULT_DURATION}`,
   ];
 }
 

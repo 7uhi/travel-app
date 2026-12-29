@@ -124,6 +124,7 @@ actions/                                   Server actions — the "backend"
   availability.ts  date poll: free days, confirming the trip's dates
   activity-ideas.ts  ideas, votes, moving an idea onto the itinerary
   polls.ts       polls: questions with options, a deadline, and votes
+  bookings.ts    flights, stays, and other reservations
   packing.ts, packing-templates.ts  shared and personal lists, templates
   expense.ts     expenses, splits, settlements, balances
   invite.ts      invite links (create, list, revoke, accept)
@@ -142,8 +143,8 @@ app/
   /                landing + Google sign-in
   /signin          branded sign-in; returns to the page or invite you came from
   /onboarding      the account-level travel profile deck (first sign-in)
-  /trips           your trips → /trips/[id] itinerary, with /ideas, /expenses,
-                   /packing, and /preferences (+ /onboarding, the trip deck)
+  /trips           your trips → /trips/[id] itinerary, with /ideas, /bookings,
+                   /expenses, /packing, and /preferences (+ /onboarding, the trip deck)
   /account         account deletion
   /privacy, /terms legal pages
   /invite/[token]  accept an invite, then redirect to the trip
@@ -173,11 +174,18 @@ components/                                UI (server + client components)
   and means the end of that day where its author is. With `closesWhenAllVoted`
   the last missing vote sets `closesAt` instead, as does the removal of the last
   member who hadn't voted (`closePollsAllVoted` in `lib/membership.ts`).
+- **Bookings.** A `Booking` is a reservation with an optional confirmation code.
+  Owners and editors manage shared ones; any member can keep private ones
+  (`ownerId` set), which nobody else sees and which go when they leave. Dates
+  and times are stored as printed on the booking, with no time zone. Each end,
+  such as check-in and check-out, shows on its itinerary day and in the calendar
+  file (`bookingMoments` in `lib/bookings.ts`). Rescheduling the trip leaves
+  them alone: the airline doesn't move with the plan.
 - **Membership & roles.** `TripMember` links users to trips with a role:
   `OWNER`, `EDITOR`, or `VIEWER`. Viewers can't edit the itinerary,
-  expenses, or shared packing list; they can still vote on ideas and polls, answer the
-  group questions, mark their own availability, keep a personal packing list,
-  and record repayments they made or received. Owners and editors can edit
+  shared bookings, expenses, or shared packing list; they can still vote on
+  ideas and polls, answer the group questions, mark their own availability, keep
+  private bookings and a personal packing list, and record repayments they made or received. Owners and editors can edit
   the trip's title and destination; only the owner reschedules it, deletes it
   (by typing its title), or manages members — changing roles between
   `EDITOR` and `VIEWER`, removing people, and handing over ownership (the

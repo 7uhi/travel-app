@@ -16,6 +16,7 @@ const MS_PER_DAY = 86_400_000;
 export type TripTab =
   | "itinerary"
   | "ideas"
+  | "bookings"
   | "expenses"
   | "packing"
   | "preferences";
@@ -362,6 +363,12 @@ export function TripHeader({
             active={activeTab === "ideas"}
           >
             Ideas &amp; polls
+          </TabLink>
+          <TabLink
+            href={`/trips/${trip.id}/bookings`}
+            active={activeTab === "bookings"}
+          >
+            Bookings
           </TabLink>
           <TabLink
             href={`/trips/${trip.id}/expenses`}

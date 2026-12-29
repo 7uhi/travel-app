@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import type { Activity } from "@/types";
+import type { Activity, Booking } from "@/types";
 
 import { icsFilename, tripToIcs } from "./calendar";
 
@@ -52,11 +52,11 @@ function eventLines(ics: string, n: number): string[] {
 
 describe("tripToIcs", () => {
   it("is null while the trip has no dates", () => {
-    expect(tripToIcs({ ...trip(), startDate: null, endDate: null }, NOW)).toBeNull();
+    expect(tripToIcs({ ...trip(), startDate: null, endDate: null }, [], NOW)).toBeNull();
   });
 
   it("writes the trip as an all-day event ending the day after its last day", () => {
-    expect(eventLines(tripToIcs(trip(), NOW)!, 0)).toEqual([
+    expect(eventLines(tripToIcs(trip(), [], NOW)!, 0)).toEqual([
       "UID:trip-t1@roam",
       "DTSTAMP:20260801T123045Z",
       "DTSTART;VALUE=DATE:20260929",
@@ -75,7 +75,7 @@ describe("tripToIcs", () => {
           locationName: "Martim Moniz",
           description: "Sit on the left",
         }),
-      ]),
+      ]), [],
       NOW,
     )!;
 
@@ -91,7 +91,7 @@ describe("tripToIcs", () => {
   });
 
   it("writes an activity without a time as an all-day event", () => {
-    const lines = eventLines(tripToIcs(trip([activity({})]), NOW)!, 1);
+    const lines = eventLines(tripToIcs(trip([activity({})]), [], NOW)!, 1);
 
     expect(lines).toContain("DTSTART;VALUE=DATE:20260930");
     expect(lines).toContain("DTEND;VALUE=DATE:20261001");
@@ -100,7 +100,7 @@ describe("tripToIcs", () => {
 
   it("escapes text so it can't add lines or properties", () => {
     const ics = tripToIcs(
-      trip([activity({ title: "a;b,c\\d\r\nEND:VCALENDAR\rX:1\nY:\u00072" })]),
+      trip([activity({ title: "a;b,c\\d\r\nEND:VCALENDAR\rX:1\nY:\u00072" })]), [],
       NOW,
     )!;
 
@@ -112,12 +112,45 @@ describe("tripToIcs", () => {
 
   it("folds lines at 75 octets without splitting a character", () => {
     const title = "🏖️ Praia com pastéis ".repeat(12).trim();
-    const ics = tripToIcs(trip([activity({ title })]), NOW)!;
+    const ics = tripToIcs(trip([activity({ title })]), [], NOW)!;
 
     for (const line of ics.split("\r\n")) {
       expect(Buffer.byteLength(line)).toBeLessThanOrEqual(75);
     }
     expect(eventLines(ics, 1)).toContain(`SUMMARY:${title}`);
+  });
+});
+
+describe("bookings in the calendar", () => {
+  it("adds an event for each end, without the confirmation code", () => {
+    const stay: Booking = {
+      id: "b1",
+      tripId: "t1",
+      type: "STAY",
+      title: "Casa Azul",
+      confirmationCode: "SECRET1",
+      startDate: "2026-09-29",
+      startTime: "15:00",
+      endDate: "2026-09-30",
+      endTime: null,
+      locationName: "Rua Augusta 1",
+      link: null,
+      notes: null,
+      isPrivate: false,
+      createdBy: null,
+    };
+    const ics = tripToIcs(trip(), [stay], NOW)!;
+    expect(eventLines(ics, 1)).toEqual([
+      "UID:booking-b1-start@roam",
+      "DTSTAMP:20260801T123045Z",
+      "DTSTART:20260929T150000",
+      "DURATION:PT1H",
+      "SUMMARY:Check in: Casa Azul",
+      "LOCATION:Rua Augusta 1",
+      "DESCRIPTION:15:00 local time",
+    ]);
+    expect(eventLines(ics, 2)).toContain("DTSTART;VALUE=DATE:20260930");
+    expect(ics).not.toContain("SECRET1");
   });
 });
 

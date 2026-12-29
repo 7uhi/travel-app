@@ -10,18 +10,10 @@ import { AddToItineraryDialog } from "@/components/ideas/AddToItineraryDialog";
 import { IdeaDialog } from "@/components/ideas/IdeaDialog";
 import { formatCurrency } from "@/lib/format";
 import { hasVoted } from "@/lib/ideas";
+import { linkLabel } from "@/lib/links";
 import type { ActivityIdeaWithVotes } from "@/types";
 
 const MAX_VISIBLE_VOTERS = 6;
-
-/** "https://www.getyourguide.com/x/y" → "getyourguide.com" */
-function linkLabel(link: string): string {
-  try {
-    return new URL(link).hostname.replace(/^www\./, "");
-  } catch {
-    return "Link";
-  }
-}
 
 /**
  * One idea in the voting pool: interest toggle + voter avatars for every

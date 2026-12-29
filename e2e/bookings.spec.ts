@@ -1,0 +1,105 @@
+import { expect, test } from "./fixtures";
+import { createUser } from "./seed";
+
+test("bookings show on their tab and on the itinerary, private ones only to their owner", async ({
+  page,
+  db,
+  signIn,
+}, testInfo) => {
+  const [owner, friend] = [await createUser(db, "Bea Booker"), await createUser(db, "Finn Friend")];
+  const trip = await db.trip.create({
+    data: {
+      title: "Booking trip",
+      destination: "Lisbon, Portugal",
+      startDate: new Date("2030-06-01T00:00:00.000Z"),
+      endDate: new Date("2030-06-02T00:00:00.000Z"),
+      days: {
+        create: [
+          {
+            date: new Date("2030-06-01T00:00:00.000Z"),
+            activities: {
+              create: { title: "Dinner in Alfama", time: new Date("2030-06-01T20:00:00.000Z") },
+            },
+          },
+          { date: new Date("2030-06-02T00:00:00.000Z") },
+        ],
+      },
+      members: {
+        create: [
+          { userId: owner.id, role: "OWNER" },
+          { userId: friend.id, role: "VIEWER" },
+        ],
+      },
+    },
+  });
+  const attach = async (name: string) => {
+    const path = testInfo.outputPath(`${name}.png`);
+    await page.screenshot({ path, fullPage: true });
+    await testInfo.attach(name, { path, contentType: "image/png" });
+  };
+
+  await signIn(owner);
+  await page.goto(`/trips/${trip.id}/bookings`);
+  const add = page.getByRole("button", { name: "Add booking" });
+  const dialog = page.getByRole("dialog", { name: "Add booking" });
+
+  await add.click();
+  await dialog.getByLabel("Type").selectOption("Stay");
+  await dialog.getByLabel("Title").fill("Casa Azul");
+  await dialog.getByLabel("Check in", { exact: true }).fill("2030-06-01");
+  await dialog.getByLabel("Check in time").fill("15:00");
+  await dialog.getByLabel("Check out", { exact: true }).fill("2030-06-02");
+  await dialog.getByLabel("Confirmation number").fill("AZ-991");
+  await dialog.getByLabel("Location").fill("Rua das Flores 12");
+  await dialog.getByLabel("Link").fill("booking.com/azul");
+  await attach("add-booking");
+  await dialog.getByRole("button", { name: "Add booking" }).click();
+  await expect(dialog).toBeHidden();
+
+  await add.click();
+  await dialog.getByLabel("Title").fill("Flight to Lisbon");
+  await dialog.getByLabel("Departs", { exact: true }).fill("2030-06-01");
+  await dialog.getByLabel("Departs time").fill("09:40");
+  await dialog.getByLabel("Arrives", { exact: true }).fill("2030-05-01");
+  await dialog.getByRole("radio", { name: "Only me" }).click();
+  await dialog.getByRole("button", { name: "Add booking" }).click();
+  // A mistake keeps what was typed.
+  await expect(dialog.getByText("The end is before the start.")).toBeVisible();
+  await dialog.getByLabel("Arrives", { exact: true }).fill("2030-06-01");
+  await dialog.getByLabel("Arrives time").fill("12:55");
+  await dialog.getByRole("button", { name: "Add booking" }).click();
+  await expect(dialog).toBeHidden();
+
+  await expect(page.getByRole("heading", { level: 3 })).toHaveText(["Flight to Lisbon", "Casa Azul"]);
+  await expect(page.getByText("Only you", { exact: true })).toBeVisible();
+  await expect(page.getByText("AZ-991")).toBeVisible();
+  await attach("bookings");
+
+  await page.goto(`/trips/${trip.id}`);
+  await expect(page.getByText("1 activity · 3 bookings")).toBeVisible();
+  await expect(
+    page.getByRole("paragraph").filter({ hasText: /^(Departs|Arrives|Check in): / }),
+  ).toHaveText([
+    "Departs: Flight to Lisbon",
+    "Arrives: Flight to Lisbon",
+    "Check in: Casa Azul",
+  ]);
+  await attach("itinerary");
+
+  await page.goto("about:blank");
+  await signIn(friend);
+  await page.goto(`/trips/${trip.id}/bookings`);
+  await expect(page.getByRole("heading", { level: 3 })).toHaveText(["Casa Azul"]);
+  await expect(page.getByRole("button", { name: "Edit Casa Azul" })).toHaveCount(0);
+  await add.click();
+  await expect(dialog.getByText("Only you can see this booking.")).toBeVisible();
+  await expect(dialog.getByRole("radio")).toHaveCount(0);
+  // Pages still loading would sign the friend back in, so leave first.
+  await page.goto("about:blank");
+  await signIn(owner);
+  await page.goto(`/trips/${trip.id}/bookings`);
+  await page.getByRole("button", { name: "Edit Casa Azul" }).click();
+  page.once("dialog", (confirm) => confirm.accept());
+  await page.getByRole("dialog", { name: "Edit booking" }).getByRole("button", { name: "Delete" }).click();
+  await expect(page.getByRole("heading", { level: 3 })).toHaveText(["Flight to Lisbon"]);
+});

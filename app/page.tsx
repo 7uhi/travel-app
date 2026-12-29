@@ -68,7 +68,7 @@ export default async function Home({
           Plan group trips without the group chat chaos
         </h1>
         <p className="mx-auto mt-4 max-w-xl text-base leading-relaxed text-stone-600">
-          Roam keeps your dates, itinerary, ideas, expenses, and packing in one
+          Roam keeps your dates, itinerary, bookings, expenses, and packing in one
           place everyone on the trip can see and shape.
         </p>
 
