@@ -7,7 +7,9 @@ import { reportError } from "@/lib/report-error";
 import { fail, type ActionResult } from "@/lib/action-result";
 import { sortIdeasByVotes } from "@/lib/ideas";
 import { parseIsoDateTime } from "@/lib/dates";
+import { deleteEmptyConversations } from "@/lib/comments";
 import { parseLink } from "@/lib/links";
+import { lockTrip } from "@/lib/membership";
 import { prisma } from "@/lib/prisma";
 import {
   activityIdeaInputSchema,
@@ -153,7 +155,10 @@ export async function deleteIdea(
     const gate = await ideaEditGate(ideaId, userId);
     if ("error" in gate) return fail(gate.error);
 
-    await prisma.activityIdea.delete({ where: { id: ideaId } });
+    await prisma.$transaction(async (tx) => {
+      await tx.activityIdea.delete({ where: { id: ideaId } });
+      await deleteEmptyConversations(tx, gate.tripId);
+    });
 
     revalidatePath(`/trips/${gate.tripId}/ideas`);
     return { success: true, data: { id: ideaId } };
@@ -236,7 +241,7 @@ export async function toggleVote(
 /**
  * Adds an idea to the itinerary: creates an Activity on the given day with
  * the idea's description/location/cost carried over, and stamps the idea's
- * promotedAt. Requires OWNER or EDITOR membership; the day must belong to
+ * promotedAt. Both share one conversation from then on. Requires OWNER or EDITOR membership; the day must belong to
  * the idea's trip.
  */
 export async function promoteIdea(
@@ -294,8 +299,21 @@ export async function promoteIdea(
       return fail("Trip day not found.");
     }
 
-    const [activity] = await prisma.$transaction([
-      prisma.activity.create({
+    const activity = await prisma.$transaction(async (tx) => {
+      // So a first comment being written on the idea right now is seen here.
+      await lockTrip(tx, idea.tripId);
+      const { conversationId } = await tx.activityIdea.findUniqueOrThrow({
+        where: { id: ideaId },
+        select: { conversationId: true },
+      });
+      const conversation = conversationId
+        ? { id: conversationId }
+        : await tx.conversation.create({ data: { tripId: idea.tripId } });
+      await tx.activityIdea.update({
+        where: { id: ideaId },
+        data: { promotedAt: new Date(), conversationId: conversation.id },
+      });
+      return tx.activity.create({
         data: {
           title,
           time,
@@ -306,13 +324,10 @@ export async function promoteIdea(
           mapQuery: idea.mapQuery,
           cost: idea.estimatedCost,
           tripDayId,
+          conversationId: conversation.id,
         },
-      }),
-      prisma.activityIdea.update({
-        where: { id: ideaId },
-        data: { promotedAt: new Date() },
-      }),
-    ]);
+      });
+    });
 
     revalidatePath(`/trips/${idea.tripId}`);
     revalidatePath(`/trips/${idea.tripId}/ideas`);

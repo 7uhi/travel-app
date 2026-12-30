@@ -8,7 +8,7 @@ import type { SkipNotes } from "@/lib/preference-summary";
 import { bookingStops } from "@/lib/bookings";
 import { todayIndex } from "@/lib/day-plan";
 import { itineraryTotals } from "@/lib/trip-header";
-import type { Booking, TripAvailability, TripHeaderData, TripWithDays } from "@/types";
+import type { Booking, CommentCounts, TripAvailability, TripHeaderData, TripWithDays } from "@/types";
 
 /**
  * The Plan page: the day-by-day plan — or, while
@@ -25,6 +25,7 @@ export function TripDashboard({
   bookings = [],
   hasMap = false,
   skipNotes,
+  comments,
 }: {
   trip: TripWithDays;
   /** From getTripHeader; missing for the static /preview sample. */
@@ -40,6 +41,8 @@ export function TripDashboard({
   hasMap?: boolean;
   /** What to say beside activities that a member would skip. */
   skipNotes?: SkipNotes;
+  /** Missing in the sample trip, which nobody can comment on. */
+  comments?: CommentCounts;
 }) {
   const summary = header ?? headerFromTrip(trip);
 
@@ -71,6 +74,7 @@ export function TripDashboard({
             currency={trip.currency}
             destination={trip.destination}
             skipNotes={skipNotes}
+            comments={comments}
             canEdit={summary.role === "OWNER" || summary.role === "EDITOR"}
           />
         </>

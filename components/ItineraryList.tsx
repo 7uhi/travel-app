@@ -6,6 +6,7 @@ import { Info, Pencil, Plus } from "lucide-react";
 
 import { BOOKING_ICONS } from "@/components/bookings/icons";
 import { JourneyCard } from "@/components/bookings/JourneyCard";
+import { CommentsButton } from "@/components/comments/CommentsButton";
 import { DayToggle } from "@/components/itinerary/DayToggle";
 import { ActivityDialog } from "@/components/itinerary/ActivityDialog";
 import { activityType } from "@/lib/activity-types";
@@ -15,7 +16,7 @@ import { dayColor, minutes } from "@/lib/day-plan";
 import { formatCurrency, formatMonthDay, formatTime, formatWeekday } from "@/lib/format";
 import { mapsSearchUrl } from "@/lib/maps";
 import type { SkipNotes } from "@/lib/preference-summary";
-import type { Activity, Booking, TripDayWithActivities } from "@/types";
+import type { Activity, Booking, CommentCounts, TripDayWithActivities } from "@/types";
 
 interface ItineraryListProps {
   days: TripDayWithActivities[];
@@ -32,6 +33,8 @@ interface ItineraryListProps {
   canEdit?: boolean;
   /** What to say beside activities that a member would skip. */
   skipNotes?: SkipNotes;
+  /** Without them, such as in the sample trip, there's no commenting. */
+  comments?: CommentCounts;
 }
 
 interface DialogState {
@@ -54,6 +57,7 @@ export function ItineraryList({
   destination = null,
   canEdit = false,
   skipNotes = {},
+  comments,
 }: ItineraryListProps) {
   const [picked, setPicked] = useState(initialDay);
   const [dialog, setDialog] = useState<DialogState | null>(null);
@@ -86,23 +90,31 @@ export function ItineraryList({
         aria-label="Days"
         className="relative -mx-4 flex gap-2 overflow-x-auto px-4 [scrollbar-width:none] sm:-mx-6 sm:px-6 md:hidden"
       >
-        {days.map((day, index) => (
-          <button
-            key={day.id}
-            type="button"
-            onClick={() => setPicked(index)}
-            aria-pressed={index === current}
-            aria-label={`${formatWeekday(day.date)}, ${formatMonthDay(day.date)}`}
-            className={`${dayColor(index)} min-w-[4.5rem] flex-1 rounded-t-2xl bg-(--day-tint) dark:rounded-2xl pb-2 pt-2 text-center text-(--day) focus-visible:outline-2 focus-visible:-outline-offset-4 focus-visible:outline-current aria-pressed:bg-(--day) aria-pressed:text-page`}
-          >
-            <span className="block text-[0.95rem] font-semibold leading-5">
-              {formatWeekday(day.date, "short")}
-            </span>
-            <span className="block font-display text-2xl font-bold leading-7">
-              {new Date(day.date).getUTCDate()}
-            </span>
-          </button>
-        ))}
+        {days.map((day, index) => {
+          const unread = unreadOn(day, comments);
+          return (
+            <button
+              key={day.id}
+              type="button"
+              onClick={() => setPicked(index)}
+              aria-pressed={index === current}
+              aria-label={`${formatWeekday(day.date)}, ${formatMonthDay(day.date)}${
+                unread > 0 ? `, ${newComments(unread)}` : ""
+              }`}
+              className={`${dayColor(index)} relative min-w-[4.5rem] flex-1 rounded-t-2xl bg-(--day-tint) dark:rounded-2xl pb-2 pt-2 text-center text-(--day) focus-visible:outline-2 focus-visible:-outline-offset-4 focus-visible:outline-current aria-pressed:bg-(--day) aria-pressed:text-page`}
+            >
+              <span className="block text-[0.95rem] font-semibold leading-5">
+                {formatWeekday(day.date, "short")}
+              </span>
+              <span className="block font-display text-2xl font-bold leading-7">
+                {new Date(day.date).getUTCDate()}
+              </span>
+              {unread > 0 && (
+                <span className="absolute right-2.5 top-2.5 size-2 rounded-full bg-current" />
+              )}
+            </button>
+          );
+        })}
       </div>
 
       <ol className="-mx-4 sm:-mx-6 md:mx-0 md:space-y-2.5">
@@ -116,6 +128,7 @@ export function ItineraryList({
             currency={currency}
             destination={destination}
             skipNotes={skipNotes}
+            comments={comments}
             onAdd={canEdit ? () => setDialog({ day, activity: null }) : undefined}
             onEdit={canEdit ? (activity) => setDialog({ day, activity }) : undefined}
           />
@@ -141,6 +154,10 @@ export function ItineraryList({
 
 const isoDay = (day: TripDayWithActivities) => day.date.slice(0, 10);
 
+const unreadOn = (day: TripDayWithActivities, comments: CommentCounts = {}) =>
+  day.activities.reduce((sum, { id }) => sum + (comments[id]?.unread ?? 0), 0);
+const newComments = (count: number) => `${count} new comment${count === 1 ? "" : "s"}`;
+
 function DayBoard({
   day,
   className,
@@ -149,6 +166,7 @@ function DayBoard({
   currency,
   destination,
   skipNotes,
+  comments,
   onAdd,
   onEdit,
 }: {
@@ -159,6 +177,7 @@ function DayBoard({
   currency: string;
   destination: string | null;
   skipNotes: SkipNotes;
+  comments?: CommentCounts;
   /** Missing for people who can't change the plan. */
   onAdd?: () => void;
   onEdit?: (activity: Activity) => void;
@@ -177,6 +196,7 @@ function DayBoard({
   let number = 0;
   for (const row of rows) if (row.activity) row.number = ++number;
 
+  const unread = unreadOn(day, comments);
   const contentId = useId();
   // An empty day is a single line already.
   const closed = useDaysClosed([day.id]) && rows.length > 0;
@@ -220,6 +240,11 @@ function DayBoard({
               )
               .join(", ")}
           </p>
+          {unread > 0 && (
+            <p className="ml-auto shrink-0 text-sm font-semibold text-(--day)">
+              {newComments(unread)}
+            </p>
+          )}
           {cost > 0 && (
             <p className="shrink-0 font-semibold tabular-nums">{formatCurrency(cost, currency)}</p>
           )}
@@ -245,6 +270,7 @@ function DayBoard({
                   currency={currency}
                   destination={destination}
                   skipNotes={skipNotes}
+                  comments={comments}
                   onEdit={onEdit && (() => onEdit(activity))}
                 />
               ) : stop.kind === "journey" ? (
@@ -295,6 +321,13 @@ const timeClass = "md:col-start-1 md:row-start-1 md:tabular-nums";
 const placeClass =
   "underline decoration-current/40 underline-offset-2 hover:decoration-current md:col-start-2 md:justify-self-start";
 
+const rowButtonClass = "flex h-9 items-center justify-center rounded-full transition md:h-8";
+const plainButtonClass =
+  "hover:bg-black/15 md:text-stone-600 md:hover:bg-card md:hover:text-ink";
+/** With a mouse, it shows up once the row is pointed at. */
+const quietButtonClass =
+  "md:pointer-fine:opacity-0 md:pointer-fine:group-hover:opacity-100 md:pointer-fine:focus-visible:opacity-100";
+
 /** One end of a booking, such as a check-in; details are on the Bookings page. */
 function BookingRow({ moment, href }: { moment: BookingMoment; href: string | null }) {
   const Icon = BOOKING_ICONS[moment.booking.type];
@@ -331,6 +364,7 @@ function ActivityRow({
   currency,
   destination,
   skipNotes,
+  comments,
   onEdit,
 }: {
   activity: Activity;
@@ -338,10 +372,12 @@ function ActivityRow({
   currency: string;
   destination: string | null;
   skipNotes: SkipNotes;
+  comments?: CommentCounts;
   onEdit?: () => void;
 }) {
   const type = activityType(activity);
   const note = type && skipNotes[type];
+  const count = comments?.[activity.id];
   return (
     <li className="group relative flex gap-3.5 py-3 md:gap-3 md:py-2">
       <span aria-hidden className={markerClass}>
@@ -384,15 +420,32 @@ function ActivityRow({
         )}
       </div>
 
-      {onEdit && (
-        <button
-          type="button"
-          onClick={onEdit}
-          aria-label={`Edit ${activity.title}`}
-          className="-mr-2 flex size-9 shrink-0 items-center justify-center self-start rounded-full transition hover:bg-black/15 md:-mr-1.5 md:size-8 md:text-stone-600 md:hover:bg-card md:hover:text-ink md:pointer-fine:opacity-0 md:pointer-fine:group-hover:opacity-100 md:pointer-fine:focus-visible:opacity-100"
-        >
-          <Pencil size={16} aria-hidden />
-        </button>
+      {(comments || onEdit) && (
+        <div className="-mr-2 flex shrink-0 self-start md:-mr-1.5">
+          {comments && (
+            <CommentsButton
+              target={{ activityId: activity.id }}
+              title={activity.title}
+              count={count}
+              // One width with or without a count, so the costs line up.
+              className={`${rowButtonClass} min-w-9 gap-1 px-2 md:min-w-11 ${
+                count?.unread
+                  ? "bg-(--dot) text-(--on-dot) hover:opacity-90 md:bg-(--day) md:text-page"
+                  : `${plainButtonClass} ${count ? "" : quietButtonClass}`
+              }`}
+            />
+          )}
+          {onEdit && (
+            <button
+              type="button"
+              onClick={onEdit}
+              aria-label={`Edit ${activity.title}`}
+              className={`${rowButtonClass} w-9 md:w-8 ${plainButtonClass} ${quietButtonClass}`}
+            >
+              <Pencil size={16} aria-hidden />
+            </button>
+          )}
+        </div>
       )}
     </li>
   );

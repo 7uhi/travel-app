@@ -36,8 +36,8 @@ export function TripEmailsSwitch({ on: initial }: { on: boolean }) {
         <span>
           <span className="font-medium">Email me about my trips</span>
           <span className="mt-0.5 block text-stone-600">
-            Reminders to answer, news when dates or a destination are picked, and
-            a note before a trip starts. One email a day at most.
+            Reminders to answer, news such as picked dates or new comments, and a
+            note before a trip starts. One email a day at most.
           </span>
         </span>
       </label>

@@ -5,6 +5,7 @@ import type {
   ActivityIdeaInput,
   ActivityInput,
   BookingInput,
+  CommentTarget,
   ExpenseInput,
   PackingItemInput,
   PackingTemplateInput,
@@ -163,6 +164,13 @@ export const pollInputSchema: z.ZodType<PollInput> = z.object({
   multiple: z.boolean(),
   closing: pollClosingSchema,
 });
+
+export const commentTargetSchema: z.ZodType<CommentTarget> = z.union([
+  z.strictObject({ activityId: id }),
+  z.strictObject({ ideaId: id }),
+]);
+
+export const commentTextSchema = text;
 
 export const pollVotesSchema = z.array(id).max(100);
 

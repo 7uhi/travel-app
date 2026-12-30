@@ -2,6 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { setTripEmails } from "@/actions/account";
 import { setTripDates } from "@/actions/availability";
+import { addComment, openComments } from "@/actions/comments";
 import { updateTripDetails } from "@/actions/trip";
 import { GET } from "@/app/api/cron/reminders/route";
 import { POST } from "@/app/api/unsubscribe/route";
@@ -9,7 +10,7 @@ import { lockTrip, removeFromTrip } from "@/lib/membership";
 import { prisma } from "@/lib/prisma";
 import { verifyUnsubscribe } from "@/lib/reminders/unsubscribe";
 
-import { seedMember, seedPollTrip, seedTrip, seedTripWithRoles, seedUser } from "./factories";
+import { seedActivity, seedMember, seedPollTrip, seedTrip, seedTripWithRoles, seedUser } from "./factories";
 import { actAs } from "./helpers";
 
 vi.mock("@/auth", () => ({ signOut: vi.fn() }));
@@ -68,6 +69,31 @@ describe("the daily reminders run", () => {
     expect(await run()).toEqual({ sent: 0, failed: 0, postponed: 0 });
     expect(emails().map((e) => e.to[0]).sort()).toEqual([owner.email, friend.email].sort());
     expect(emails()[0].text).toContain(`https://roam.example/trips/${trip.id}`);
+  });
+
+  it("mentions a comment to those who haven't read it, once", async () => {
+    const [owner, friend] = [await seedUser(), await seedUser({ name: "Finn" })];
+    const trip = await seedTrip({ ownerId: owner.id, startDate: inDays(30) });
+    await seedMember(trip.id, friend.id, "VIEWER");
+    const activity = await seedActivity(trip.days[0].id, "Tram 28 ride");
+    actAs(friend.id);
+    await addComment({ activityId: activity.id }, "Too crowded?");
+
+    expect(await run()).toMatchObject({ sent: 1 });
+    expect(emails()[0]).toMatchObject({
+      to: [owner.email],
+      subject: "Lisbon long weekend has a new comment",
+      text: expect.stringContaining("Finn wrote about Tram 28 ride."),
+    });
+    expect(emails()[0].text).not.toContain("Too crowded?");
+
+    await prisma.user.updateMany({ data: { lastTripEmailOn: null } });
+    expect(await run()).toMatchObject({ sent: 0 });
+
+    await addComment({ activityId: activity.id }, "Or go early");
+    actAs(owner.id);
+    await openComments({ activityId: activity.id });
+    expect(await run()).toMatchObject({ sent: 0 });
   });
 
   it("does nothing for a wrong secret or while switched off", async () => {

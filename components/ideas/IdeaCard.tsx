@@ -6,12 +6,13 @@ import { CalendarPlus, ExternalLink, Heart, MapPin, Pencil } from "lucide-react"
 
 import { toggleVote } from "@/actions/activity-ideas";
 import { Avatar } from "@/components/Avatar";
+import { CommentsButton } from "@/components/comments/CommentsButton";
 import { AddToItineraryDialog } from "@/components/ideas/AddToItineraryDialog";
 import { IdeaDialog } from "@/components/ideas/IdeaDialog";
 import { formatCurrency } from "@/lib/format";
 import { hasVoted } from "@/lib/ideas";
 import { linkLabel } from "@/lib/links";
-import type { ActivityIdeaWithVotes } from "@/types";
+import type { ActivityIdeaWithVotes, CommentCount } from "@/types";
 
 const MAX_VISIBLE_VOTERS = 6;
 
@@ -26,6 +27,7 @@ export function IdeaCard({
   currency,
   destination,
   days,
+  comments,
 }: {
   idea: ActivityIdeaWithVotes;
   currentUserId: string | null;
@@ -33,6 +35,7 @@ export function IdeaCard({
   currency: string;
   destination: string | null;
   days: { id: string; date: string }[];
+  comments?: CommentCount;
 }) {
   const [editOpen, setEditOpen] = useState(false);
   const [promoteOpen, setPromoteOpen] = useState(false);
@@ -123,7 +126,7 @@ export function IdeaCard({
         </p>
       )}
 
-      <div className="mt-3 flex items-center justify-between gap-4">
+      <div className="mt-3 flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
         {idea.votes.length > 0 ? (
           <div className="flex items-center">
             <div className="flex -space-x-2">
@@ -143,28 +146,40 @@ export function IdeaCard({
           <span className="text-xs text-stone-500">No votes yet</span>
         )}
 
-        {canEdit && (
-          <div className="flex shrink-0 items-center gap-1.5">
-            <button
-              type="button"
-              onClick={() => setEditOpen(true)}
-              aria-label="Edit idea"
-              className="rounded-full p-1.5 text-stone-500 transition-colors hover:bg-stone-200 hover:text-ink"
-            >
-              <Pencil size={15} />
-            </button>
-            <button
-              type="button"
-              onClick={() => setPromoteOpen(true)}
-              disabled={days.length === 0}
-              title={days.length === 0 ? "Set trip dates first" : undefined}
-              className="flex items-center gap-1.5 rounded-full border border-stone-200 px-3 py-1.5 text-xs font-medium text-stone-600 transition-colors hover:text-ink disabled:cursor-not-allowed disabled:opacity-50"
-            >
-              <CalendarPlus size={13} />
-              Add to itinerary
-            </button>
-          </div>
-        )}
+        <div className="ml-auto flex shrink-0 items-center gap-1.5">
+          <CommentsButton
+            target={{ ideaId: idea.id }}
+            title={idea.title}
+            count={comments}
+            className={`flex h-7 min-w-7 items-center justify-center gap-1 rounded-full transition-colors ${
+              comments?.unread
+                ? "bg-brand px-2.5 text-page hover:bg-brand-dark"
+                : "px-1.5 text-stone-500 hover:bg-stone-200 hover:text-ink"
+            }`}
+          />
+          {canEdit && (
+            <>
+              <button
+                type="button"
+                onClick={() => setEditOpen(true)}
+                aria-label="Edit idea"
+                className="rounded-full p-1.5 text-stone-500 transition-colors hover:bg-stone-200 hover:text-ink"
+              >
+                <Pencil size={15} />
+              </button>
+              <button
+                type="button"
+                onClick={() => setPromoteOpen(true)}
+                disabled={days.length === 0}
+                title={days.length === 0 ? "Set trip dates first" : undefined}
+                className="flex items-center gap-1.5 rounded-full border border-stone-200 px-3 py-1.5 text-xs font-medium text-stone-600 transition-colors hover:text-ink disabled:cursor-not-allowed disabled:opacity-50"
+              >
+                <CalendarPlus size={13} />
+                Add to itinerary
+              </button>
+            </>
+          )}
+        </div>
       </div>
 
       {editOpen && (

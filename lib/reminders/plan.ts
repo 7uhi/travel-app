@@ -10,7 +10,7 @@ const DAY_MS = 86_400_000;
 /** How many days before a trip its heads-up goes out. */
 const UPCOMING_DAYS = 3;
 /** News older than this is no longer news, for example after a pause in sending. */
-const NEWS_DAYS = 3;
+export const NEWS_DAYS = 3;
 /** Time to answer unprompted after joining, then between reminders. */
 const FIRST_NUDGE_DAYS = 2;
 const NUDGE_GAP_DAYS = 7;
@@ -34,6 +34,15 @@ export interface PollFacts {
   leaders: string[];
 }
 
+export interface CommentFacts {
+  createdAt: Date;
+  author: string;
+  /** The activity or idea it's on. */
+  about: string;
+  /** Whether that's still only an idea, so it isn't on the plan. */
+  onIdea: boolean;
+}
+
 export interface TripFacts {
   id: string;
   title: string;
@@ -48,6 +57,8 @@ export interface TripFacts {
   markedDays: boolean;
   answeredQuestions: boolean;
   polls: PollFacts[];
+  /** The comments they haven't read, oldest first. */
+  unreadComments: CommentFacts[];
   /** What earlier emails told them about this trip. */
   sent: { key: string; sentAt: Date }[];
 }
@@ -126,6 +137,9 @@ export function planTrip(trip: TripFacts, now: Date): EmailItem[] {
     .slice(0, MAX_POLL_ITEMS)
     .forEach(add);
 
+  const comments = planComments(trip, now);
+  if (comments) add(comments);
+
   const nudge = planNudge(trip, now);
   if (nudge) add(nudge);
   return items;
@@ -176,6 +190,40 @@ function planPolls(
       },
     ];
   });
+}
+
+const COMMENTS_KEY = "comments:";
+
+/** Unread comments, each mentioned in one email only. */
+function planComments(
+  trip: TripFacts,
+  now: Date,
+): Omit<EmailItem, "tripId" | "tripTitle"> | null {
+  // The key holds when the newest comment in that email was written.
+  const mentioned = trip.sent
+    .filter(({ key }) => key.startsWith(COMMENTS_KEY))
+    .map(({ key }) => Date.parse(key.slice(COMMENTS_KEY.length)));
+  const since = Math.max(now.getTime() - NEWS_DAYS * DAY_MS, ...mentioned);
+  const fresh = trip.unreadComments.filter(({ createdAt }) => createdAt.getTime() > since);
+  const newest = fresh.at(-1);
+  if (!newest) return null;
+
+  const path = `/trips/${trip.id}`;
+  return {
+    kind: "news",
+    key: COMMENTS_KEY + newest.createdAt.toISOString(),
+    headline: `${trip.title} has ${fresh.length === 1 ? "a new comment" : `${fresh.length} new comments`}`,
+    body: `${nameSome(fresh.map((c) => c.author))} wrote about ${nameSome(fresh.map((c) => c.about))}.`,
+    action: fresh.length === 1 ? "Read it" : "Read them",
+    path: fresh.every((c) => c.onIdea) ? `${path}/ideas` : path,
+  };
+}
+
+/** "Ana", "Ana and Ben", "Ana, Ben and 3 more" */
+function nameSome(all: string[]): string {
+  const names = [...new Set(all)];
+  if (names.length <= 2) return names.join(" and ");
+  return `${names[0]}, ${names[1]} and ${names.length - 2} more`;
 }
 
 function planNudge(

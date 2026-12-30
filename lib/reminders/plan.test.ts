@@ -19,6 +19,7 @@ const trip = (facts: Partial<TripFacts> = {}): TripFacts => ({
   markedDays: false,
   answeredQuestions: true,
   polls: [],
+  unreadComments: [],
   sent: [],
   ...facts,
 });
@@ -128,6 +129,45 @@ describe("planTrip", () => {
       expect(first).toEqual(["poll-vote:a", "poll-vote:b", "poll-vote:c"]);
       const sent = first.map((key) => ({ key, sentAt: NOW }));
       expect(keys({ ...many, sent })).toEqual(["poll-vote:d"]);
+    });
+  });
+
+  describe("comments", () => {
+    const comment = (author: string, about: string, createdAt: string, onIdea = false) => ({
+      author,
+      about,
+      createdAt: at(createdAt),
+      onIdea,
+    });
+    const ana = comment("Ana", "Tram 28", "2030-05-09T12:00:00Z");
+    const ben = comment("Ben", "Fado night", "2030-05-10T12:00:00Z", true);
+
+    it("sums up the ones not read yet", () => {
+      expect(planTrip(trip({ unreadComments: [ana] }), NOW)).toMatchObject([
+        {
+          key: "comments:2030-05-09T12:00:00.000Z",
+          headline: "Lisbon weekend has a new comment",
+          body: "Ana wrote about Tram 28.",
+          path: "/trips/t1",
+        },
+      ]);
+      const more = [ana, ana, ben, comment("Cy", "Tram 28", "2030-05-10T13:00:00Z")];
+      expect(planTrip(trip({ unreadComments: more }), NOW)).toMatchObject([
+        {
+          headline: "Lisbon weekend has 4 new comments",
+          body: "Ana, Ben and 1 more wrote about Tram 28 and Fado night.",
+        },
+      ]);
+      expect(planTrip(trip({ unreadComments: [ben] }), NOW)[0].path).toBe("/trips/t1/ideas");
+    });
+
+    it("mentions each one once, and none older than three days", () => {
+      const sent = [{ key: "comments:2030-05-09T12:00:00.000Z", sentAt: NOW }];
+      expect(keys(trip({ unreadComments: [ana], sent }))).toEqual([]);
+      expect(planTrip(trip({ unreadComments: [ana, ben], sent }), NOW)[0].body).toBe(
+        "Ben wrote about Fado night.",
+      );
+      expect(keys(trip({ unreadComments: [comment("Ana", "x", "2030-05-07T12:00:00Z")] }))).toEqual([]);
     });
   });
 
