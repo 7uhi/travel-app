@@ -395,7 +395,13 @@ export function toDestinations(
     const { result_type, state, country, country_code = "" } = area;
     const byState = NAMED_BY_STATE.has(country_code.toLowerCase());
     if (result_type === "city") {
-      add(area.city ?? area.name, [state, country], byState && state ? state : country);
+      const city = area.city ?? area.name;
+      if (byState && city && state && plain(city) === plain(state)) {
+        // "New York" alone would later be looked up as the state.
+        add(`${city} City`, [state, country]);
+      } else {
+        add(city, [state, country], byState && state ? state : country);
+      }
     } else if (result_type === "county") {
       add(area.county ?? area.name, [state, country], byState && state ? state : country);
     } else if (result_type === "state") {
