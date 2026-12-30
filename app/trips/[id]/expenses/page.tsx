@@ -14,6 +14,7 @@ import { AddExpenseButton } from "@/components/expenses/AddExpenseButton";
 import { BalancesPanel } from "@/components/expenses/BalancesPanel";
 import { CurrencyPicker } from "@/components/expenses/CurrencyPicker";
 import { ExpenseList } from "@/components/expenses/ExpenseList";
+import { BudgetPanel } from "@/components/trip/BudgetPanel";
 import { summarizeTripAmounts } from "@/lib/currencies";
 
 export const metadata = { title: "Expenses" };
@@ -90,6 +91,9 @@ export default async function TripExpensesPage({
                 />
               )}
             </div>
+          </div>
+          <div className="mb-5">
+            <BudgetPanel trip={trip} />
           </div>
           <ExpenseList
             expenses={expensesRes.data}

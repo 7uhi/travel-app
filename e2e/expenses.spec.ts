@@ -25,3 +25,20 @@ test("a viewer opens an expense's breakdown without being able to change it", as
   await page.keyboard.press("Escape");
   await expect(dialog).toBeHidden();
 });
+
+test("the owner sets the budget on Expenses, and the plan doesn't show it", async ({ page, db, signIn }) => {
+  const { trip, host } = await seedSharedDinner(db);
+  await signIn(host);
+  await page.goto(`/trips/${trip.id}/expenses`);
+
+  const budget = page.getByRole("region", { name: "Budget" });
+  await budget.getByRole("button", { name: "Set budget" }).click();
+  const dialog = page.getByRole("dialog", { name: "Trip budget" });
+  await dialog.getByLabel("Budget for the whole group").fill("500");
+  await dialog.getByRole("button", { name: "Save" }).click();
+  await expect(budget).toContainText("$30 spent of $500");
+
+  await page.goto(`/trips/${trip.id}`);
+  await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
+  await expect(page.getByRole("region", { name: "Budget" })).toHaveCount(0);
+});
