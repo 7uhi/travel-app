@@ -3,6 +3,7 @@ import { CalendarDays, EyeOff, MapPin } from "lucide-react";
 import { SaveTrip } from "@/components/offline/SavedTrips";
 import { ShareTripButton } from "@/components/ShareTripButton";
 import { Faces, MembersButton } from "@/components/trip/MembersButton";
+import { LiveUpdates } from "@/components/trip/LiveUpdates";
 import { SetDestinationButton } from "@/components/trip/SetDestinationButton";
 import { TripActionsMenu } from "@/components/trip/TripActionsMenu";
 import { TripFrame, TripHeading, tripDetailClass } from "@/components/trip/TripFrame";
@@ -74,6 +75,7 @@ export function TripShell({
     >
       {!sample && (
         <>
+          <LiveUpdates tripId={trip.id} version={trip.version} />
           <SaveTrip tripId={trip.id} renderedAt={Date.now()} />
           <RememberTripName tripId={trip.id} title={trip.title} destination={destination} when={when} />
         </>

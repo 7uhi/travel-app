@@ -26,8 +26,13 @@ export function TripMapView({
   days: string[];
   initial: TripMap;
 }) {
-  const [map, setMap] = useState(initial);
-  const [looking, setLooking] = useState(initial.waiting > 0);
+  // The page is sent again when the trip changes, with a new `initial`.
+  const key = JSON.stringify(initial);
+  const [located, setLocated] = useState({ key, map: initial });
+  const map = located.key === key ? located.map : initial;
+  /** The `initial` whose places were all looked up. */
+  const [lookedUp, setLookedUp] = useState<string | null>(null);
+  const looking = initial.waiting > 0 && lookedUp !== key;
   /** The day shown, or null for the whole trip. */
   const [day, setDay] = useState<number | null>(null);
   /** Ids of the places in the card. */
@@ -44,18 +49,18 @@ export function TripMapView({
         const result = await locateTripPlaces(tripId).catch(() => null);
         if (stopped) return;
         if (!result?.success) break;
-        setMap(result.data);
+        setLocated({ key, map: result.data });
         // Someone may be adding places meanwhile; don't go on forever.
         if (result.data.waiting >= waiting) break;
         waiting = result.data.waiting;
         if (waiting > 0) await new Promise((resolve) => setTimeout(resolve, PAUSE_MS));
       }
-      if (!stopped) setLooking(false);
+      if (!stopped) setLookedUp(key);
     })();
     return () => {
       stopped = true;
     };
-  }, [tripId, initial.waiting]);
+  }, [tripId, key, initial.waiting]);
 
   if (map.places.length === 0) {
     return (

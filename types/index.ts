@@ -732,6 +732,8 @@ export interface TripHeaderData extends Omit<Trip, "createdAt" | "updatedAt"> {
   members: TripFace[];
   /** What each section holds; null for the static /preview demo. */
   sections: TripSections | null;
+  /** Changes with anything on the trip (lib/trip-version.ts); null in the sample. */
+  version: string | null;
 }
 
 export interface TripFace {
