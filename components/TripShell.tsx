@@ -35,7 +35,10 @@ export function TripShell({
 
   return (
     <div
-      className={`mx-auto max-w-7xl px-4 pt-4 sm:px-6 md:pb-14 md:pt-4 ${sample ? "pb-10" : "pb-28"}`}
+      className={`mx-auto px-4 pt-4 sm:px-6 md:pb-14 md:pt-4 ${
+        // The sample has no section list beside it, so it needs less room.
+        sample ? "max-w-3xl pb-10" : "max-w-5xl pb-28"
+      }`}
     >
       {!sample && <TopNav activeTab="trips" within />}
 
@@ -90,7 +93,7 @@ export function TripShell({
       {sample ? (
         <main className="mt-6">{children}</main>
       ) : (
-        <div className="mt-5 md:mt-6 md:grid md:grid-cols-[13.5rem_minmax(0,1fr)] md:items-start md:gap-7">
+        <div className="mt-5 md:mt-6 md:grid md:grid-cols-[13.5rem_minmax(0,1fr)] md:items-start md:gap-6">
           <div className="hidden space-y-5 md:sticky md:top-6 md:block">
             <nav aria-label="Trip sections">
               <SectionList tripId={trip.id} activeTab={activeTab} status={status} />

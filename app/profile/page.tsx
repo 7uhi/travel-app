@@ -28,6 +28,7 @@ export default async function ProfilePage() {
     <HomeShell
       activeTab="profile"
       title="Travel profile"
+      narrow
       action={
         profile && (
           <Link href={EDIT_PROFILE_PATH} className={primaryButtonClass}>

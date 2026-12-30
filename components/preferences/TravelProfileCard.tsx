@@ -40,11 +40,11 @@ export function TravelProfileCard({ profile }: { profile: TravelProfileSummary |
 
   return (
     <div className="mt-6 rounded-2xl bg-stone-100 p-5">
-      <ul className="sm:columns-2 sm:gap-x-10">
+      <ul>
         {PROFILE_QUESTIONS.map((question) => {
           const summary = summarizeAnswer(question, answers[question.id]);
           return (
-            <li key={question.id} className="break-inside-avoid">
+            <li key={question.id}>
               <Link
                 href={`${EDIT_PROFILE_PATH}&q=${encodeURIComponent(question.id)}`}
                 className="group flex min-h-11 items-baseline justify-between gap-4 border-b border-stone-200 py-2.5 text-sm"

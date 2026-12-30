@@ -66,54 +66,56 @@ export default async function TripExpensesPage({
 
   return (
     <TripShell trip={trip} activeTab="expenses">
-      <section className="grid grid-cols-1 items-start gap-8 xl:grid-cols-3">
-        {/* min-w-0 on both columns: a grid item is otherwise as wide as its
-            longest unbreakable line — a truncated expense title or name —
-            which pushed the page sideways on phones. */}
-        <div className="min-w-0 xl:col-span-2">
-          <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
-            <h2 className="font-display font-bold text-2xl">Expenses</h2>
-            <div className="flex min-w-0 max-w-full flex-wrap items-center gap-3">
-              {role === "OWNER" && (
-                <CurrencyPicker
-                  tripId={trip.id}
-                  currency={trip.currency}
-                  example={amounts.example}
-                  fractional={amounts.fractional}
-                />
-              )}
-              {canEdit && currentUserId && (
-                <AddExpenseButton
-                  tripId={trip.id}
-                  currency={trip.currency}
-                  members={members}
-                  currentUserId={currentUserId}
-                />
-              )}
-            </div>
+      <section>
+        <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
+          <h2 className="font-display font-bold text-2xl">Expenses</h2>
+          <div className="flex min-w-0 max-w-full flex-wrap items-center gap-3">
+            {role === "OWNER" && (
+              <CurrencyPicker
+                tripId={trip.id}
+                currency={trip.currency}
+                example={amounts.example}
+                fractional={amounts.fractional}
+              />
+            )}
+            {canEdit && currentUserId && (
+              <AddExpenseButton
+                tripId={trip.id}
+                currency={trip.currency}
+                members={members}
+                currentUserId={currentUserId}
+              />
+            )}
           </div>
-          <div className="mb-5">
-            <BudgetPanel trip={trip} />
-          </div>
-          <ExpenseList
-            expenses={expensesRes.data}
-            currency={trip.currency}
-            members={members}
-            currentUserId={currentUserId}
-            isOwner={role === "OWNER"}
-          />
         </div>
+        <div className="mb-5">
+          <BudgetPanel trip={trip} />
+        </div>
+        <div className="grid grid-cols-1 items-start gap-8 lg:grid-cols-[minmax(0,1fr)_16.5rem] lg:gap-4">
+          {/* min-w-0 on both columns: a grid item is otherwise as wide as its
+              longest unbreakable line — a truncated expense title or name —
+              which pushed the page sideways on phones. */}
+          <div className="min-w-0">
+            <ExpenseList
+              expenses={expensesRes.data}
+              currency={trip.currency}
+              members={members}
+              currentUserId={currentUserId}
+              isOwner={role === "OWNER"}
+            />
+          </div>
 
-        <aside className="min-w-0 xl:sticky xl:top-8">
-          <BalancesPanel
-            tripId={trip.id}
-            balances={balancesRes.data}
-            settlements={settlementsRes.data}
-            members={members}
-            currentUserId={currentUserId}
-            role={role}
-          />
-        </aside>
+          <aside className="min-w-0 lg:sticky lg:top-6">
+            <BalancesPanel
+              tripId={trip.id}
+              balances={balancesRes.data}
+              settlements={settlementsRes.data}
+              members={members}
+              currentUserId={currentUserId}
+              role={role}
+            />
+          </aside>
+        </div>
       </section>
     </TripShell>
   );

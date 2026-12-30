@@ -44,7 +44,7 @@ export default async function TripBookingsPage({
               : "No bookings yet. You can add your own, and only you will see them."}
           </div>
         ) : (
-          <ul className="grid grid-cols-1 gap-3 xl:grid-cols-2">
+          <ul className="grid grid-cols-1 gap-3 lg:grid-cols-2">
             {bookings.map((booking) => (
               <BookingCard
                 key={booking.id}
