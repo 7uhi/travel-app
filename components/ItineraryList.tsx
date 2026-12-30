@@ -35,8 +35,8 @@ interface DialogState {
 
 /**
  * The plan, a color per day. A phone shows one day at a time, filled with its
- * color, under a row of day buttons; wider screens show the days side by
- * side. It's one set of markup, so an open dialog survives turning the phone.
+ * color, under a row of day buttons; wider screens list every day, with its
+ * date on the left. It's one set of markup, so an open dialog survives turning the phone.
  */
 export function ItineraryList({
   days,
@@ -97,14 +97,7 @@ export function ItineraryList({
         ))}
       </div>
 
-      <ol
-        className={`-mx-4 sm:-mx-6 md:mx-0 md:grid md:items-start md:gap-3.5 ${
-          // A short trip's days grow to fill the row, up to a comfortable width.
-          days.length < 4
-            ? "md:grid-cols-[repeat(auto-fit,minmax(14rem,1fr))]"
-            : "md:grid-cols-[repeat(auto-fill,minmax(14rem,1fr))]"
-        }`}
-      >
+      <ol className="-mx-4 sm:-mx-6 md:mx-0 md:space-y-2.5">
         {days.map((day, index) => (
           <DayBoard
             key={day.id}
@@ -171,10 +164,10 @@ function DayBoard({
 
   return (
     <li
-      className={`${className} min-h-[26rem] min-w-0 flex-col overflow-hidden bg-(--panel) text-(--on-panel) max-md:dark:mt-3.5 max-md:dark:rounded-t-3xl md:min-h-0 md:w-full md:max-w-md md:rounded-3xl md:bg-(--day-tint) md:text-ink`}
+      className={`${className} min-h-[26rem] min-w-0 flex-col overflow-hidden bg-(--panel) text-(--on-panel) max-md:dark:mt-3.5 max-md:dark:rounded-t-3xl md:min-h-0 md:flex-row md:rounded-2xl md:bg-(--day-tint) md:text-ink`}
     >
-      <div className="flex items-end justify-between gap-3 px-5 pt-4 text-(--panel-head) md:bg-(--day) md:px-4 md:py-3 md:text-page">
-        <h3 className="min-w-0 font-display text-[2rem] font-bold leading-none md:text-2xl md:leading-none">
+      <div className="flex items-end justify-between gap-3 px-5 pt-4 text-(--panel-head) md:w-36 md:shrink-0 md:flex-col md:items-start md:justify-start md:gap-1.5 md:bg-(--day) md:px-4 md:py-3.5 md:text-page">
+        <h3 className="min-w-0 font-display text-[2rem] font-bold leading-none md:text-xl md:leading-none">
           <span className="mb-1 block font-sans text-sm font-semibold leading-none">
             {formatMonthDay(day.date)}
           </span>
@@ -187,9 +180,13 @@ function DayBoard({
         )}
       </div>
 
-      <div className="flex flex-1 flex-col px-5 pb-6 pt-3 md:px-3.5 md:pb-3.5 md:pt-2">
+      <div
+        className={`flex min-w-0 flex-1 flex-col px-5 pb-6 pt-3 md:px-4 md:py-2 ${
+          rows.length === 0 ? "md:flex-row md:items-center md:justify-between md:gap-4" : ""
+        }`}
+      >
         {rows.length === 0 ? (
-          <p className="py-3">Nothing planned yet.</p>
+          <p className="py-3 md:py-0 md:text-stone-700">Nothing planned yet.</p>
         ) : (
           <ul>
             {rows.map(({ stop, activity, number }) =>
@@ -203,7 +200,7 @@ function DayBoard({
                   onEdit={onEdit && (() => onEdit(activity))}
                 />
               ) : stop.kind === "journey" ? (
-                <li key={stop.key} className="py-2">
+                <li key={stop.key} className="py-2 md:max-w-md">
                   <JourneyCard booking={stop.booking} day={isoDay(day)} href={bookingsHref} />
                 </li>
               ) : (
@@ -214,11 +211,11 @@ function DayBoard({
         )}
 
         {onAdd && (
-          <div className="mt-auto pt-4 md:mt-0 md:pt-2">
+          <div className={`mt-auto pt-4 md:mt-0 md:shrink-0 md:pt-0 ${rows.length > 0 ? "md:py-1.5" : ""}`}>
             <button
               type="button"
               onClick={onAdd}
-              className="flex min-h-12 w-full items-center justify-center gap-1.5 rounded-full bg-(--dot) px-4 font-semibold text-(--on-dot) transition-opacity hover:opacity-90 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-current md:min-h-11 md:bg-card md:text-(--day) md:transition-colors md:hover:bg-(--day) md:hover:text-page md:hover:opacity-100"
+              className="flex min-h-12 w-full items-center justify-center gap-1.5 rounded-full bg-(--dot) px-4 font-semibold text-(--on-dot) transition-opacity hover:opacity-90 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-current md:min-h-9 md:w-auto md:whitespace-nowrap md:bg-card md:pl-3 md:pr-4 md:text-sm md:text-(--day) md:transition-colors md:hover:bg-(--day) md:hover:text-page md:hover:opacity-100"
             >
               <Plus size={20} aria-hidden />
               <span>
@@ -237,29 +234,42 @@ function DayBoard({
 const markerClass =
   "flex size-9 shrink-0 items-center justify-center rounded-full bg-(--dot) font-display text-lg font-bold text-(--on-dot) md:size-8 md:bg-(--day) md:text-base md:text-page";
 
-const detailClass = "mt-0.5 text-[0.95rem] leading-snug md:text-sm md:text-stone-700";
+/*
+ * A row's text. On a phone the time and place share a line under the title;
+ * on wider screens md:contents puts the time in a column of its own.
+ */
+const rowTextClass =
+  "min-w-0 flex-1 pt-1 md:grid md:grid-cols-[4.25rem_minmax(0,1fr)_auto] md:gap-x-3";
+const titleClass = "font-semibold leading-snug md:col-start-2 md:row-start-1";
+const detailClass =
+  "mt-0.5 text-[0.95rem] leading-snug md:contents md:text-sm md:leading-normal md:text-stone-700";
+const timeClass = "md:col-start-1 md:row-start-1 md:tabular-nums";
+const placeClass =
+  "underline decoration-current/40 underline-offset-2 hover:decoration-current md:col-start-2 md:justify-self-start";
 
 /** One end of a booking, such as a check-in; details are on the Bookings page. */
 function BookingRow({ moment, href }: { moment: BookingMoment; href: string | null }) {
   const Icon = BOOKING_ICONS[moment.booking.type];
   return (
-    <li className="flex gap-3.5 py-3 md:gap-2.5 md:py-2.5">
+    <li className="flex gap-3.5 py-3 md:gap-3 md:py-2">
       <span aria-hidden className={markerClass}>
         <Icon size={18} />
       </span>
-      <div className="min-w-0 flex-1 pt-1">
-        <p className="font-semibold leading-snug">{moment.label}</p>
+      <div className={rowTextClass}>
+        <p className={titleClass}>{moment.label}</p>
         <p className={detailClass}>
-          {moment.time ? `${moment.time}, ` : ""}
+          {moment.time && (
+            <span className={timeClass}>
+              {moment.time}
+              <span className="md:hidden">, </span>
+            </span>
+          )}
           {href ? (
-            <Link
-              href={href}
-              className="underline decoration-current/40 underline-offset-2 hover:decoration-current"
-            >
+            <Link href={href} className={placeClass}>
               {moment.booking.title}
             </Link>
           ) : (
-            moment.booking.title
+            <span className="md:col-start-2">{moment.booking.title}</span>
           )}
         </p>
       </div>
@@ -281,23 +291,25 @@ function ActivityRow({
   onEdit?: () => void;
 }) {
   return (
-    <li className="group relative flex gap-3.5 py-3 md:gap-2.5 md:py-2.5">
+    <li className="group relative flex gap-3.5 py-3 md:gap-3 md:py-2">
       <span aria-hidden className={markerClass}>
         {number}
       </span>
-      <div className="grid min-w-0 flex-1 grid-cols-[minmax(0,1fr)_auto] gap-x-3 pt-1 md:block">
-        <p className="font-semibold leading-snug">{activity.title}</p>
-        <div className="col-start-1 min-w-0">
+      <div className={`${rowTextClass} grid grid-cols-[minmax(0,1fr)_auto] gap-x-3`}>
+        <p className={titleClass}>{activity.title}</p>
+        <div className="col-start-1 min-w-0 md:contents">
           <p className={detailClass}>
-            {activity.time ? formatTime(activity.time) : "Any time"}
+            <span className={timeClass}>
+              {activity.time ? formatTime(activity.time) : "Any time"}
+            </span>
             {activity.locationName && (
               <>
-                ,{" "}
+                <span className="md:hidden">, </span>
                 <a
                   href={mapsSearchUrl(activity.locationName, destination)}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="underline decoration-current/40 underline-offset-2 hover:decoration-current"
+                  className={placeClass}
                 >
                   {activity.locationName}
                   <span className="sr-only"> (open in Google Maps)</span>
@@ -308,7 +320,7 @@ function ActivityRow({
           {activity.description && <ActivityDescription text={activity.description} />}
         </div>
         {activity.cost !== null && activity.cost > 0 && (
-          <p className="col-start-2 row-start-1 font-semibold tabular-nums leading-snug md:mt-0.5 md:text-sm">
+          <p className="col-start-2 row-start-1 font-semibold tabular-nums leading-snug md:col-start-3">
             {formatCurrency(activity.cost, currency)}
           </p>
         )}
@@ -354,7 +366,7 @@ function ActivityDescription({ text }: { text: string }) {
       <p
         id={id}
         ref={ref}
-        className={`mt-1 whitespace-pre-line text-sm leading-normal md:text-stone-700 ${
+        className={`mt-1 whitespace-pre-line text-sm leading-normal md:col-start-2 md:max-w-prose md:text-stone-700 ${
           expanded ? "" : "line-clamp-2"
         }`}
       >
@@ -366,7 +378,7 @@ function ActivityDescription({ text }: { text: string }) {
           aria-expanded={expanded}
           aria-controls={id}
           onClick={() => setExpanded((v) => !v)}
-          className="py-1 text-sm font-semibold underline underline-offset-2 md:text-(--day)"
+          className="py-1 text-sm font-semibold underline underline-offset-2 md:col-start-2 md:justify-self-start md:text-(--day)"
         >
           {expanded ? "Show less" : "Show more"}
         </button>

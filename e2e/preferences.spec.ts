@@ -194,7 +194,10 @@ test("everyone's answers show on the trip, one person at a time on a phone", asy
   await page.goto(`/trips/${trip.id}/preferences`);
 
   await expect(page.getByText("Maya Moon loves it. You would skip it.")).toBeVisible();
-  const herAnswers = page.getByRole("region", { name: "Maya Moon" });
+  // A phone shows one person's answers; wider screens, a table of everyone's.
+  const herAnswers = page.getByRole("region", {
+    name: isMobile ? "Maya Moon" : "Everyone's answers",
+  });
   if (isMobile) {
     await expect(herAnswers).toBeHidden();
     await page.getByRole("button", { name: "Maya Moon" }).click();

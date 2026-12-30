@@ -33,25 +33,27 @@ export function PreferencesBanner({
   if (dismissed) return null;
 
   return (
-    <div className="mb-5 flex items-start gap-3 rounded-2xl bg-brand-soft p-4 sm:p-5">
-      <div className="min-w-0 flex-1">
-        <p className="font-display text-lg font-bold leading-snug sm:text-xl">
-          {kind === "profile"
-            ? "Set up your travel profile"
-            : "Add your preferences for this trip"}
-        </p>
-        <p className="mt-0.5 hidden text-sm text-stone-700 sm:block">
-          {kind === "profile"
-            ? "A few quick questions. Your answers carry over to every trip you join."
-            : "Share your budget, interests and dealbreakers so the plan works for everyone."}
-        </p>
+    <div className="mb-5 flex items-start gap-3 rounded-2xl bg-brand-soft p-4 sm:p-5 md:items-center md:py-3.5">
+      <div className="min-w-0 flex-1 md:flex md:items-center md:justify-between md:gap-6">
+        <div>
+          <p className="font-display text-lg font-bold leading-snug sm:text-xl">
+            {kind === "profile"
+              ? "Set up your travel profile"
+              : "Add your preferences for this trip"}
+          </p>
+          <p className="mt-0.5 hidden text-sm text-stone-700 sm:block">
+            {kind === "profile"
+              ? "A few quick questions. Your answers carry over to every trip you join."
+              : "Share your budget, interests and dealbreakers so the plan works for everyone."}
+          </p>
+        </div>
         <Link
           href={
             kind === "profile"
               ? `/onboarding?next=/trips/${tripId}`
               : `/trips/${tripId}/preferences/onboarding`
           }
-          className="mt-2.5 inline-block rounded-full bg-ink px-5 py-2 text-sm font-semibold text-page transition-colors hover:bg-ink-soft"
+          className="mt-2.5 inline-block shrink-0 rounded-full md:mt-0 bg-ink px-5 py-2 text-sm font-semibold text-page transition-colors hover:bg-ink-soft"
         >
           Answer a few questions
         </Link>

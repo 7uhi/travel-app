@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { CalendarDays, ChevronLeft, EyeOff, MapPin } from "lucide-react";
 
+import { TopNav } from "@/components/HomeTabs";
 import { ShareTripButton } from "@/components/ShareTripButton";
 import { Faces, MembersButton } from "@/components/trip/MembersButton";
 import { SectionList } from "@/components/trip/SectionList";
@@ -34,15 +35,24 @@ export function TripShell({
 
   return (
     <div
-      className={`mx-auto max-w-7xl px-4 pt-4 sm:px-6 md:pb-14 md:pt-6 ${sample ? "pb-10" : "pb-28"}`}
+      className={`mx-auto max-w-7xl px-4 pt-4 sm:px-6 md:pb-14 md:pt-4 ${sample ? "pb-10" : "pb-28"}`}
     >
+      {!sample && <TopNav activeTab="trips" within />}
+
       {/* On a phone the controls share the first row with the way back, so the
           trip's name gets the full width below them. */}
-      <header className="grid grid-cols-[auto_minmax(0,1fr)] items-start gap-x-2 sm:grid-cols-[auto_minmax(0,1fr)_auto]">
+      <header
+        className={`grid grid-cols-[auto_minmax(0,1fr)] items-start gap-x-2 sm:grid-cols-[auto_minmax(0,1fr)_auto] ${
+          sample ? "" : "md:mt-7 md:grid-cols-[minmax(0,1fr)_auto]"
+        }`}
+      >
         <Link
           href={sample ? "/" : "/trips"}
           aria-label={sample ? "Back to the home page" : "All trips"}
-          className="-ml-2.5 flex size-10 shrink-0 items-center justify-center rounded-full transition-colors hover:bg-stone-100 sm:mt-0.5"
+          className={`-ml-2.5 flex size-10 shrink-0 items-center justify-center rounded-full transition-colors hover:bg-stone-100 sm:mt-0.5 ${
+            // The tabs above it lead there on wider screens.
+            sample ? "" : "md:hidden"
+          }`}
         >
           <ChevronLeft size={24} aria-hidden />
         </Link>
@@ -80,7 +90,7 @@ export function TripShell({
       {sample ? (
         <main className="mt-6">{children}</main>
       ) : (
-        <div className="mt-5 md:mt-7 md:grid md:grid-cols-[13.5rem_minmax(0,1fr)] md:items-start md:gap-7">
+        <div className="mt-5 md:mt-6 md:grid md:grid-cols-[13.5rem_minmax(0,1fr)] md:items-start md:gap-7">
           <div className="hidden space-y-5 md:sticky md:top-6 md:block">
             <nav aria-label="Trip sections">
               <SectionList tripId={trip.id} activeTab={activeTab} status={status} />

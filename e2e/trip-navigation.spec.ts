@@ -30,3 +30,16 @@ test("section links move between the trip's pages", async ({ page, isMobile }) =
     await expect(page.getByRole("heading", { level: 2, name: heading, exact: true })).toBeVisible();
   }
 });
+
+test("the logo and tabs at the top lead out of a trip on a computer", async ({ page, isMobile }) => {
+  await page.goto(`/trips/${TRIP.id}/packing`);
+  const main = page.getByRole("navigation", { name: "Main" });
+  if (isMobile) {
+    // The way back is the arrow by the trip's name; the bar below is for its sections.
+    await expect(main).toBeHidden();
+    await page.getByRole("link", { name: "All trips" }).click();
+  } else {
+    await main.getByRole("link", { name: "Roam" }).click();
+  }
+  await expect(page).toHaveURL("/trips");
+});
