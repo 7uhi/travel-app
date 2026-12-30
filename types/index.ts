@@ -107,6 +107,28 @@ export interface PlaceSuggestion {
   detail: string;
 }
 
+/** Something on a trip that has a location, for the map. */
+export interface MapPlace {
+  id: string;
+  kind: "ACTIVITY" | BookingType;
+  title: string;
+  /** An activity's number in its day's list. */
+  number: number | null;
+  /** The trip days it's on, counted from 0. */
+  days: number[];
+  /** "HH:MM" */
+  time: string | null;
+  locationName: string;
+  /** Longitude and latitude; null when it wasn't found, or not yet. */
+  position: [number, number] | null;
+}
+
+export interface TripMap {
+  places: MapPlace[];
+  /** How many locations haven't been looked up yet. */
+  waiting: number;
+}
+
 export interface Activity {
   id: string;
   title: string;

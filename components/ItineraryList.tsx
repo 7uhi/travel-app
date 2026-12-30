@@ -8,6 +8,7 @@ import { BOOKING_ICONS } from "@/components/bookings/icons";
 import { JourneyCard } from "@/components/bookings/JourneyCard";
 import { ActivityDialog } from "@/components/itinerary/ActivityDialog";
 import { bookingStops, type BookingMoment, type BookingStop } from "@/lib/bookings";
+import { dayColor, minutes } from "@/lib/day-plan";
 import { formatCurrency, formatMonthDay, formatTime, formatWeekday } from "@/lib/format";
 import { mapsSearchUrl } from "@/lib/maps";
 import type { Activity, Booking, TripDayWithActivities } from "@/types";
@@ -31,9 +32,6 @@ interface DialogState {
   day: TripDayWithActivities;
   activity: Activity | null;
 }
-
-const DAY_COLORS = ["day-color-0", "day-color-1", "day-color-2", "day-color-3"];
-const dayColor = (index: number) => DAY_COLORS[index % DAY_COLORS.length];
 
 /**
  * The plan, a color per day. A phone shows one day at a time, filled with its
@@ -233,13 +231,6 @@ function DayBoard({
       </div>
     </li>
   );
-}
-
-/** "09:40" → 580; no time sorts last. */
-function minutes(time: string | null): number {
-  if (!time) return Number.MAX_SAFE_INTEGER;
-  const [hours, mins] = time.split(":").map(Number);
-  return hours * 60 + mins;
 }
 
 /** The round marker at the start of a row. */

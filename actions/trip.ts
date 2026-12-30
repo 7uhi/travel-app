@@ -81,7 +81,7 @@ const TRIP_INCLUDE = {
     orderBy: { date: "asc" },
     include: {
       activities: {
-        orderBy: { time: { sort: "asc", nulls: "last" } },
+        orderBy: [{ time: { sort: "asc", nulls: "last" } }, { createdAt: "asc" }],
       },
     },
   },

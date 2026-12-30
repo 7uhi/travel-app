@@ -74,7 +74,7 @@ emailed code for sign-in.
    | `AUTH_SECRET` | A new secret from `npx auth secret`; don't reuse your local one |
    | `AUTH_GOOGLE_ID` / `AUTH_GOOGLE_SECRET` | The Google OAuth client (next step) |
    | `CONTACT_EMAIL` | The public address `/privacy` and `/terms` give for questions and data requests |
-   | `GEOAPIFY_API_KEY` | Optional: suggests places in location and destination fields; they are plain text boxes without it |
+   | `GEOAPIFY_API_KEY` | Optional: suggests places in location and destination fields, and turns on the trip map; without it the fields are plain text boxes and there is no map |
    | `EMAIL_REMINDERS`, `RESEND_API_KEY`, `EMAIL_FROM`, `APP_URL`, `CRON_SECRET` | Optional: trip emails; see [Trip emails](#trip-emails). `RESEND_API_KEY` and `EMAIL_FROM` alone turn on [sign-in by email](#sign-in-by-email) |
    | `NEXT_PUBLIC_SENTRY_DSN` | Optional: the Sentry project's DSN; error reporting is off without it |
    | `SENTRY_AUTH_TOKEN` / `SENTRY_ORG` / `SENTRY_PROJECT` | Optional: lets the build upload source maps so Sentry shows real file names and lines |
@@ -120,6 +120,7 @@ prisma/schema.prisma                       Data model + migrations
 prisma.config.ts                           CLI datasource + migration configuration
 generated/prisma/                          Generated client (gitignored)
 actions/                                   Server actions — the "backend"
+  trip-map.ts    spots for the trip map, looked up as needed
   trip.ts        trips, days, activities, trip header, edit/reschedule/delete/hide
   members.ts     member list, leaving, removal, roles, ownership transfer
   availability.ts  date poll: free days, confirming the trip's dates
@@ -184,6 +185,13 @@ components/                                UI (server + client components)
   rest of the trip. A key in a cookie lets them change or remove their vote, and
   editors can remove guests. Guests count toward the result but not toward
   "everyone has voted". A trip member who opens the link goes to the trip.
+- **The map.** `/trips/[id]/map` shows activities and bookings that have a
+  location, on OpenFreeMap tiles drawn by MapLibre. The map page looks up
+  locations it hasn't seen, a few at a time (`actions/trip-map.ts`), and stores
+  the spot with the text it searched for (`mapQuery`). When the location or
+  the trip's destination changes, the text no longer matches and the spot is
+  looked up again. A `mapQuery` without a spot means nothing was found. Flights
+  and trains are left out.
 - **Bookings.** A `Booking` is a reservation with an optional confirmation code.
   Owners and editors manage shared ones; any member can keep private ones
   (`ownerId` set), which nobody else sees and which go when they leave. Dates

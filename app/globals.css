@@ -143,6 +143,19 @@ input::-webkit-date-and-time-value {
   text-align: left;
 }
 
+/* The map's zoom buttons, in our colors; their icons are dark images. */
+.maplibregl-ctrl-group:not(:empty) {
+  background-color: var(--color-card);
+}
+@media (prefers-color-scheme: dark) {
+  .maplibregl-ctrl-group button + button {
+    border-top-color: var(--color-stone-300);
+  }
+  .maplibregl-ctrl-group .maplibregl-ctrl-icon {
+    filter: invert(1);
+  }
+}
+
 /* A modal dialog owns the screen; the page behind it shouldn't scroll. */
 html:has(dialog:modal) {
   overflow: hidden;

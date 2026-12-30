@@ -4,7 +4,7 @@ import { Prisma } from "../generated/prisma/client";
 import { revalidatePath } from "next/cache";
 
 import { fail, type ActionResult } from "@/lib/action-result";
-import { isJourney, sortBookings } from "@/lib/bookings";
+import { isJourney, sortBookings, visibleBookings } from "@/lib/bookings";
 import { parseUtcDate } from "@/lib/dates";
 import { parseLink } from "@/lib/links";
 import { prisma } from "@/lib/prisma";
@@ -27,10 +27,6 @@ const BOOKING_INCLUDE = {
   createdBy: { select: { id: true, name: true } },
 } satisfies Prisma.BookingInclude;
 
-/** Shared bookings, plus the private ones that belong to this person. */
-const visibleTo = (userId: string) =>
-  ({ OR: [{ ownerId: null }, { ownerId: userId }] }) satisfies Prisma.BookingWhereInput;
-
 /**
  * Lists a trip's bookings by date: the shared ones and the caller's private
  * ones. Other members' private bookings are never returned.
@@ -45,7 +41,7 @@ export async function getBookings(tripId: string): Promise<ActionResult<Booking[
       where: { id: tripId, members: { some: { userId } } },
       select: {
         bookings: {
-          where: visibleTo(userId),
+          where: visibleBookings(userId),
           include: BOOKING_INCLUDE,
           orderBy: { createdAt: "asc" },
         },
@@ -79,7 +75,7 @@ export async function addBooking(
       where: { id: tripId },
       select: {
         members: { where: { userId }, select: { role: true } },
-        _count: { select: { bookings: { where: visibleTo(userId) } } },
+        _count: { select: { bookings: { where: visibleBookings(userId) } } },
       },
     });
     const role = trip?.members[0]?.role;
@@ -189,7 +185,7 @@ async function bookingEditGate(
 > {
   if (typeof bookingId !== "string" || !bookingId) return { error: "Booking id is required." };
   const booking = await prisma.booking.findFirst({
-    where: { id: bookingId, ...visibleTo(userId) },
+    where: { id: bookingId, ...visibleBookings(userId) },
     select: {
       tripId: true,
       ownerId: true,

@@ -1,6 +1,7 @@
 import { withSentryConfig } from "@sentry/nextjs/config";
 import type { NextConfig } from "next";
 
+import { MAP_TILES_ORIGIN } from "./lib/maps";
 import { sentryIngestOrigin } from "./lib/sentry";
 
 const isDev = process.env.NODE_ENV === "development";
@@ -15,7 +16,8 @@ const isDev = process.env.NODE_ENV === "development";
  *   browsers apply form-action to that redirect.
  * - frame-ancestors 'none': nothing may embed the app (clickjacking).
  * - connect-src: the browser posts error reports to Sentry's ingest host
- *   when NEXT_PUBLIC_SENTRY_DSN is set (lib/sentry.ts).
+ *   when NEXT_PUBLIC_SENTRY_DSN is set (lib/sentry.ts), and the trip map
+ *   fetches its style, fonts, and tiles.
  */
 const csp = [
   "default-src 'self'",
@@ -23,7 +25,7 @@ const csp = [
   "style-src 'self' 'unsafe-inline'",
   "img-src 'self' blob: data: https://*.googleusercontent.com",
   "font-src 'self'",
-  ["connect-src 'self'", sentryIngestOrigin()].filter(Boolean).join(" "),
+  ["connect-src 'self'", MAP_TILES_ORIGIN, sentryIngestOrigin()].filter(Boolean).join(" "),
   "object-src 'none'",
   "base-uri 'self'",
   "form-action 'self' https://accounts.google.com",

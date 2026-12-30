@@ -227,8 +227,16 @@ export default function PrivacyPage() {
         </li>
         <li>
           <strong>Geoapify</strong> suggests places while you type a location or
-          destination. It receives what you type in those boxes and the
-          trip&apos;s destination, but not who you are.
+          destination, and finds the places on your trip for its map. It receives
+          what you type in those boxes, the locations of the trip&apos;s
+          activities and bookings, and the trip&apos;s destination, but not who
+          you are.
+        </li>
+        <li>
+          <strong>OpenFreeMap</strong> provides the background of a trip&apos;s
+          map. When you open the map, your browser loads it from their servers, so
+          they receive your network address and which area you&apos;re looking at,
+          but not your trip or who you are.
         </li>
         <li>
           <strong>Resend</strong> delivers our emails. It receives your email

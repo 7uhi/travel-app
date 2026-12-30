@@ -5,6 +5,7 @@ import { ItineraryList } from "@/components/ItineraryList";
 import { TripShell } from "@/components/TripShell";
 import { PreferencesBanner } from "@/components/preferences/PreferencesBanner";
 import { BudgetPanel } from "@/components/trip/BudgetPanel";
+import { PlanSwitch } from "@/components/trip/PlanSwitch";
 import { VotePanel } from "@/components/trip/VotePanel";
 import { itineraryTotals } from "@/lib/trip-header";
 import type {
@@ -27,6 +28,7 @@ export function TripDashboard({
   currentUserId = null,
   preferencesNudge = null,
   bookings = [],
+  hasMap = false,
 }: {
   trip: TripWithDays;
   /** From getTripHeader; missing for the static /preview sample. */
@@ -38,6 +40,8 @@ export function TripDashboard({
   preferencesNudge?: "profile" | "trip" | null;
   /** The bookings this person can see, shown on their days. */
   bookings?: Booking[];
+  /** Whether the plan can also be seen on a map. */
+  hasMap?: boolean;
 }) {
   const summary = header ?? headerFromTrip(trip);
 
@@ -58,6 +62,7 @@ export function TripDashboard({
       {trip.startDate && trip.endDate ? (
         <>
           <h2 className="sr-only">Plan</h2>
+          {hasMap && <PlanSwitch tripId={trip.id} view="list" />}
           <ItineraryList
             days={trip.days}
             bookings={bookings}
