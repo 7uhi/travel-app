@@ -199,17 +199,20 @@ describe("findPlaces", () => {
     expect(await findPlaces("narita airport", "Osaka, Japan", undefined, () => false)).toHaveLength(3);
   });
 
-  it("asks again with the country when a famous place could be missing", async () => {
+  /** Answers each search by its text, for a trip to Osaka. */
+  const answerByText = (results: Record<string, object[]>) =>
     fetchMock.mockImplementation(async (url) => {
       const { pathname, searchParams } = new URL(String(url));
       if (pathname.endsWith("/search")) return Response.json({ results: [{ ...osaka, country: "Japan" }] });
-      const hotel = { name: "Nara Park Hotel", category: "accommodation.hotel", lat: 34.684, lon: 135.77 };
-      const park = { name: "Nara Park", address_line2: "Nara", lat: 34.683, lon: 135.854 };
-      const results =
-        searchParams.get("text") === "nara park, Japan"
-          ? [park, { ...hotel, address_line2: "Nara, NR" }, { ...park, address_line2: "Nara, NR" }]
-          : [hotel];
-      return Response.json({ results });
+      return Response.json({ results: results[searchParams.get("text") ?? ""] ?? [] });
+    });
+
+  it("asks again with the country when a famous place could be missing", async () => {
+    const hotel = { name: "Nara Park Hotel", category: "accommodation.hotel", lat: 34.684, lon: 135.77 };
+    const park = { name: "Nara Park", address_line2: "Nara", lat: 34.683, lon: 135.854 };
+    answerByText({
+      "nara park": [hotel],
+      "nara park, Japan": [park, { ...hotel, address_line2: "Nara, NR" }, { ...park, address_line2: "Nara, NR" }],
     });
     expect(await titles("nara park")).toEqual(["Nara Park", "Nara Park Hotel"]);
     expect(urls()).toHaveLength(3);
@@ -217,13 +220,30 @@ describe("findPlaces", () => {
     expect(cheap.map((s) => s.title)).toEqual(["Nara Park Hotel"]);
   });
 
-  it("covers the whole country when the trip goes to a country or region", async () => {
-    for (const result_type of ["country", "state"]) {
-      fetchMock.mockClear();
-      answer({ ...osaka, result_type }, [{ name: "Nara Park" }]);
-      expect(await titles("nara park", "Japan")).toEqual(["Nara Park"]);
-      expect(urls()[1].searchParams.get("filter")).toBe("countrycode:jp");
-    }
+  it("finds a station by asking with the country, even when the first answer is full", async () => {
+    const other = (name: string) => ({ name, lat: 34.98, lon: 135.75 });
+    answerByText({
+      "kyoto station": ["Kyoto Freight Station", "Kyoto Bus Station", "Old Kyoto Station", "Kyoto Fire Station"].map(other),
+      "kyoto station, Japan": [other("Kyoto Fire Station"), other("Kyoto Station")],
+    });
+    expect((await titles("kyoto station"))[0]).toBe("Kyoto Station");
+  });
+
+  it("covers the whole country when the trip goes to one", async () => {
+    answer({ ...osaka, result_type: "country", country: "Japan" }, [{ name: "Nara Park" }]);
+    expect(await titles("nara park", "Japan")).toEqual(["Nara Park"]);
+    const filters = urls().slice(1).map((url) => url.searchParams.get("filter"));
+    expect(filters).toEqual(["countrycode:jp", "countrycode:jp"]);
+  });
+
+  it("looks around a region's middle and across its country, the closest first", async () => {
+    const newYork = { result_type: "state", country: "United States", country_code: "us", lat: 40.71, lon: -74 };
+    const park = (address_line2: string, lat: number, lon: number) => ({ name: "Central Park", address_line2, lat, lon });
+    answer(newYork, [park("Buffalo", 42.9, -78.8), park("New York", 40.78, -73.97)]);
+    const found = await findPlaces("central park", "New York, New York");
+    expect(found.map((s) => s.detail)).toEqual(["New York", "Buffalo"]);
+    const filters = urls().slice(1).map((url) => url.searchParams.get("filter"));
+    expect(filters).toEqual(["circle:-74,40.71,100000", "countrycode:us"]);
   });
 
   it("fails without revealing the key or the typed text", async () => {

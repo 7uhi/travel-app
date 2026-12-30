@@ -18,8 +18,11 @@ test("the location box suggests places, by keyboard and by pointer", async ({
       members: { create: { userId: owner.id, role: "OWNER" } },
     },
   });
+  let answer = () => {};
+  const answering = new Promise<void>((resolve) => (answer = resolve));
   await page.route("**/api/places", async (route) => {
     expect(route.request().postDataJSON().destination).toBe("Lisbon, Portugal");
+    await answering;
     await route.fulfill({
       json: {
         suggestions: [
@@ -39,7 +42,10 @@ test("the location box suggests places, by keyboard and by pointer", async ({
   const options = dialog.getByRole("option");
 
   await location.pressSequentially("pen");
+  await expect(dialog.getByText("Searching…")).toBeAttached();
+  answer();
   await expect(options).toHaveCount(4);
+  await expect(dialog.getByText("Searching…")).toHaveCount(0);
   await expect(options.first()).toBeInViewport({ ratio: 1 });
   await expect(dialog.getByRole("link", { name: "Geoapify" })).toBeVisible();
 

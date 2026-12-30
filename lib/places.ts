@@ -125,10 +125,12 @@ const biasTo = (position: Position | null): Record<string, string> =>
 const CANDIDATES = 20;
 
 /**
- * Up to four places matching `text`, those the trip can reach first. When
- * those are few it asks again with the country's name, and only when none has
- * the typed name does it look everywhere, as for an airport on the way. Each
- * of the two takes another lookup, so `mayLookFurther` can refuse it.
+ * Up to four places matching `text`, those the trip can reach first. It asks
+ * twice at once, the second time with the country's name: Geoapify can leave
+ * out a famous place, such as Nara Park or Kyoto Station, until the text says
+ * where it is. Only when neither answer has the typed name does it look
+ * everywhere, as for an airport on the way. The second and third lookup are
+ * extra, so `mayLookFurther` can refuse them.
  * Throws when Geoapify can't be reached.
  */
 export async function findPlaces(
@@ -139,35 +141,43 @@ export async function findPlaces(
 ): Promise<PlaceSuggestion[]> {
   const trip = await lookUpDestination(destination);
   const near = trip && positionOf(trip);
-  const search = (query: string, filter: Record<string, string> = {}) =>
+  const search = (query: string, area: string | null) =>
     lookUp(
       "autocomplete",
-      { text: query, limit: String(CANDIDATES), ...filter, ...biasTo(near) },
+      {
+        text: query,
+        limit: String(CANDIDATES),
+        ...(area && { filter: area }),
+        ...biasTo(near),
+      },
       { signal },
     );
-  /** The first answer is enough, so a second one may fail. */
-  const searchMore = (...query: Parameters<typeof search>) =>
-    search(...query).catch((error) => {
+  /** The first answer is enough, so an extra one may fail. */
+  const searchMore = (query: string, area: string | null) =>
+    search(query, area).catch((error) => {
       if (signal?.aborted) throw error;
       return [];
     });
+  // Any spot is as good as another in a country, but not around a city.
+  const center = trip?.result_type === "country" ? null : near;
+  const ranked = (places: GeoapifyResult[]) => byRelevance(text, places, center);
   const topFour = (places: GeoapifyResult[]) =>
     toSuggestions(withoutRepeats(places)).slice(0, LIMIT);
   const isNamed = (place: GeoapifyResult) => nameMatch(text, place) < NO_MATCH;
 
-  const area = trip && areaOf(trip);
-  if (!area) return topFour(byRelevance(text, await search(text)));
+  const [area, widerArea] = trip ? areasOf(trip) : [null, null];
+  if (!trip || !area) return topFour(ranked(await search(text, null)));
 
-  let nearby = await search(text, { filter: area });
-  // Geoapify can leave out a famous place, such as Nara Park or Dotonbori,
-  // until the text says where it is.
-  if (nearby.length < LIMIT && trip.country && mayLookFurther()) {
-    nearby = [...nearby, ...(await searchMore(`${text}, ${trip.country}`, { filter: area }))];
-  }
-  nearby = byRelevance(text, nearby);
+  const answers = await Promise.all([
+    search(text, area),
+    trip.country && mayLookFurther()
+      ? searchMore(`${text}, ${trip.country}`, widerArea)
+      : [],
+  ]);
+  const nearby = ranked(answers.flat());
   if (nearby.some(isNamed) || !mayLookFurther()) return topFour(nearby);
 
-  const anywhere = byRelevance(text, await searchMore(text));
+  const anywhere = ranked(await searchMore(text, null));
   if (nearby.length === 0) return topFour(anywhere);
   // The nearby ones can still be right, spelled another way, so two stay on top.
   return topFour([
@@ -198,14 +208,18 @@ function withoutRepeats(places: GeoapifyResult[]): GeoapifyResult[] {
   return kept;
 }
 
-/** The part of the world a trip there covers, as a Geoapify filter. */
-function areaOf(trip: GeoapifyResult): string | null {
-  // Places in a country or region can be a long way from its middle.
-  if (trip.result_type === "country" || trip.result_type === "state") {
-    return trip.country_code ? `countrycode:${trip.country_code.toLowerCase()}` : null;
-  }
+/**
+ * Where to look for a trip's places, as Geoapify filters: around its middle,
+ * then as far as the trip may go. A region's places can be a long way from its
+ * middle, and a country's middle says nothing.
+ */
+function areasOf(trip: GeoapifyResult): [first: string | null, wider: string | null] {
   const position = positionOf(trip);
-  return position && `circle:${position.join()},${NEARBY_KM * 1000}`;
+  const around = position && `circle:${position.join()},${NEARBY_KM * 1000}`;
+  const country = trip.country_code ? `countrycode:${trip.country_code.toLowerCase()}` : null;
+  if (trip.result_type === "country") return [country, country];
+  if (trip.result_type === "state") return [around, country ?? around];
+  return [around, around];
 }
 
 const NO_MATCH = 3;
@@ -231,15 +245,24 @@ const simplified = (text: string) =>
 const NAMED_AFTER_SIGHTS = /^(accommodation|commercial|service|office|parking|rental)\b/;
 
 /**
- * Best name first, then sights before what is named after them. Of names that
- * only start with the text, the shorter comes first: "Osaka Castle" before
- * "Osaka Castle Access Map". The rest stays in Geoapify's order.
+ * Best name first, then places near the trip's middle, then sights before what
+ * is named after them. Of names that only start with the text, the shorter
+ * comes first: "Osaka Castle" before "Osaka Castle Access Map". The rest stays
+ * in Geoapify's order.
  */
-function byRelevance(text: string, places: GeoapifyResult[]): GeoapifyResult[] {
+function byRelevance(
+  text: string,
+  places: GeoapifyResult[],
+  center: Position | null,
+): GeoapifyResult[] {
   const score = (place: GeoapifyResult) => {
     const match = nameMatch(text, place);
-    const words = match === 1 ? simplified(place.name || place.address_line1 || "").split(" ").length : 0;
-    return match * 1000 + (NAMED_AFTER_SIGHTS.test(place.category ?? "") ? 500 : 0) + words;
+    const position = positionOf(place);
+    const isFar = center && position && distanceKm(center, position) > NEARBY_KM;
+    const isNamedAfter = NAMED_AFTER_SIGHTS.test(place.category ?? "");
+    const words =
+      match === 1 ? simplified(place.name || place.address_line1 || "").split(" ").length : 0;
+    return match * 400 + (isFar ? 200 : 0) + (isNamedAfter ? 100 : 0) + words;
   };
   return places.toSorted((a, b) => score(a) - score(b));
 }
