@@ -156,3 +156,51 @@ test("trip answers start from the usual ones and keep them on save", async ({
   });
   expect(saved).toMatchObject({ budgetComfort: "COMFORT", mustDo: "A port tasting" });
 });
+
+test("everyone's answers show on the trip, one person at a time on a phone", async ({
+  page,
+  db,
+  signIn,
+  isMobile,
+}) => {
+  const [you, maya] = [await createUser(db, "Yan You"), await createUser(db, "Maya Moon")];
+  await db.travelProfile.update({
+    where: { userId: you.id },
+    data: { pace: "BALANCED", interests: { create: { tag: "NIGHTLIFE", weight: -2 } } },
+  });
+  await db.travelProfile.update({
+    where: { userId: maya.id },
+    data: {
+      budgetTier: "COMFORT",
+      lodgingStyle: "BOUTIQUE",
+      dietaryNotes: "No shellfish",
+      interests: { create: { tag: "NIGHTLIFE", weight: 2 } },
+    },
+  });
+  const trip = await db.trip.create({
+    data: {
+      title: "People trip",
+      destination: "Porto, Portugal",
+      members: {
+        create: [
+          { userId: maya.id, role: "OWNER" },
+          { userId: you.id, role: "VIEWER" },
+        ],
+      },
+      preferences: { create: { userId: maya.id, budgetComfort: "MODERATE", mustDo: "Fado" } },
+    },
+  });
+  await signIn(you);
+  await page.goto(`/trips/${trip.id}/preferences`);
+
+  await expect(page.getByText("Maya Moon loves it. You would skip it.")).toBeVisible();
+  const herAnswers = page.getByRole("region", { name: "Maya Moon" });
+  if (isMobile) {
+    await expect(herAnswers).toBeHidden();
+    await page.getByRole("button", { name: "Maya Moon" }).click();
+    await expect(page.getByText("Worth talking about")).toBeHidden();
+  }
+  await expect(herAnswers).toContainText("Mid-rangeJust this trip");
+  await expect(herAnswers).toContainText("No shellfish");
+  await expect(herAnswers).toContainText("Fado");
+});

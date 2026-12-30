@@ -10,6 +10,7 @@ import {
 import {
   answerChanged,
   cycleInterest,
+  describeConflict,
   hasAnswer,
   interestFeeling,
   interestPair,
@@ -18,6 +19,7 @@ import {
   shortLabelFor,
   summarizeAnswer,
 } from "@/lib/preference-summary";
+import type { PreferenceConflict } from "@/lib/preferences";
 import type {
   PreferenceAnswers,
   TravelProfileSummary,
@@ -219,5 +221,40 @@ describe("isBlankProfile", () => {
         interests: [{ tag: "FOOD", weight: 2 }],
       }),
     ).toBe(false);
+  });
+});
+
+describe("describeConflict", () => {
+  const names = new Map(["Ana", "Ben", "Cam", "Dee", "Eve"].map((name) => [name[0], name]));
+  const say = (data: Partial<PreferenceConflict>, youId: string | null = null) =>
+    describeConflict(
+      {
+        kind: "interest",
+        tag: "HIKING",
+        summary: "",
+        forUserIds: ["A"],
+        againstUserIds: ["B"],
+        severity: 1,
+        ...data,
+      },
+      names,
+      youId,
+    );
+
+  it("names both sides, with you first", () => {
+    expect(say({})).toBe("Ana loves it. Ben would skip it.");
+    expect(say({ kind: "pace" }, "B")).toBe("Ana likes packed days. You like a slow pace.");
+    expect(say({ kind: "budget", forUserIds: ["A", "C"] }, "C")).toBe(
+      "You and Ana are happy to spend more. Ben is on a tight budget.",
+    );
+    expect(say({ kind: "dayRhythm", forUserIds: ["A", "B", "C", "D"], againstUserIds: ["E"] })).toBe(
+      "Ana, Ben and 2 others stay out late. Eve is up early.",
+    );
+  });
+
+  it("keeps the answers for places and weather", () => {
+    expect(say({ kind: "region", summary: "want different regions: Asia vs Europe" })).toBe(
+      "Ana and Ben want different regions: Asia vs Europe",
+    );
   });
 });
