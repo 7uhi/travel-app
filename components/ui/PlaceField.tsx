@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useId, useLayoutEffect, useRef, useState } from "react";
+import { Loader2 } from "lucide-react";
 
 import { usePlaceSuggestions } from "@/components/PlaceSuggestions";
 import { fieldLabelClass, inputClass, RequiredMark } from "@/components/ui/form";
@@ -59,6 +60,7 @@ export function PlaceField({
   const [spot, setSpot] = useState<PlaceSuggestion["position"]>();
   const [suggestions, setSuggestions] = useState<PlaceSuggestion[]>([]);
   const [active, setActive] = useState(-1);
+  const [searching, setSearching] = useState(false);
   const pending = useRef<{ timer: number; request: AbortController } | null>(null);
   const id = useId();
   const listId = `${id}-list`;
@@ -113,6 +115,7 @@ export function PlaceField({
 
   function close() {
     cancel();
+    setSearching(false);
     setSuggestions([]);
     setActive(-1);
   }
@@ -123,7 +126,9 @@ export function PlaceField({
     setActive(-1);
     cancel();
     if (!suggest) return;
-    if (text.trim().length < MIN_QUERY) {
+    const longEnough = text.trim().length >= MIN_QUERY;
+    setSearching(longEnough);
+    if (!longEnough) {
       setSuggestions([]);
       return;
     }
@@ -134,6 +139,7 @@ export function PlaceField({
         request.signal,
       );
       if (request.signal.aborted) return;
+      setSearching(false);
       setSuggestions(found);
       setActive(-1);
     }, DEBOUNCE_MS);
@@ -172,28 +178,37 @@ export function PlaceField({
         {label}
         {required && <RequiredMark />}
       </label>
-      <input
-        ref={input}
-        id={id}
-        name={name}
-        required={required}
-        maxLength={maxLength}
-        value={value}
-        onChange={(event) => handleChange(event.target.value)}
-        placeholder={placeholder}
-        className={inputClass}
-        {...(suggest && {
-          role: "combobox",
-          autoComplete: "off",
-          "aria-autocomplete": "list" as const,
-          "aria-expanded": open,
-          "aria-controls": open ? listId : undefined,
-          "aria-activedescendant":
-            active >= 0 ? `${listId}-${active}` : undefined,
-          onKeyDown: handleKeyDown,
-          onBlur: close,
-        })}
-      />
+      <div className="relative">
+        <input
+          ref={input}
+          id={id}
+          name={name}
+          required={required}
+          maxLength={maxLength}
+          value={value}
+          onChange={(event) => handleChange(event.target.value)}
+          placeholder={placeholder}
+          className={suggest ? `${inputClass} pr-10` : inputClass}
+          {...(suggest && {
+            role: "combobox",
+            autoComplete: "off",
+            "aria-autocomplete": "list" as const,
+            "aria-expanded": open,
+            "aria-controls": open ? listId : undefined,
+            "aria-activedescendant":
+              active >= 0 ? `${listId}-${active}` : undefined,
+            onKeyDown: handleKeyDown,
+            onBlur: close,
+          })}
+        />
+        {searching && (
+          <Loader2
+            size={16}
+            aria-hidden
+            className="pointer-events-none absolute right-3 top-1/2 -mt-2 animate-spin text-stone-500 motion-reduce:animate-none"
+          />
+        )}
+      </div>
       {spot && <input type="hidden" name={spotName(name)} value={JSON.stringify(spot)} />}
       {open && (
         <div
@@ -234,8 +249,10 @@ export function PlaceField({
         </div>
       )}
       <span role="status" className="sr-only">
-        {open &&
-          `${suggestions.length} suggested ${suggestions.length === 1 ? "place" : "places"}`}
+        {searching
+          ? "Searching…"
+          : open &&
+            `${suggestions.length} suggested ${suggestions.length === 1 ? "place" : "places"}`}
       </span>
     </div>
   );
