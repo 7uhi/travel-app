@@ -2,7 +2,7 @@
 
 import { fail, type ActionResult } from "@/lib/action-result";
 import { visibleBookings } from "@/lib/bookings";
-import { arePlaceSuggestionsEnabled, locatePlace, takeLookup } from "@/lib/places";
+import { arePlaceSuggestionsEnabled, LOCATE_LOOKUPS, locatePlace, takeLookup } from "@/lib/places";
 import { prisma } from "@/lib/prisma";
 import { reportError } from "@/lib/report-error";
 import { currentUserId } from "@/lib/session";
@@ -10,7 +10,7 @@ import { mapRows, toTripMap, waitingQueries } from "@/lib/trip-map";
 import type { TripMap } from "@/types";
 
 /** Geoapify's free plan allows five requests a second; one is for the destination. */
-const LOOKUPS_PER_CALL = 4;
+const PLACES_PER_CALL = 4 / LOCATE_LOOKUPS;
 
 const LOCATED = {
   id: true,
@@ -75,8 +75,8 @@ export async function locateTripPlaces(tripId: string): Promise<ActionResult<Tri
   try {
     const trip = await findRows(tripId, userId);
     if (!trip) return fail("Trip not found.");
-    const queries = waitingQueries(trip.rows).slice(0, LOOKUPS_PER_CALL);
-    if (queries.length > 0 && !takeLookup(userId, queries.length)) {
+    const queries = waitingQueries(trip.rows).slice(0, PLACES_PER_CALL);
+    if (queries.length > 0 && !takeLookup(userId, queries.length * LOCATE_LOOKUPS)) {
       return fail("Too many places looked up today.");
     }
 

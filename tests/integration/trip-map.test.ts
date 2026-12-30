@@ -67,6 +67,7 @@ describe("the trip map", () => {
   it("remembers what it found and what it didn't", async () => {
     const { trip, viewer } = await seed("Belém Tower", "Nowhere", "Vague spot", "Belém Tower");
     actAs(viewer.id);
+    await locateTripPlaces(trip.id);
     const result = await locateTripPlaces(trip.id);
     const positions = result.success && result.data.places.map((place) => place.position);
     expect(positions).toEqual([[-9.21, 38.69], null, null, [-9.21, 38.69]]);
@@ -80,6 +81,7 @@ describe("the trip map", () => {
   it("looks up a few at a time", async () => {
     const { trip, owner } = await seed("A st", "B st", "C st", "D st", "E st");
     actAs(owner.id);
+    expect(await locateTripPlaces(trip.id)).toMatchObject({ data: { waiting: 3 } });
     expect(await locateTripPlaces(trip.id)).toMatchObject({ data: { waiting: 1 } });
     expect(await locateTripPlaces(trip.id)).toMatchObject({ data: { waiting: 0 } });
   });
