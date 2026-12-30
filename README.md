@@ -150,7 +150,7 @@ app/
   /trips           your trips → /trips/[id] itinerary, with /ideas, /bookings,
                    /expenses, /packing, and /preferences (+ /onboarding, the trip deck)
   /profile         the travel profile read back; each answer links to its question
-  /account         sign out, trip emails, account deletion
+  /account         sign out, light or dark, trip emails, account deletion
   /privacy, /terms legal pages
   /invite/[token]  accept an invite, then redirect to the trip
   /preview         demo dashboard (no DB required)
@@ -218,6 +218,10 @@ components/                                UI (server + client components)
   sections. An installed iPhone app opens on a startup image
   (`lib/startup-images.ts`), which needs one picture per screen size: add a line
   there when Apple ships a new one.
+- **Light and dark.** Roam follows the device unless someone picks one on the
+  Account page, which stays on that device. A script in `<head>`
+  (`lib/theme.ts`) sets `data-theme` on `<html>` before the page is drawn, and
+  the colors go by that, not by `prefers-color-scheme`.
 - **Budget.** Planned is what the activities and shared bookings cost; spent is
   the expenses. They overlap, so `BudgetPanel` shows both and never adds them up.
   *Add to Expenses* on a booking links the two (`Expense.bookingId`, one per
