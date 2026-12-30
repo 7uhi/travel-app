@@ -282,6 +282,22 @@ describe("skipNotes", () => {
     expect(skipNotes(members, "u1").HISTORY?.full).toBe("You would skip this. Ken loves it.");
   });
 
+  it("counts people once there is more than one, you included", () => {
+    const skips = { tag: "HISTORY", weight: -2 } as const;
+    const loves = { tag: "HISTORY", weight: 2 } as const;
+    const members = [
+      member("u1", "Maya", [skips]),
+      member("u2", "Ken", [skips]),
+      member("u3", "Ana", [loves]),
+      member("u4", "Leo", [loves]),
+      member("u5", "Noa", [loves]),
+    ];
+    expect(skipNotes(members, "u1").HISTORY).toEqual({
+      short: "2 people would skip historic sites",
+      full: "2 people would skip this. 3 people love it.",
+    });
+  });
+
   it("says nothing of love when there is none", () => {
     const members = [member("u1", null, [{ tag: "BEACH", weight: -2 }]), member("u2", "Ken", [])];
     expect(skipNotes(members, "u2").BEACH?.full).toBe("Someone would skip this.");

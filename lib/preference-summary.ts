@@ -285,7 +285,7 @@ function sideText(
 }
 
 export interface SkipNote {
-  /** "Maya would skip historic sites" */
+  /** "Maya would skip historic sites", or "2 people would" */
   short: string;
   /** "Maya would skip this. Ken loves it." */
   full: string;
@@ -304,6 +304,9 @@ export function skipNotes(
     userId: m.userId,
     weights: resolveEffectiveProfile(m.profile, m.trip)?.interests ?? [],
   }));
+  // A name for one person, a number for more, so a big group's note stays short.
+  const say = (ids: string[]) =>
+    ids.length > 1 ? { text: `${ids.length} people`, plural: true } : sideText(ids, names, youId);
   const notes: SkipNotes = {};
   for (const tag of INTEREST_TAGS) {
     if (tag === "FOOD") continue;
@@ -313,8 +316,8 @@ export function skipNotes(
         .map(({ userId }) => userId);
     const [keen, against] = [who(1), who(-1)];
     if (against.length === 0) continue;
-    const skippers = sideText(against, names, youId).text;
-    const fans = keen.length > 0 && sideText(keen, names, youId);
+    const skippers = say(against).text;
+    const fans = keen.length > 0 && say(keen);
     notes[tag] = {
       short: `${skippers} would skip ${INTEREST_LABELS[tag].toLowerCase()}`,
       full: [
