@@ -12,6 +12,7 @@ import { reportError } from "@/lib/report-error";
 import { fail, type ActionResult } from "@/lib/action-result";
 import {
   currencyUnitCents,
+  isSupportedCurrency,
   isWholeUnit,
   wholeUnitsMessage,
 } from "@/lib/currencies";
@@ -30,6 +31,7 @@ import {
   checkSharesTotal,
   computeBalances,
   maxRepaymentCents,
+  prorate,
   roundBalances,
   simplifyDebts,
   splitByPercent,
@@ -51,6 +53,8 @@ export type { ExpenseInput, RepaymentInput, SplitInput };
 
 /** €10M in cents — also keeps values far away from Postgres int overflow. */
 const MAX_AMOUNT_CENTS = 1_000_000_000;
+/** What was paid can be in a currency with far larger numbers, such as dong. */
+const MAX_PAID_CENTS = 1_000_000_000_000;
 
 const CATEGORIES: readonly ExpenseCategory[] = [
   "FOOD",
@@ -71,6 +75,9 @@ const CATEGORIES: readonly ExpenseCategory[] = [
  * trip members; the amount and every share are whole units of the trip's
  * currency (whole yen in JPY); split amounts always sum exactly to the total
  * (enforced by lib/split.ts for EQUAL/PERCENT and validated for EXACT).
+ *
+ * An expense paid in another currency comes with what that was in the trip's
+ * (see resolveAmounts). Balances only ever use the trip's currency.
  */
 export async function createExpense(
   tripId: string,
@@ -96,28 +103,20 @@ export async function createExpense(
       if (gate) return { error: gate };
 
       const memberIds = new Set(members.map((m) => m.userId));
-      const parsed = parseExpenseFields(data, memberIds, userId, currency);
+      const parsed = parseExpenseFields(data, memberIds, userId);
       if ("error" in parsed) return parsed;
-
-      const shares = resolveShares(
-        parsed.amountCents,
-        data.split,
-        memberIds,
-        currency,
-      );
-      if ("error" in shares) return shares;
+      const amounts = resolveAmounts(data, memberIds, currency);
+      if ("error" in amounts) return amounts;
+      const { splits, ...totals } = amounts;
 
       return {
         expense: await tx.expense.create({
           data: {
             tripId,
-            description: parsed.description,
-            amountCents: parsed.amountCents,
+            ...parsed,
+            ...totals,
             currency,
-            category: parsed.category,
-            date: parsed.date,
-            paidById: parsed.paidById,
-            splits: { create: shares.shares },
+            splits: { create: splits },
           },
           include: EXPENSE_INCLUDE,
         }),
@@ -169,28 +168,20 @@ export async function updateExpense(
         return { error: DEPARTED_MESSAGE };
       }
 
-      const parsed = parseExpenseFields(data, memberIds, userId, currency);
+      const parsed = parseExpenseFields(data, memberIds, userId);
       if ("error" in parsed) return parsed;
-
-      const shares = resolveShares(
-        parsed.amountCents,
-        data.split,
-        memberIds,
-        currency,
-      );
-      if ("error" in shares) return shares;
+      const amounts = resolveAmounts(data, memberIds, currency);
+      if ("error" in amounts) return amounts;
+      const { splits, ...totals } = amounts;
 
       // deleteMany + create inside one update = atomic split replacement
       return {
         expense: await tx.expense.update({
           where: { id: expenseId },
           data: {
-            description: parsed.description,
-            amountCents: parsed.amountCents,
-            category: parsed.category,
-            date: parsed.date,
-            paidById: parsed.paidById,
-            splits: { deleteMany: {}, create: shares.shares },
+            ...parsed,
+            ...totals,
+            splits: { deleteMany: {}, create: splits },
           },
           include: EXPENSE_INCLUDE,
         }),
@@ -669,11 +660,9 @@ function parseExpenseFields(
   data: ExpenseInput,
   memberIds: Set<string>,
   currentUser: string,
-  currency: string,
 ):
   | {
       description: string;
-      amountCents: number;
       category: ExpenseCategory;
       date: Date;
       paidById: string;
@@ -683,16 +672,6 @@ function parseExpenseFields(
   if (!description) return { error: "Description is required." };
   if (description.length > 200) {
     return { error: "Description must be 200 characters or fewer." };
-  }
-
-  if (!Number.isInteger(data.amountCents) || data.amountCents <= 0) {
-    return { error: "Amount must be a positive whole number of cents." };
-  }
-  if (data.amountCents > MAX_AMOUNT_CENTS) {
-    return { error: "Amount is too large." };
-  }
-  if (!isWholeUnit(data.amountCents, currency)) {
-    return { error: wholeUnitsMessage("The amount", currency) };
   }
 
   if (!CATEGORIES.includes(data.category)) {
@@ -709,10 +688,81 @@ function parseExpenseFields(
 
   return {
     description,
-    amountCents: data.amountCents,
     category: data.category,
     date,
     paidById,
+  };
+}
+
+function checkAmount(cents: number, currency: string, max: number): string | null {
+  if (!Number.isInteger(cents) || cents <= 0) {
+    return "Amount must be a positive whole number of cents.";
+  }
+  if (cents > max) return "Amount is too large.";
+  return isWholeUnit(cents, currency) ? null : wholeUnitsMessage("The amount", currency);
+}
+
+/**
+ * The total and shares to store, in the trip's currency. For an expense paid
+ * in another one, the client says what it came to (a suggested rate, or the
+ * figure on someone's card statement) and that total is split the same way;
+ * what was paid, and each person's part of it, are kept beside it.
+ */
+function resolveAmounts(
+  data: ExpenseInput,
+  memberIds: Set<string>,
+  tripCurrency: string,
+):
+  | {
+      amountCents: number;
+      paidCents: number | null;
+      paidCurrency: string | null;
+      splits: (Share & { paidCents: number | null })[];
+    }
+  | { error: string } {
+  const currency = data.currency ?? tripCurrency;
+  if (!isSupportedCurrency(currency)) return { error: "Unsupported currency code." };
+  const converted = currency !== tripCurrency;
+
+  const error = checkAmount(
+    data.amountCents,
+    currency,
+    converted ? MAX_PAID_CENTS : MAX_AMOUNT_CENTS,
+  );
+  if (error) return { error };
+  const paid = resolveShares(data.amountCents, data.split, memberIds, currency);
+  if ("error" in paid) return paid;
+  if (!converted) {
+    return {
+      amountCents: data.amountCents,
+      paidCents: null,
+      paidCurrency: null,
+      splits: paid.shares.map((share) => ({ ...share, paidCents: null })),
+    };
+  }
+
+  const total = data.tripAmountCents;
+  if (!total) return { error: `Enter what it came to in ${tripCurrency}.` };
+  const totalError = checkAmount(total, tripCurrency, MAX_AMOUNT_CENTS);
+  if (totalError) return { error: totalError };
+  // Equal and percentage splits are worked out again rather than scaled, so
+  // that a rounding step in one currency isn't magnified in the other.
+  const owed =
+    data.split.mode === "EXACT"
+      ? {
+          shares: prorate(
+            total,
+            paid.shares.map((s) => ({ userId: s.userId, weightCents: s.amountCents })),
+            currencyUnitCents(tripCurrency),
+          ),
+        }
+      : resolveShares(total, data.split, memberIds, tripCurrency);
+  if ("error" in owed) return owed;
+  return {
+    amountCents: total,
+    paidCents: data.amountCents,
+    paidCurrency: currency,
+    splits: owed.shares.map((share, i) => ({ ...share, paidCents: paid.shares[i].amountCents })),
   };
 }
 
@@ -816,6 +866,10 @@ function serializeExpense(
     description: expense.description,
     amountCents: expense.amountCents,
     currency: expense.currency,
+    paid:
+      expense.paidCents !== null && expense.paidCurrency
+        ? { amountCents: Number(expense.paidCents), currency: expense.paidCurrency }
+        : null,
     category: expense.category,
     date: expense.date.toISOString(),
     createdAt: expense.createdAt.toISOString(),
@@ -827,6 +881,7 @@ function serializeExpense(
     splits: expense.splits.map((s) => ({
       userId: s.userId,
       amountCents: s.amountCents,
+      paidCents: s.paidCents === null ? null : Number(s.paidCents),
       user: { id: s.user.id, name: s.user.name, image: s.user.image },
     })),
   };

@@ -113,6 +113,22 @@ export function amountInputValue(cents: number, currency: string): string {
   return (cents / 100).toFixed(digits);
 }
 
+/**
+ * An amount in hundredths of one currency → hundredths of another, in whole
+ * units of it. `rate` is what one unit of the first is worth in the second.
+ */
+export function convertCents(cents: number, rate: number, to: string): number {
+  const unit = currencyUnitCents(to);
+  return Math.round((cents * rate) / unit) * unit;
+}
+
+/** "1 USD = 162.67 JPY": the way round that has the larger number. */
+export function describeRate(from: string, to: string, rate: number): string {
+  const [one, other, value] = rate >= 1 ? [from, to, rate] : [to, from, 1 / rate];
+  const number = new Intl.NumberFormat("en", { maximumSignificantDigits: 5 }).format(value);
+  return `1 ${one} = ${number} ${other}`;
+}
+
 /** The amounts a trip stores, as summarizeTripAmounts reads them. */
 export interface TripAmountsInput {
   /** Major units, as on Trip.totalBudget. */
@@ -170,6 +186,18 @@ export function summarizeTripAmounts(trip: TripAmountsInput): {
     example: expenses[0] ?? budget ?? repayments[0] ?? planned,
     fractional: ledger.find((a) => a.cents % 100 !== 0) ?? null,
   };
+}
+
+/**
+ * Why a trip can't change currency while it holds an expense that was paid in
+ * another one: that amount was converted, so relabeling would make it wrong.
+ */
+export function convertedRefusal(
+  target: string,
+  current: string,
+  expense: { description: string; paidCurrency: string },
+): string {
+  return `“${expense.description}” was paid in ${expense.paidCurrency} and converted to ${current}. Enter it in ${current} or delete it before switching to ${target}.`;
 }
 
 /** Why a trip holding `fractional` can't switch to a zero-decimal currency. */

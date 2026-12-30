@@ -11,22 +11,29 @@ import {
   primaryButtonClass,
   secondaryButtonClass,
 } from "@/components/ui/form";
-import { CURRENCIES, isZeroDecimal, zeroDecimalRefusal } from "@/lib/currencies";
+import {
+  convertedRefusal,
+  CURRENCIES,
+  isZeroDecimal,
+  zeroDecimalRefusal,
+} from "@/lib/currencies";
 import { formatCents } from "@/lib/format";
 import type { TripAmountExample } from "@/types";
 
 /**
- * Owner-only trip currency selector. Roam never converts between currencies:
- * changing the code relabels every stored amount, so once the trip holds any
+ * Owner-only trip currency selector. Changing the code relabels every stored
+ * amount without converting it, so once the trip holds any
  * amount the owner first sees what that does to a real one and confirms the
  * relabel. Switching to a zero-decimal currency while some amount has cents
- * is refused up front, with the same message the server would give.
+ * is refused up front, as is any switch while an expense was converted from
+ * another currency, with the same message the server would give.
  */
 export function CurrencyPicker({
   tripId,
   currency,
   example,
   fractional,
+  converted,
 }: {
   tripId: string;
   currency: string;
@@ -34,6 +41,8 @@ export function CurrencyPicker({
   example: TripAmountExample | null;
   /** The first expense, share, repayment, or budget amount with cents. */
   fractional: TripAmountExample | null;
+  /** The first expense paid in another currency. */
+  converted: { description: string; paidCurrency: string } | null;
 }) {
   // The currency picked in the select but not saved (or not yet refreshed in).
   const [target, setTarget] = useState<string | null>(null);
@@ -70,20 +79,22 @@ export function CurrencyPicker({
     if (!pending) setTarget(null);
   }
 
-  const refusal =
-    target && fractional && isZeroDecimal(target)
-      ? zeroDecimalRefusal(target, currency, fractional)
-      : null;
+  const refusal = !target
+    ? null
+    : converted
+      ? convertedRefusal(target, currency, converted)
+      : fractional && isZeroDecimal(target)
+        ? zeroDecimalRefusal(target, currency, fractional)
+        : null;
 
   return (
     <>
       <label className="flex min-w-0 max-w-full items-center gap-2 text-sm text-stone-600">
-        Currency
+        <span className="shrink-0">Trip currency</span>
         <select
           value={target ?? currency}
           disabled={pending}
           onChange={(e) => handleChange(e.target.value)}
-          aria-label="Trip currency"
           className="min-w-0 flex-1 rounded-xl border border-stone-200 bg-card px-2.5 py-1.5 text-base text-ink outline-none sm:text-sm transition-colors focus:border-brand disabled:opacity-60"
         >
           {CURRENCIES.map((c) => (
@@ -101,7 +112,7 @@ export function CurrencyPicker({
         description={
           refusal
             ? undefined
-            : `Roam doesn't convert between currencies. Every amount on this trip — expenses, shares, repayments, the budget, planned costs — keeps its number and is shown in ${target} instead of ${currency}.`
+            : `Roam doesn't convert what's already here. Every amount on this trip — expenses, shares, repayments, the budget, planned costs — keeps its number and is shown in ${target} instead of ${currency}.`
         }
       >
         {target && example && (

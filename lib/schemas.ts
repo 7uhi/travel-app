@@ -74,6 +74,8 @@ const splitSchema = z.discriminatedUnion("mode", [
 export const expenseInputSchema: z.ZodType<ExpenseInput> = z.object({
   description: text,
   amountCents: numeric,
+  currency: text.optional(),
+  tripAmountCents: numeric.nullish(),
   category: z.string() as z.ZodType<ExpenseInput["category"]>,
   date: text,
   paidById: id.optional(),

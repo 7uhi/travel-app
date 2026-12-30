@@ -64,6 +64,8 @@ export default async function TripExpensesPage({
     plannedCost: trip.plannedCost,
   });
 
+  const converted = expensesRes.data.find((expense) => expense.paid);
+
   return (
     <TripShell trip={trip} activeTab="expenses">
       <section>
@@ -76,6 +78,11 @@ export default async function TripExpensesPage({
                 currency={trip.currency}
                 example={amounts.example}
                 fractional={amounts.fractional}
+                converted={
+                  converted?.paid
+                    ? { description: converted.description, paidCurrency: converted.paid.currency }
+                    : null
+                }
               />
             )}
             {canEdit && currentUserId && (

@@ -233,7 +233,12 @@ export type SplitInput =
 
 export interface ExpenseInput {
   description: string;
+  /** What was paid, in `currency`; exact shares are too. */
   amountCents: number;
+  /** The trip's currency when left out. */
+  currency?: string;
+  /** What it came to in the trip's currency, needed when `currency` is another one. */
+  tripAmountCents?: number | null;
   category: ExpenseCategory;
   /** ISO date */
   date: string;
@@ -246,8 +251,11 @@ export interface ExpenseWithDetails {
   id: string;
   tripId: string;
   description: string;
+  /** In the trip's currency, as are the shares. */
   amountCents: number;
   currency: string;
+  /** What was paid, when that was in another currency. */
+  paid: { amountCents: number; currency: string } | null;
   category: ExpenseCategory;
   /** ISO date */
   date: string;
@@ -256,6 +264,8 @@ export interface ExpenseWithDetails {
   splits: {
     userId: string;
     amountCents: number;
+    /** The share in the currency paid, when that's another one. */
+    paidCents: number | null;
     user: { id: string; name: string | null; image: string | null };
   }[];
 }

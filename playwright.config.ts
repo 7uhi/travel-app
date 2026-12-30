@@ -67,6 +67,7 @@ export default defineConfig({
         // reaches Geoapify.
         GEOAPIFY_API_KEY: "e2e",
         GEOAPIFY_BASE_URL: MAILBOX_URL,
+        EXCHANGE_RATES_BASE_URL: MAILBOX_URL,
         // Offers the trip-email setting. Nothing is sent: the daily run refuses
         // every call without a CRON_SECRET.
         EMAIL_REMINDERS: "everyone",
