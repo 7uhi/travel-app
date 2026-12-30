@@ -126,6 +126,9 @@ export async function findPlaces(
 /** Below this, Geoapify advises treating the answer as wrong. */
 const MIN_CONFIDENCE = 0.2;
 
+/** The most requests locating one place makes, besides the destination's. */
+export const LOCATE_LOOKUPS = 2;
+
 /**
  * The longitude and latitude of a place typed as free text, or null when
  * nothing matches well. Throws when Geoapify can't be reached.
@@ -136,12 +139,39 @@ export async function locatePlace(
 ): Promise<[number, number] | null> {
   const bias = await destinationBias(destination);
   const [match] = await lookUp("search", { text, limit: "1", ...bias });
-  if (match?.lat === undefined || match.lon === undefined) return null;
-  const { confidence = 1, match_type = "" } = match.rank ?? {};
+  const { confidence = 1, match_type = "" } = match?.rank ?? {};
   // It knew the city or country but not the place, so the spot is just the
   // middle of town. Asking for the city itself is a full match.
   const onlyNearby = /^match_by_(postcode|city|country)/.test(match_type);
-  return onlyNearby || confidence < MIN_CONFIDENCE ? null : [match.lon, match.lat];
+  if (match && !onlyNearby && confidence >= MIN_CONFIDENCE) {
+    const position = positionOf(match);
+    if (position) return position;
+  }
+
+  // That search is made for addresses and can miss a landmark ("Tokyo Tower,
+  // Minato") that the suggestions know. So ask those for the name alone, as
+  // someone typing it would, and take only the place the text describes.
+  const name = text.split(",")[0].trim();
+  const named = await lookUp("autocomplete", { text: name, limit: "10", ...bias });
+  const place = named.find((result) => isDescribedBy(result, text));
+  return place ? positionOf(place) : null;
+}
+
+const positionOf = ({ lat, lon }: GeoapifyResult): [number, number] | null =>
+  lat === undefined || lon === undefined ? null : [lon, lat];
+
+/** Whether `text` is this place's name, alone or followed by where it is. */
+function isDescribedBy(result: GeoapifyResult, text: string): boolean {
+  const title = plain((result.name || result.address_line1)?.trim() ?? "");
+  const wanted = plain(text.trim());
+  if (!title) return false;
+  if (wanted === title) return true;
+  if (!wanted.startsWith(`${title},`)) return false;
+  const area = wanted.slice(title.length + 1).split(",")[0].trim();
+  const { city, county, state, country, address_line2 } = result;
+  const around = [city, county, state, country, ...(address_line2?.split(",") ?? [])];
+  // Whole words, because a postcode can stand before the city.
+  return around.some((part) => part && ` ${plain(part.trim())} `.includes(` ${area} `));
 }
 
 /** Requests one destination search makes. */

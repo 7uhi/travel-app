@@ -3,6 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import {
   arePlaceSuggestionsEnabled,
   findPlaces,
+  locatePlace,
   takeLookup,
   toDestinations,
   toSuggestions,
@@ -143,5 +144,49 @@ describe("findPlaces", () => {
   it("is off without a key", () => {
     vi.stubEnv("GEOAPIFY_API_KEY", " ");
     expect(arePlaceSuggestionsEnabled()).toBe(false);
+  });
+});
+
+describe("locatePlace", () => {
+  const tower = {
+    name: "Tokyo Tower",
+    city: "Minato",
+    address_line2: "Shibakoen 4, Minato, 105-0011, Japan",
+    lat: 35.6586,
+    lon: 139.7454,
+  };
+  const minato = {
+    city: "Minato",
+    lat: 35.66,
+    lon: 139.75,
+    rank: { confidence: 0.5, match_type: "match_by_city_or_disrict" },
+  };
+  const answer = (search: object[], suggested: object[]) => {
+    const fetchMock = vi.fn<typeof fetch>(async (url) =>
+      Response.json({ results: String(url).includes("/autocomplete?") ? suggested : search }),
+    );
+    vi.stubGlobal("fetch", fetchMock);
+    return fetchMock;
+  };
+  afterEach(() => vi.unstubAllGlobals());
+
+  it.each([[[]], [[minato]]])("finds a landmark the address search misses", async (search) => {
+    const fetchMock = answer(search, [{ ...tower, name: "Tokyo Tower Parking", lat: 1 }, tower]);
+    expect(await locatePlace("Tokyo Tower, Minato", "")).toEqual([139.7454, 35.6586]);
+    const url = new URL(String(fetchMock.mock.calls[1][0]));
+    expect(url.searchParams.get("text")).toBe("Tokyo Tower");
+  });
+
+  it("knows a place by its name alone, its city, or its country", async () => {
+    answer([], [tower]);
+    for (const text of ["tokyo tower", "Tokyo Tower, Minato, Tokyo", "Tokyo Tower, Japan"]) {
+      expect(await locatePlace(text, "")).toEqual([139.7454, 35.6586]);
+    }
+  });
+
+  it("leaves out a place with that name somewhere else, or with another name", async () => {
+    answer([minato], [tower]);
+    expect(await locatePlace("Tokyo Tower, Osaka", "")).toBeNull();
+    expect(await locatePlace("Tokyo, Minato", "")).toBeNull();
   });
 });
