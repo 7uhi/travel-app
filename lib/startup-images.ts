@@ -1,8 +1,9 @@
 /**
  * The picture an iPhone shows while the installed app opens. iOS makes none
  * from the manifest, as Android does, and only takes one that fits the screen
- * exactly, so there's one per screen size, in light and dark
- * (app/startup/[image]/route.tsx draws them).
+ * exactly, so there's one per screen size (app/startup/[image]/route.tsx draws
+ * them). iOS seems to keep the one from when the app was added to the home
+ * screen, so it has to suit both light and dark mode.
  */
 
 /** Every iPhone screen since the SE (2nd generation), XR, and X: width, height, and pixels per point. */
@@ -20,19 +21,18 @@ const SCREENS = [
   [440, 956, 3],
 ] as const;
 
-export const STARTUP_IMAGES = SCREENS.flatMap(([width, height, scale]) =>
-  (["light", "dark"] as const).map((theme) => ({
-    file: `${width}x${height}x${scale}-${theme}.png`,
-    width: width * scale,
-    height: height * scale,
-    scale,
-    theme,
-    media: [
-      `(prefers-color-scheme: ${theme})`,
-      `(device-width: ${width}px)`,
-      `(device-height: ${height}px)`,
-      `(-webkit-device-pixel-ratio: ${scale})`,
-      "(orientation: portrait)",
-    ].join(" and "),
-  })),
-);
+/** Roam's blue, the background of app/icon.svg. Android uses it too (app/manifest.ts). */
+export const STARTUP_BACKGROUND = "#1769e0";
+
+export const STARTUP_IMAGES = SCREENS.map(([width, height, scale]) => ({
+  file: `${width}x${height}x${scale}.png`,
+  width: width * scale,
+  height: height * scale,
+  scale,
+  media: [
+    `(device-width: ${width}px)`,
+    `(device-height: ${height}px)`,
+    `(-webkit-device-pixel-ratio: ${scale})`,
+    "(orientation: portrait)",
+  ].join(" and "),
+}));
