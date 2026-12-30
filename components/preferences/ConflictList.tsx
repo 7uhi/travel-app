@@ -19,15 +19,15 @@ export function ConflictList({
   if (conflicts.length === 0) return null;
 
   return (
-    <div className="rounded-2xl border border-clay/30 bg-clay/5 p-5">
-      <h3 className="font-display text-xl">Worth talking about</h3>
+    <div className="rounded-2xl bg-ember-soft p-5">
+      <h3 className="font-display font-bold text-xl">Worth talking about</h3>
       <ul className="mt-4 space-y-3">
         {conflicts.map((conflict) => (
           <li
             key={`${conflict.kind}-${conflict.tag ?? ""}`}
             className="flex items-start gap-3"
           >
-            <span className="mt-0.5 shrink-0 text-clay">
+            <span className="mt-0.5 shrink-0 text-ember">
               {conflict.severity === 2 ? (
                 <AlertTriangle size={16} />
               ) : (

@@ -199,7 +199,7 @@ export function PlaceField({
                 role="option"
                 aria-selected={index === active}
                 onClick={() => pick(suggestion)}
-                className={`cursor-pointer px-3 py-1.5 hover:bg-stone-100 ${
+                className={`cursor-pointer px-3 py-1.5 hover:bg-stone-200 ${
                   index === active ? "bg-stone-100" : ""
                 }`}
               >
@@ -213,7 +213,7 @@ export function PlaceField({
             ))}
           </ul>
           {/* Geoapify's free plan and OpenStreetMap's license ask for these links. */}
-          <p className="border-t border-stone-100 px-3 py-1.5 text-[11px] text-stone-500">
+          <p className="border-t border-stone-200 px-3 py-1.5 text-[11px] text-stone-500">
             Powered by <CreditLink href="https://www.geoapify.com/">Geoapify</CreditLink>
             {" · © "}
             <CreditLink href="https://www.openstreetmap.org/copyright">OpenStreetMap</CreditLink>

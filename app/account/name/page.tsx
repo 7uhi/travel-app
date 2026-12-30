@@ -18,8 +18,8 @@ export default async function NamePage({
 
   return (
     <main className="mx-auto flex min-h-dvh max-w-lg flex-col justify-center px-6 py-12">
-      <div className="rounded-3xl border border-stone-200/80 bg-white p-8 shadow-[0_1px_2px_rgba(28,25,23,0.04)]">
-        <h1 className="font-display text-3xl tracking-tight">What&apos;s your name?</h1>
+      <div className="rounded-3xl bg-stone-100 p-8">
+        <h1 className="font-display font-bold text-3xl tracking-tight">What&apos;s your name?</h1>
         <p className="mt-3 text-sm leading-relaxed text-stone-600">
           People on your trips will see it.
         </p>

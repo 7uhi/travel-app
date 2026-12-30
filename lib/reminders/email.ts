@@ -40,14 +40,14 @@ export function renderEmail({
       (item) => `
       <h2 style="margin:28px 0 6px;font-size:18px;line-height:1.35">${escapeHtml(oneLine(item.headline))}</h2>
       <p style="margin:0 0 14px">${escapeHtml(item.body)}</p>
-      <a href="${escapeHtml(appUrl + item.path)}" style="display:inline-block;padding:10px 20px;border-radius:999px;background:#0f5d45;color:#ffffff;font-weight:600;text-decoration:none">${escapeHtml(item.action)}</a>`,
+      <a href="${escapeHtml(appUrl + item.path)}" style="display:inline-block;padding:10px 20px;border-radius:999px;background:#1c1f2b;color:#ffffff;font-weight:600;text-decoration:none">${escapeHtml(item.action)}</a>`,
     )
     .join("");
   const html = emailPage(
     `<p style="margin:0">${escapeHtml(greeting)}</p>${sections}`,
     `${escapeHtml(why)}<br>
-      <a href="${escapeHtml(unsubscribeUrl)}" style="color:#57534e">Stop these emails</a> &middot;
-      <a href="${escapeHtml(appUrl)}/privacy" style="color:#57534e">Privacy</a>`,
+      <a href="${escapeHtml(unsubscribeUrl)}" style="color:#505566">Stop these emails</a> &middot;
+      <a href="${escapeHtml(appUrl)}/privacy" style="color:#505566">Privacy</a>`,
   );
 
   return { subject: subjectFor(items), html, text };

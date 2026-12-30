@@ -8,7 +8,7 @@ import { EditTripDialog } from "@/components/trip/EditTripDialog";
 const TONES = {
   hero: "rounded-full bg-white px-3 py-1 text-xs font-semibold text-ink shadow-sm transition-colors hover:bg-white/85",
   panel:
-    "flex items-center gap-1.5 rounded-full bg-pine px-4 py-2 text-sm font-medium text-white transition-colors hover:bg-pine-dark",
+    "flex items-center gap-1.5 rounded-full bg-ink px-4 py-2 text-sm font-medium text-white transition-colors hover:bg-ink-soft",
 } as const;
 
 /**

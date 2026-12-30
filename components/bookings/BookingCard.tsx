@@ -27,16 +27,16 @@ export function BookingCard({
   const Icon = BOOKING_ICONS[booking.type];
 
   return (
-    <li className="rounded-2xl border border-stone-200/80 bg-white p-5 shadow-[0_1px_2px_rgba(28,25,23,0.04)]">
+    <li className="rounded-2xl bg-stone-100 p-5">
       <div className="flex items-start gap-4">
-        <span className="flex size-11 shrink-0 items-center justify-center rounded-xl bg-pine-soft text-pine">
+        <span className="flex size-11 shrink-0 items-center justify-center rounded-xl bg-brand-soft text-brand-dark">
           <Icon size={20} aria-hidden />
         </span>
         <div className="min-w-0 flex-1">
           <div className="flex flex-wrap items-center gap-2">
             <h3 className="min-w-0 max-w-full font-medium">{booking.title}</h3>
             {booking.isPrivate && (
-              <span className="flex items-center gap-1 rounded-full bg-stone-100 px-2 py-0.5 text-[11px] font-medium text-stone-600">
+              <span className="flex items-center gap-1 rounded-full bg-white px-2 py-0.5 text-[11px] font-medium text-stone-600">
                 <Lock size={10} aria-hidden />
                 Only you
               </span>
@@ -65,7 +65,7 @@ export function BookingCard({
                   href={mapsSearchUrl(booking.locationName, destination)}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="flex min-w-0 max-w-full items-center gap-1 py-1 text-pine underline-offset-2 hover:underline"
+                  className="flex min-w-0 max-w-full items-center gap-1 py-1 text-brand underline-offset-2 hover:underline"
                 >
                   <MapPin size={12} className="shrink-0" aria-hidden />
                   <span className="min-w-0">{booking.locationName}</span>
@@ -77,7 +77,7 @@ export function BookingCard({
                   href={booking.link}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="flex min-w-0 max-w-full items-center gap-1 py-1 text-pine underline-offset-2 hover:underline"
+                  className="flex min-w-0 max-w-full items-center gap-1 py-1 text-brand underline-offset-2 hover:underline"
                 >
                   <ExternalLink size={12} className="shrink-0" aria-hidden />
                   <span className="min-w-0">{linkLabel(booking.link)}</span>
@@ -101,7 +101,7 @@ export function BookingCard({
             type="button"
             onClick={() => setEditOpen(true)}
             aria-label={`Edit ${booking.title}`}
-            className="shrink-0 rounded-full p-1.5 text-stone-500 transition-colors hover:bg-stone-100 hover:text-ink"
+            className="shrink-0 rounded-full p-1.5 text-stone-500 transition-colors hover:bg-stone-200 hover:text-ink"
           >
             <Pencil size={15} />
           </button>
@@ -143,7 +143,7 @@ function ConfirmationCode({ code }: { code: string }) {
         type="button"
         onClick={copy}
         aria-label={`Copy confirmation number ${code}`}
-        className="flex items-center gap-1 rounded-full px-2 py-1 text-xs font-medium text-pine transition-colors hover:bg-pine-soft"
+        className="flex items-center gap-1 rounded-full px-2 py-1 text-xs font-medium text-brand-dark transition-colors hover:bg-brand-soft"
       >
         <Copy size={12} aria-hidden />
         <span aria-live="polite">{copied ? "Copied" : "Copy"}</span>

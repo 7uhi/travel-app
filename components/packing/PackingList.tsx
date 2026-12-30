@@ -56,7 +56,7 @@ export function PackingList({
   }
 
   return (
-    <div className="rounded-2xl border border-stone-200/80 bg-white p-5 shadow-[0_1px_2px_rgba(28,25,23,0.04)]">
+    <div className="rounded-2xl bg-stone-100 p-5">
       {items.length === 0 ? (
         <p className="py-6 text-center text-sm text-stone-500">
           {!canEdit
@@ -69,10 +69,10 @@ export function PackingList({
         <div className="space-y-5">
           {groups.map((group) => (
             <div key={group.category}>
-              <h3 className="mb-1 text-[11px] font-semibold uppercase tracking-[0.14em] text-stone-500">
+              <h3 className="mb-1 text-sm font-semibold text-ink">
                 {group.label}
               </h3>
-              <ul className="divide-y divide-stone-100">
+              <ul className="divide-y divide-stone-200">
                 {group.items.map((item) => {
                   const canToggle =
                     variant === "personal"
@@ -95,7 +95,7 @@ export function PackingList({
                         run(() => togglePackingItem(item.id, e.target.checked))
                       }
                       aria-label={`Mark ${item.name} as packed`}
-                      className="size-4 shrink-0 accent-pine disabled:opacity-60"
+                      className="size-4 shrink-0 accent-brand disabled:opacity-60"
                     />
                     <span
                       className={`min-w-0 flex-1 basis-32 text-sm ${
@@ -120,7 +120,7 @@ export function PackingList({
                             )
                           }
                           aria-label={`Who's bringing ${item.name}`}
-                          className="ml-auto max-w-[9rem] rounded-lg border border-stone-200 bg-white px-2 py-1 text-base text-stone-600 outline-none sm:text-xs transition-colors focus:border-pine disabled:opacity-60"
+                          className="ml-auto max-w-[9rem] rounded-lg border border-stone-200 bg-white px-2 py-1 text-base text-stone-600 outline-none sm:text-xs transition-colors focus:border-brand disabled:opacity-60"
                         >
                           <option value="">Unclaimed</option>
                           {members.map((m) => (

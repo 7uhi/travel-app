@@ -83,7 +83,7 @@ export default async function TripPreferencesPage({
 
       <section className="mt-10">
         <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
-          <h2 className="font-display text-2xl">Preferences</h2>
+          <h2 className="font-display font-bold text-2xl">Preferences</h2>
           {/* Everything the viewer can change about themselves here: this
               trip's answers, the profile they're inherited from, and the way
               back to inheriting them again. */}
@@ -102,7 +102,7 @@ export default async function TripPreferencesPage({
             </Link>
             <Link
               href={`/trips/${trip.id}/preferences/onboarding`}
-              className="rounded-full bg-pine px-5 py-2.5 text-sm font-medium text-white transition-colors hover:bg-pine-dark"
+              className="rounded-full bg-ink px-5 py-2.5 text-sm font-medium text-white transition-colors hover:bg-ink-soft"
             >
               {mine?.trip ? "Edit my answers" : "Answer for this trip"}
             </Link>

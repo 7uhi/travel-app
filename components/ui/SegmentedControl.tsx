@@ -37,17 +37,17 @@ export function SegmentedControl<T extends string>({
       <legend
         className={
           showLegend
-            ? "mb-1.5 block text-[11px] font-semibold uppercase tracking-[0.14em] text-stone-600"
+            ? "mb-1.5 block text-sm font-semibold text-ink"
             : "sr-only"
         }
       >
         {legend}
       </legend>
-      <div className="flex gap-1 rounded-xl bg-stone-100 p-1">
+      <div className="flex gap-1 rounded-xl bg-stone-200/70 p-1">
         {options.map(([option, label]) => (
           <label
             key={option}
-            className={`relative flex flex-1 items-center justify-center rounded-lg py-1.5 text-center font-medium text-stone-600 transition-colors hover:text-ink has-checked:bg-white has-checked:text-ink has-checked:shadow-sm has-focus-visible:ring-2 has-focus-visible:ring-pine ${
+            className={`relative flex flex-1 items-center justify-center rounded-lg py-1.5 text-center font-medium text-stone-600 transition-colors hover:text-ink has-checked:bg-white has-checked:text-ink has-checked:shadow-sm has-focus-visible:ring-2 has-focus-visible:ring-brand ${
               size === "sm" ? "px-1.5 text-xs" : "px-3 text-sm"
             }`}
           >

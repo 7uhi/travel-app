@@ -382,7 +382,7 @@ export function ExpenseDialog({
                         [m.id]: !e.target.checked,
                       }))
                     }
-                    className="h-4 w-4 shrink-0 accent-pine"
+                    className="h-4 w-4 shrink-0 accent-brand"
                   />
                   <span className="min-w-0">{m.name}</span>
                 </label>
@@ -416,7 +416,7 @@ export function ExpenseDialog({
                             [m.id]: e.target.value,
                           }))
                     }
-                    className="w-24 shrink-0 rounded-lg border border-stone-300 px-2 py-1 text-right text-base outline-none sm:text-sm focus:border-pine focus-visible:ring-2 focus-visible:ring-pine/30"
+                    className="w-24 shrink-0 rounded-lg border border-stone-300 px-2 py-1 text-right text-base outline-none sm:text-sm focus:border-brand focus-visible:ring-2 focus-visible:ring-brand/30"
                   />
                   <span aria-hidden className="w-4 shrink-0 text-xs text-stone-600">
                     {mode === "PERCENT" ? "%" : ""}
@@ -455,7 +455,7 @@ export function ExpenseDialog({
                 <p
                   className={`pt-1 text-xs ${
                     exactBalanced
-                      ? "text-pine"
+                      ? "text-brand"
                       : exactAssigned > itemTargetCents
                         ? "text-red-600"
                         : "text-stone-600"
@@ -487,7 +487,7 @@ export function ExpenseDialog({
               <p
                 className={`pt-1 text-xs ${
                   percentBalanced
-                    ? "text-pine"
+                    ? "text-brand"
                     : percentTotal > 100
                       ? "text-red-600"
                       : "text-stone-600"

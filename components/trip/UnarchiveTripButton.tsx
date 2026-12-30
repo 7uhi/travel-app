@@ -82,7 +82,7 @@ export function UnarchiveTripButton({
         onClick={unarchive}
         disabled={pending}
         aria-label={`Unarchive ${title}`}
-        className="rounded-full border border-stone-300 px-3 py-1.5 text-xs font-medium text-stone-700 transition-colors hover:border-pine hover:text-pine disabled:opacity-60"
+        className="rounded-full border border-stone-300 px-3 py-1.5 text-xs font-medium text-stone-700 transition-colors hover:border-brand hover:text-brand disabled:opacity-60"
       >
         {pending ? "Restoring…" : "Unarchive"}
       </button>

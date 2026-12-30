@@ -26,11 +26,11 @@ import type { MyTripSummary } from "@/types";
 
 export const metadata = { title: "Your trips" };
 
-const COVER_GRADIENTS: Record<TripStatus, string> = {
-  planning: "bg-[linear-gradient(135deg,#9b8ec4_0%,#6b5b8e_55%,#3d2f52_100%)]",
-  upcoming: "bg-[linear-gradient(135deg,#e29a5b_0%,#c06b5e_55%,#54314e_100%)]",
-  ongoing: "bg-[linear-gradient(135deg,#7fb069_0%,#3d7a5c_55%,#0a4433_100%)]",
-  past: "bg-[linear-gradient(135deg,#a8b8c8_0%,#7d94ab_55%,#4a5d73_100%)]",
+const COVER_COLORS: Record<TripStatus, string> = {
+  planning: "bg-magenta",
+  upcoming: "bg-brand",
+  ongoing: "bg-leaf",
+  past: "bg-stone-500",
 };
 
 const STATUS_LABELS: Record<TripStatus, string> = {
@@ -57,7 +57,7 @@ export default async function TripsPage() {
   if (!result.success) {
     return (
       <main className="mx-auto flex min-h-dvh max-w-md flex-col items-center justify-center px-6 text-center">
-        <h1 className="font-display text-3xl">Something went wrong</h1>
+        <h1 className="font-display font-bold text-3xl">Something went wrong</h1>
         <p className="mt-3 text-sm text-stone-600">{result.error}</p>
       </main>
     );
@@ -70,7 +70,7 @@ export default async function TripsPage() {
   return (
     <main className="mx-auto max-w-6xl px-4 py-10 sm:px-6">
       <div className="flex flex-wrap items-center justify-between gap-4">
-        <h1 className="font-display text-4xl tracking-tight">Your trips</h1>
+        <h1 className="font-display font-bold text-4xl tracking-tight">Your trips</h1>
         <div className="flex items-center gap-2">
           <Link
             href="/account"
@@ -90,15 +90,15 @@ export default async function TripsPage() {
       {profileRes.success && <TravelProfileCard profile={profileRes.data} />}
 
       {trips.length === 0 && archived.length === 0 ? (
-        <div className="mt-10 rounded-2xl border border-dashed border-stone-300 bg-white/60 p-12 text-center">
-          <p className="font-display text-2xl">No trips yet</p>
+        <div className="mt-10 rounded-2xl border border-dashed border-stone-300 p-12 text-center">
+          <p className="font-display font-bold text-2xl">No trips yet</p>
           <p className="mx-auto mt-2 max-w-sm text-sm text-stone-600">
             Create your first trip, then invite your friends to plan it with
             you.
           </p>
         </div>
       ) : trips.length === 0 ? (
-        <p className="mt-10 rounded-2xl border border-dashed border-stone-300 bg-white/60 p-8 text-center text-sm text-stone-600">
+        <p className="mt-10 rounded-2xl border border-dashed border-stone-300 p-8 text-center text-sm text-stone-600">
           Every trip is archived. Unarchive one below, or start a new trip.
         </p>
       ) : (
@@ -125,7 +125,7 @@ export default async function TripsPage() {
               Hidden from your list only — everyone else still sees these trips,
               and you can still open them.
             </p>
-            <ul className="mt-3 divide-y divide-stone-100 overflow-hidden rounded-2xl border border-stone-200/80 bg-white">
+            <ul className="mt-3 divide-y divide-stone-200 overflow-hidden rounded-2xl bg-stone-100">
               {archived.map((trip) => (
                 <ArchivedTripRow key={trip.id} trip={trip} />
               ))}
@@ -142,7 +142,7 @@ function ArchivedTripRow({ trip }: { trip: MyTripSummary }) {
     <li className="flex items-center gap-3 px-4 py-3">
       <Link
         href={`/trips/${trip.id}`}
-        className="min-w-0 flex-1 transition-colors hover:text-pine"
+        className="min-w-0 flex-1 transition-colors hover:text-brand"
       >
         <p className="truncate font-medium">{trip.title}</p>
         <p className="truncate text-xs text-stone-500">
@@ -165,34 +165,38 @@ function TripCard({ trip }: { trip: MyTripSummary }) {
       <Link
         id={`trip-card-${trip.id}`}
         href={`/trips/${trip.id}`}
-        className="block overflow-hidden rounded-2xl border border-stone-200/80 bg-white shadow-[0_1px_2px_rgba(28,25,23,0.04)] transition-shadow hover:shadow-md"
+        className="block overflow-hidden rounded-2xl bg-stone-100 transition-colors hover:bg-stone-200/60"
       >
-        <div className={`relative h-28 ${COVER_GRADIENTS[status]}`}>
-          <span className="absolute left-4 top-4 rounded-full bg-white/90 px-2.5 py-1 text-[10px] font-semibold uppercase tracking-[0.12em] text-ink">
+        <div
+          className={`flex min-h-32 flex-col items-start justify-between gap-4 p-4 text-white ${COVER_COLORS[status]}`}
+        >
+          <span className="rounded-full bg-white px-3 py-1 text-xs font-semibold text-ink">
             {STATUS_LABELS[status]}
           </span>
+          <h2 className="max-w-full font-display text-2xl font-bold leading-tight">
+            {trip.title}
+          </h2>
         </div>
         <div className="p-4">
-          <h2 className="font-display text-xl leading-snug">{trip.title}</h2>
-          <div className="mt-2 space-y-1 text-xs text-stone-500">
+          <div className="space-y-1 text-sm text-stone-600">
             <p className="flex items-center gap-1.5">
-              <MapPin size={12} className="shrink-0 text-stone-400" />
+              <MapPin size={14} className="shrink-0 text-stone-400" />
               {trip.destination ?? "Destination TBD"}
             </p>
             <p className="flex items-center gap-1.5">
-              <CalendarDays size={12} className="shrink-0 text-stone-400" />
+              <CalendarDays size={14} className="shrink-0 text-stone-400" />
               {trip.startDate && trip.endDate
                 ? formatDateRange(trip.startDate, trip.endDate)
                 : "Dates TBD"}
             </p>
           </div>
-          <div className="mt-3 flex items-center justify-between text-xs">
+          <div className="mt-3 flex items-center justify-between text-sm">
             <span className="flex items-center gap-1.5 text-stone-500">
               <Users size={12} className="text-stone-400" />
               {trip.memberCount}{" "}
               {trip.memberCount === 1 ? "member" : "members"}
             </span>
-            <span className="rounded-full bg-pine-soft px-2 py-0.5 font-medium text-pine">
+            <span className="rounded-full bg-brand-soft px-2 py-0.5 font-medium text-brand-dark">
               {trip.role.toLowerCase()}
             </span>
           </div>

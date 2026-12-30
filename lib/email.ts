@@ -22,11 +22,11 @@ export function emailPage(card: string, footer: string): string {
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width,initial-scale=1">
   </head>
-  <body style="margin:0;padding:24px;background:#f5f3ee;color:#1c1917;font-family:-apple-system,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;font-size:15px;line-height:1.5">
+  <body style="margin:0;padding:24px;background:#f1f2f6;color:#1c1f2b;font-family:-apple-system,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;font-size:15px;line-height:1.5">
     <div style="max-width:480px;margin:0 auto;padding:28px;border-radius:16px;background:#ffffff">
       ${card}
     </div>
-    <p style="max-width:480px;margin:16px auto 0;text-align:center;color:#57534e;font-size:12px">
+    <p style="max-width:480px;margin:16px auto 0;text-align:center;color:#505566;font-size:12px">
       ${footer}
     </p>
   </body>

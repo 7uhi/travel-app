@@ -113,7 +113,7 @@ export function TripHeader({
   return (
     <>
       <nav aria-label="Breadcrumb" className="mb-4 text-sm text-stone-600">
-        <Link href="/trips" className="transition-colors hover:text-pine">
+        <Link href="/trips" className="transition-colors hover:text-brand">
           Trips
         </Link>
         <span aria-hidden className="mx-2 text-stone-400">
@@ -124,7 +124,7 @@ export function TripHeader({
 
       {/* Hero. No overflow clipping: the trip options menu opens below it. */}
       <section
-        className={`relative bg-[linear-gradient(to_top,rgb(28_25_23/0.42)_0%,rgb(28_25_23/0.2)_50%,rgb(28_25_23/0)_85%),linear-gradient(135deg,#e29a5b_0%,#c06b5e_45%,#54314e_100%)] text-white sm:rounded-3xl sm:px-10 sm:py-12 ${layout(
+        className={`relative bg-brand text-white sm:rounded-3xl sm:px-10 sm:py-12 ${layout(
           "rounded-2xl px-4 py-4",
           "rounded-3xl px-6 py-8",
         )}`}
@@ -132,12 +132,12 @@ export function TripHeader({
         <div className="flex flex-wrap items-start justify-between gap-4">
           <span className="flex flex-wrap items-center gap-2">
             <span
-              className={`rounded-full border border-white/30 bg-black/35 px-3.5 py-1.5 text-[11px] font-semibold uppercase tracking-[0.14em] backdrop-blur ${layout("hidden sm:block", "")}`}
+              className={`rounded-full bg-black/25 px-3.5 py-1.5 text-xs font-semibold ${layout("hidden sm:block", "")}`}
             >
               {statusChip}
             </span>
             {trip.archivedAt && (
-              <span className="flex items-center gap-1.5 rounded-full bg-black/35 px-3 py-1.5 text-xs font-medium">
+              <span className="flex items-center gap-1.5 rounded-full bg-black/25 px-3 py-1.5 text-xs font-medium">
                 <EyeOff size={12} aria-hidden />
                 Hidden from your trips
               </span>
@@ -154,7 +154,7 @@ export function TripHeader({
               />
             ) : (
               trip.totalBudget !== null && (
-                <span className="rounded-full border border-white/30 bg-black/35 px-3.5 py-1.5 text-xs font-medium backdrop-blur">
+                <span className="rounded-full bg-black/25 px-3.5 py-1.5 text-xs font-medium">
                   Budget · {formatCurrency(trip.totalBudget, trip.currency)}
                 </span>
               )
@@ -169,7 +169,7 @@ export function TripHeader({
         >
           <div className="min-w-0 max-w-full">
             <h1
-              className={`font-display tracking-tight sm:text-5xl ${layout("text-3xl", "text-4xl")}`}
+              className={`font-display font-bold tracking-tight sm:text-5xl ${layout("text-3xl", "text-4xl")}`}
             >
               {trip.title}
             </h1>
@@ -180,7 +180,7 @@ export function TripHeader({
               )}`}
             >
               <span className="flex min-w-0 max-w-full items-center gap-1.5">
-                <MapPin size={15} className="shrink-0 text-white/70" />
+                <MapPin size={15} className="shrink-0 text-white/80" />
                 <span className="min-w-0">
                   {trip.destination ?? "Destination TBD"}
                 </span>
@@ -193,7 +193,7 @@ export function TripHeader({
                 )}
               </span>
               <span className="flex items-center gap-1.5">
-                <CalendarDays size={15} className="text-white/70" />
+                <CalendarDays size={15} className="text-white/80" />
                 {scheduled
                   ? formatDateRange(trip.startDate!, trip.endDate!)
                   : trip.windowStart && trip.windowEnd
@@ -203,14 +203,14 @@ export function TripHeader({
               <span
                 className={`items-center gap-1.5 ${layout("hidden sm:flex", "flex")}`}
               >
-                <Sun size={15} className="text-white/70" />
+                <Sun size={15} className="text-white/80" />
                 {scheduled
                   ? `${trip.dayCount} ${trip.dayCount === 1 ? "day" : "days"}`
                   : `~${trip.durationDays ?? "?"} days`}
               </span>
               {readOnly ? (
                 <span className="flex items-center gap-1.5">
-                  <Users size={15} className="text-white/70" aria-hidden />
+                  <Users size={15} className="text-white/80" aria-hidden />
                   {trip.memberCount} {trip.memberCount === 1 ? "member" : "members"}
                 </span>
               ) : (
@@ -252,14 +252,14 @@ export function TripHeader({
         <StatCard label="Countdown">
           {status === "planning" ? (
             <>
-              <p className="font-display text-4xl">TBD</p>
+              <p className="font-display font-bold text-4xl">TBD</p>
               <p className="mt-2 text-sm text-stone-500">
                 Dates get picked from everyone's availability
               </p>
             </>
           ) : status === "upcoming" ? (
             <>
-              <p className="font-display text-4xl">
+              <p className="font-display font-bold text-4xl">
                 {daysToGo}
                 <span className="ml-2 font-sans text-sm font-normal text-stone-500">
                   {daysToGo === 1 ? "day" : "days"} to {destinationShort ?? "your trip"}
@@ -271,14 +271,14 @@ export function TripHeader({
             </>
           ) : status === "ongoing" ? (
             <>
-              <p className="font-display text-4xl">Day {currentDayNumber}</p>
+              <p className="font-display font-bold text-4xl">Day {currentDayNumber}</p>
               <p className="mt-2 text-sm text-stone-500">
                 of {trip.dayCount} — enjoy {destinationShort ?? "the trip"}!
               </p>
             </>
           ) : (
             <>
-              <p className="font-display text-4xl">
+              <p className="font-display font-bold text-4xl">
                 {trip.dayCount}
                 <span className="ml-2 font-sans text-sm font-normal text-stone-500">
                   {trip.dayCount === 1 ? "day" : "days"} traveled
@@ -292,7 +292,7 @@ export function TripHeader({
         </StatCard>
 
         <StatCard label="Trip budget">
-          <p className="font-display text-4xl">
+          <p className="font-display font-bold text-4xl">
             {formatCurrency(primaryAmount, trip.currency)}
             {trip.totalBudget !== null && (
               <span className="ml-2 font-sans text-sm font-normal text-stone-500">
@@ -305,7 +305,7 @@ export function TripHeader({
               <div className="mt-3 h-1.5 overflow-hidden rounded-full bg-stone-200">
                 <div
                   className={`h-full rounded-full ${
-                    budgetPct > 100 ? "bg-red-500" : "bg-pine"
+                    budgetPct > 100 ? "bg-red-500" : "bg-brand"
                   }`}
                   style={{ width: `${Math.min(budgetPct, 100)}%` }}
                 />
@@ -334,7 +334,7 @@ export function TripHeader({
         </StatCard>
 
         <StatCard label="Itinerary">
-          <p className="font-display text-4xl">
+          <p className="font-display font-bold text-4xl">
             {trip.activityCount}
             <span className="ml-2 font-sans text-sm font-normal text-stone-500">
               {trip.activityCount === 1 ? "activity" : "activities"}
@@ -409,8 +409,8 @@ function TabLink({
       aria-current={active ? "page" : undefined}
       className={`rounded-full px-4 py-2 text-sm font-medium transition-colors ${
         active
-          ? "bg-pine text-white"
-          : "border border-stone-200 bg-white text-stone-600 hover:text-ink"
+          ? "bg-ink text-white"
+          : "bg-stone-100 text-stone-700 hover:text-ink"
       }`}
     >
       {children}
@@ -426,8 +426,8 @@ function StatCard({
   children: React.ReactNode;
 }) {
   return (
-    <div className="rounded-2xl border border-stone-200/80 bg-white p-5 shadow-[0_1px_2px_rgba(28,25,23,0.04)]">
-      <p className="mb-3 text-[11px] font-semibold uppercase tracking-[0.14em] text-stone-500">
+    <div className="rounded-2xl bg-stone-100 p-5">
+      <p className="mb-3 text-sm font-semibold text-ink">
         {label}
       </p>
       {children}

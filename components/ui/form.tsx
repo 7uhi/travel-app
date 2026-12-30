@@ -3,13 +3,13 @@
 import { amountInputProps, currencySymbol } from "@/lib/currencies";
 
 export const inputClass =
-  "block min-h-11 w-full min-w-0 max-w-full rounded-xl border border-stone-300 bg-white px-3 py-2 text-base outline-none sm:min-h-10 sm:text-sm [&:is(select)]:h-11 sm:[&:is(select)]:h-10 transition-colors focus:border-pine focus-visible:ring-2 focus-visible:ring-pine/30";
+  "block min-h-11 w-full min-w-0 max-w-full rounded-xl border border-stone-300 bg-white px-3 py-2 text-base outline-none sm:min-h-10 sm:text-sm [&:is(select)]:h-11 sm:[&:is(select)]:h-10 transition-colors focus:border-brand focus-visible:ring-2 focus-visible:ring-brand/30";
 
 export const fieldLabelClass =
-  "mb-1.5 block text-[11px] font-semibold uppercase tracking-[0.14em] text-stone-600";
+  "mb-1.5 block text-sm font-semibold text-ink";
 
 export const primaryButtonClass =
-  "rounded-full bg-pine px-5 py-2 text-sm font-medium text-white transition-colors hover:bg-pine-dark disabled:opacity-60";
+  "rounded-full bg-ink px-5 py-2 text-sm font-semibold text-white transition-colors hover:bg-ink-soft disabled:opacity-60";
 
 export const secondaryButtonClass =
   "rounded-full px-4 py-2 text-sm font-medium text-stone-600 transition-colors hover:text-ink";
@@ -23,7 +23,7 @@ export function MoneyInput({
   "type" | "className"
 >) {
   return (
-    <span className="flex min-h-11 w-full min-w-0 items-center rounded-xl border border-stone-300 bg-white transition-colors focus-within:border-pine has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-pine/30 sm:min-h-10">
+    <span className="flex min-h-11 w-full min-w-0 items-center rounded-xl border border-stone-300 bg-white transition-colors focus-within:border-brand has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-brand/30 sm:min-h-10">
       <span className="shrink-0 pl-3 text-base text-stone-500 sm:text-sm">
         {currencySymbol(currency)}
       </span>

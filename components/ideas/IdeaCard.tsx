@@ -55,13 +55,13 @@ export function IdeaCard({
   }
 
   return (
-    <li className="rounded-2xl border border-stone-200/80 bg-white p-5 shadow-[0_1px_2px_rgba(28,25,23,0.04)]">
+    <li className="rounded-2xl bg-stone-100 p-5">
       <div className="flex items-start justify-between gap-4">
         <div className="min-w-0 flex-1">
           <div className="flex flex-wrap items-center gap-2">
             <h3 className="min-w-0 max-w-full font-medium">{idea.title}</h3>
             {idea.promotedAt && (
-              <span className="rounded-full bg-pine-soft px-2 py-0.5 text-[11px] font-medium text-pine">
+              <span className="rounded-full bg-brand-soft px-2 py-0.5 text-[11px] font-medium text-brand-dark">
                 On itinerary
               </span>
             )}
@@ -86,7 +86,7 @@ export function IdeaCard({
                 href={idea.link}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="flex min-w-0 max-w-full items-center gap-1 text-pine underline-offset-2 transition-colors hover:underline"
+                className="flex min-w-0 max-w-full items-center gap-1 text-brand underline-offset-2 transition-colors hover:underline"
               >
                 <ExternalLink size={12} className="shrink-0" />
                 <span className="min-w-0">{linkLabel(idea.link)}</span>
@@ -108,7 +108,7 @@ export function IdeaCard({
           aria-label={voted ? "Remove your vote" : "Vote for this idea"}
           className={`flex shrink-0 items-center gap-1.5 rounded-full px-3.5 py-1.5 text-sm font-medium transition-colors disabled:opacity-60 ${
             voted
-              ? "bg-pine text-white hover:bg-pine-dark"
+              ? "bg-brand text-white hover:bg-brand-dark"
               : "border border-stone-200 bg-white text-stone-600 hover:text-ink"
           }`}
         >
@@ -149,7 +149,7 @@ export function IdeaCard({
               type="button"
               onClick={() => setEditOpen(true)}
               aria-label="Edit idea"
-              className="rounded-full p-1.5 text-stone-500 transition-colors hover:bg-stone-100 hover:text-ink"
+              className="rounded-full p-1.5 text-stone-500 transition-colors hover:bg-stone-200 hover:text-ink"
             >
               <Pencil size={15} />
             </button>

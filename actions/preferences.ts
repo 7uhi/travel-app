@@ -226,7 +226,7 @@ export async function saveMyProfile(
     return fail("Answers are required.");
   }
   if (Object.keys(answers).length > MAX_ANSWER_KEYS) {
-    return fail("That's more answers than the deck has questions.");
+    return fail("That's more answers than there are questions.");
   }
 
   const parsed = parseAnswers(PROFILE_QUESTIONS, answers);
@@ -318,7 +318,7 @@ export async function saveMyTripPreferences(
     return fail("Answers are required.");
   }
   if (Object.keys(answers).length > MAX_ANSWER_KEYS) {
-    return fail("That's more answers than the deck has questions.");
+    return fail("That's more answers than there are questions.");
   }
 
   try {

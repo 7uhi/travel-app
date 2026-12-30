@@ -20,7 +20,7 @@ import type {
  * gets validated cannot drift apart.
  *
  * Questions are declared as data so adding one is a one-line change, and so a
- * future image-swipe deck can render the same bank a different way.
+ * future design can render the same bank a different way.
  */
 
 /* ------------------------------------------------------------------ */
@@ -76,7 +76,6 @@ export interface QuestionOption {
   /** Stored value: an enum member, an InterestTag, or a numeric string. */
   value: string;
   label: string;
-  emoji: string;
   description?: string;
 }
 
@@ -84,7 +83,7 @@ export interface PreferenceQuestion {
   /** Stable: the answer-map key and the deck's React key. */
   id: string;
   prompt: string;
-  /** One supporting line under the prompt. */
+  /** One supporting line for the question. */
   hint?: string;
   kind: QuestionKind;
   target: AnswerTarget;
@@ -96,7 +95,7 @@ export interface PreferenceQuestion {
 }
 
 /* ------------------------------------------------------------------ */
-/* Interest tag display data — the single source for labels and emoji  */
+/* Interest tag display data — the single source for labels            */
 /* ------------------------------------------------------------------ */
 
 export const INTEREST_TAGS: readonly InterestTag[] = [
@@ -127,21 +126,6 @@ export const INTEREST_LABELS: Record<InterestTag, string> = {
   SHOPPING: "Shopping & markets",
   WELLNESS: "Spas & hot springs",
   LOCAL_LIFE: "Neighborhood walks",
-};
-
-export const INTEREST_EMOJI: Record<InterestTag, string> = {
-  FOOD: "🍜",
-  NIGHTLIFE: "🍸",
-  ART_MUSEUMS: "🖼️",
-  HISTORY: "🏛️",
-  NATURE: "🌲",
-  HIKING: "🥾",
-  BEACH: "🏖️",
-  WATER_SPORTS: "🏄",
-  ADVENTURE: "🪂",
-  SHOPPING: "🛍️",
-  WELLNESS: "♨️",
-  LOCAL_LIFE: "🚶",
 };
 
 /*
@@ -201,7 +185,6 @@ const INTEREST_OPTIONS: readonly QuestionOption[] = INTEREST_TAGS.map(
   (tag) => ({
     value: tag,
     label: INTEREST_LABELS[tag],
-    emoji: INTEREST_EMOJI[tag],
   }),
 );
 
@@ -210,25 +193,21 @@ const BUDGET_OPTIONS: readonly QuestionOption[] = [
   {
     value: "SHOESTRING",
     label: "Shoestring",
-    emoji: "🎒",
     description: "Hostels, street food, buses",
   },
   {
     value: "MODERATE",
     label: "Mid-range",
-    emoji: "🧳",
     description: "Simple hotels, a nice dinner or two",
   },
   {
     value: "COMFORT",
     label: "Comfortable",
-    emoji: "🚕",
     description: "Good hotels, taxis over buses",
   },
   {
     value: "LUXURY",
     label: "Luxury",
-    emoji: "🥂",
     description: "Top hotels, tasting menus",
   },
 ];
@@ -247,19 +226,16 @@ export const PROFILE_QUESTIONS: readonly PreferenceQuestion[] = [
       {
         value: "RELAXED",
         label: "Relaxed",
-        emoji: "☕",
         description: "One or two plans a day, long lunches",
       },
       {
         value: "BALANCED",
         label: "Balanced",
-        emoji: "🚶",
         description: "A plan for the morning, afternoons free",
       },
       {
         value: "PACKED",
         label: "Packed",
-        emoji: "🏃",
         description: "Out early, back late, see it all",
       },
     ],
@@ -280,19 +256,16 @@ export const PROFILE_QUESTIONS: readonly PreferenceQuestion[] = [
       {
         value: "EARLY_BIRD",
         label: "Early riser",
-        emoji: "🌅",
         description: "Up for sunrise, in bed by ten",
       },
       {
         value: "FLEXIBLE",
         label: "Flexible",
-        emoji: "☀️",
         description: "Early or late, whatever the plan needs",
       },
       {
         value: "NIGHT_OWL",
         label: "Night owl",
-        emoji: "🌙",
         description: "Slow mornings, dinner at nine, out late",
       },
     ],
@@ -306,31 +279,26 @@ export const PROFILE_QUESTIONS: readonly PreferenceQuestion[] = [
       {
         value: "HOSTEL",
         label: "Hostel",
-        emoji: "🛏️",
         description: "A dorm bed or a cheap private room",
       },
       {
         value: "RENTAL",
         label: "Apartment",
-        emoji: "🏠",
         description: "Your own kitchen and front door",
       },
       {
         value: "HOTEL",
         label: "Hotel",
-        emoji: "🏨",
         description: "Front desk, room cleaned daily",
       },
       {
         value: "BOUTIQUE",
         label: "Boutique hotel",
-        emoji: "🛎️",
         description: "Small and independently run",
       },
       {
         value: "CAMPING",
         label: "Camping",
-        emoji: "⛺",
         description: "Tent or campervan",
       },
     ],
@@ -354,7 +322,7 @@ export const PROFILE_QUESTIONS: readonly PreferenceQuestion[] = [
   {
     id: "dietary",
     prompt: "Any dietary needs?",
-    hint: "Allergies, diets, foods you avoid. Everyone on your trips can see this.",
+    hint: "Allergies, diets, foods you avoid.",
     kind: "text",
     target: { kind: "profileField", field: "dietaryNotes" },
     placeholder: "Vegetarian",
@@ -363,7 +331,7 @@ export const PROFILE_QUESTIONS: readonly PreferenceQuestion[] = [
   {
     id: "accessibility",
     prompt: "Any accessibility needs?",
-    hint: "Stairs, long walks, motion sickness. Everyone on your trips can see this.",
+    hint: "Stairs, long walks, motion sickness.",
     kind: "text",
     target: { kind: "profileField", field: "accessibilityNotes" },
     placeholder: "No long walks",
@@ -454,14 +422,14 @@ export const DESTINATION_QUESTIONS: readonly PreferenceQuestion[] = [
     kind: "single-select",
     target: { kind: "tripField", field: "preferredRegion" },
     options: [
-      { value: "ANYWHERE", label: "Anywhere", emoji: "🗺️" },
-      { value: "DOMESTIC", label: "Stay domestic", emoji: "🏠" },
-      { value: "EUROPE", label: "Europe", emoji: "🌍" },
-      { value: "ASIA", label: "Asia", emoji: "🌏" },
-      { value: "AFRICA", label: "Africa", emoji: "🌍" },
-      { value: "NORTH_AMERICA", label: "North America", emoji: "🌎" },
-      { value: "SOUTH_AMERICA", label: "South America", emoji: "🌎" },
-      { value: "OCEANIA", label: "Oceania", emoji: "🌏" },
+      { value: "ANYWHERE", label: "Anywhere" },
+      { value: "DOMESTIC", label: "Stay domestic" },
+      { value: "EUROPE", label: "Europe" },
+      { value: "ASIA", label: "Asia" },
+      { value: "AFRICA", label: "Africa" },
+      { value: "NORTH_AMERICA", label: "North America" },
+      { value: "SOUTH_AMERICA", label: "South America" },
+      { value: "OCEANIA", label: "Oceania" },
     ],
   },
   {
@@ -473,22 +441,19 @@ export const DESTINATION_QUESTIONS: readonly PreferenceQuestion[] = [
       {
         value: "WARM",
         label: "Warm",
-        emoji: "☀️",
         description: "T-shirt weather",
       },
       {
         value: "MILD",
         label: "Mild",
-        emoji: "⛅",
         description: "Light-jacket weather",
       },
       {
         value: "COLD",
         label: "Cold",
-        emoji: "❄️",
         description: "Coats, maybe snow",
       },
-      { value: "NO_PREFERENCE", label: "Any weather", emoji: "🌦️" },
+      { value: "NO_PREFERENCE", label: "Any weather" },
     ],
   },
   {
@@ -498,10 +463,10 @@ export const DESTINATION_QUESTIONS: readonly PreferenceQuestion[] = [
     kind: "single-select",
     target: { kind: "tripField", field: "maxTravelHours" },
     options: [
-      { value: "3", label: "Up to 3 hours", emoji: "🚗" },
-      { value: "6", label: "Up to 6 hours", emoji: "🚆" },
-      { value: "12", label: "Up to 12 hours", emoji: "✈️" },
-      { value: "24", label: "Any distance", emoji: "🌐" },
+      { value: "3", label: "Up to 3 hours" },
+      { value: "6", label: "Up to 6 hours" },
+      { value: "12", label: "Up to 12 hours" },
+      { value: "24", label: "Any distance" },
     ],
   },
   TRIP_BUDGET_COMFORT,

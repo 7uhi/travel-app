@@ -106,7 +106,7 @@ export function EmailSignIn({
         />
       </Field>
       <FormError message={error} />
-      <p role="status" className={notice ? "text-sm text-pine-dark" : "sr-only"}>
+      <p role="status" className={notice ? "text-sm text-brand-dark" : "sr-only"}>
         {notice}
       </p>
       <button type="submit" disabled={pending} className={`${primaryButtonClass} w-full py-2.5`}>

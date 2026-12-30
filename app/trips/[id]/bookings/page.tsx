@@ -35,12 +35,12 @@ export default async function TripBookingsPage({
 
       <section className="mt-10">
         <div className="mb-4 flex items-center justify-between">
-          <h2 className="font-display text-2xl">Bookings</h2>
+          <h2 className="font-display font-bold text-2xl">Bookings</h2>
           <AddBookingButton tripId={trip.id} destination={trip.destination} canEdit={canEdit} />
         </div>
 
         {bookings.length === 0 ? (
-          <div className="rounded-2xl border border-dashed border-stone-300 bg-white/60 p-8 text-center text-sm text-stone-500">
+          <div className="rounded-2xl border border-dashed border-stone-300 p-8 text-center text-sm text-stone-500">
             {canEdit
               ? "No bookings yet. Add flights, stays, and confirmation numbers so they're easy to find."
               : "No bookings yet. You can add your own, and only you will see them."}

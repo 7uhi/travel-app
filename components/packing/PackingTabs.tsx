@@ -96,7 +96,7 @@ export function PackingTabs({
               tabIndex={tab === key ? 0 : -1}
               onClick={() => setTab(key)}
               onKeyDown={onTabKeyDown}
-              className={`whitespace-nowrap rounded-full px-2.5 py-1.5 text-sm font-medium outline-none min-[360px]:px-4 transition-colors focus-visible:ring-2 focus-visible:ring-pine ${
+              className={`whitespace-nowrap rounded-full px-2.5 py-1.5 text-sm font-medium outline-none min-[360px]:px-4 transition-colors focus-visible:ring-2 focus-visible:ring-brand ${
                 tab === key
                   ? "bg-white text-ink shadow-sm"
                   : "text-stone-600 hover:text-ink"
@@ -138,7 +138,7 @@ export function PackingTabs({
         // Focusable so the panel is reachable even when it holds no controls
         // (an empty or read-only list).
         tabIndex={0}
-        className="rounded-2xl outline-none focus-visible:ring-2 focus-visible:ring-pine"
+        className="rounded-2xl outline-none focus-visible:ring-2 focus-visible:ring-brand"
       >
         {tab === "templates" ? (
           <TemplateList

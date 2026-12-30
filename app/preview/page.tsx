@@ -224,7 +224,7 @@ export default function PreviewPage() {
           </p>
           <Link
             href="/"
-            className="font-medium text-pine transition-colors hover:text-pine-dark"
+            className="font-medium text-brand transition-colors hover:text-brand-dark"
           >
             Plan your own →
           </Link>

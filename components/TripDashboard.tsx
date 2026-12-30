@@ -72,7 +72,7 @@ export function TripDashboard({
           {scheduled ? (
             <>
               <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
-                <h2 className="font-display text-2xl">Itinerary</h2>
+                <h2 className="font-display font-bold text-2xl">Itinerary</h2>
                 {/* Not in the sample trip, which has nothing to download. A
                     plain link: <Link> would prefetch the file. */}
                 {header && (
@@ -97,7 +97,7 @@ export function TripDashboard({
             </>
           ) : (
             <>
-              <h2 className="mb-4 font-display text-2xl">Find dates</h2>
+              <h2 className="mb-4 font-display font-bold text-2xl">Find dates</h2>
               {availability ? (
                 <AvailabilityPlanner
                   tripId={trip.id}
@@ -107,7 +107,7 @@ export function TripDashboard({
                   isOwner={summary.role === "OWNER"}
                 />
               ) : (
-                <p className="rounded-2xl border border-stone-200/80 bg-white p-5 text-sm text-stone-500">
+                <p className="rounded-2xl bg-stone-100 p-5 text-sm text-stone-500">
                   The availability poll couldn't be loaded. Refresh to try
                   again.
                 </p>
@@ -136,8 +136,8 @@ function SpendingByDay({ trip }: { trip: TripWithDays }) {
   const maxCost = Math.max(...rows.map((row) => row.cost), 1);
 
   return (
-    <div className="rounded-2xl border border-stone-200/80 bg-white p-5 shadow-[0_1px_2px_rgba(28,25,23,0.04)]">
-      <p className="mb-4 text-[11px] font-semibold uppercase tracking-[0.14em] text-stone-500">
+    <div className="rounded-2xl bg-stone-100 p-5">
+      <p className="mb-4 text-sm font-semibold text-ink">
         Spending by day
       </p>
       {rows.length === 0 ? (
@@ -147,9 +147,9 @@ function SpendingByDay({ trip }: { trip: TripWithDays }) {
           {rows.map((row) => (
             <li key={row.id} className="flex items-center gap-3 text-sm">
               <span className="w-12 shrink-0 text-stone-500">{row.label}</span>
-              <span className="h-1.5 flex-1 overflow-hidden rounded-full bg-stone-100">
+              <span className="h-1.5 flex-1 overflow-hidden rounded-full bg-stone-200">
                 <span
-                  className="block h-full rounded-full bg-pine/80"
+                  className="block h-full rounded-full bg-brand"
                   style={{ width: `${(row.cost / maxCost) * 100}%` }}
                 />
               </span>
@@ -189,8 +189,8 @@ function TripFacts({ trip }: { trip: TripHeaderData }) {
   ];
 
   return (
-    <div className="rounded-2xl border border-stone-200/80 bg-white p-5 shadow-[0_1px_2px_rgba(28,25,23,0.04)]">
-      <p className="mb-4 text-[11px] font-semibold uppercase tracking-[0.14em] text-stone-500">
+    <div className="rounded-2xl bg-stone-100 p-5">
+      <p className="mb-4 text-sm font-semibold text-ink">
         Trip facts
       </p>
       <dl className="space-y-2.5 text-sm">

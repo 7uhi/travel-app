@@ -45,7 +45,7 @@ export function ExpenseList({
 }) {
   if (expenses.length === 0) {
     return (
-      <div className="rounded-2xl border border-dashed border-stone-300 bg-white/60 p-8 text-center text-sm text-stone-500">
+      <div className="rounded-2xl border border-dashed border-stone-300 p-8 text-center text-sm text-stone-500">
         No expenses yet. Add the first one and Roam will start tracking who
         owes whom.
       </div>
@@ -75,7 +75,7 @@ export function ExpenseList({
               )}
             </p>
           </div>
-          <ul className="divide-y divide-stone-100 overflow-hidden rounded-2xl border border-stone-200/80 bg-white shadow-[0_1px_2px_rgba(28,25,23,0.04)]">
+          <ul className="divide-y divide-stone-200 overflow-hidden rounded-2xl bg-stone-100">
             {dayExpenses.map((expense) => (
               <ExpenseRow
                 key={expense.id}
@@ -119,7 +119,7 @@ function ExpenseRow({
         categoryLabel={label}
         currentUserId={currentUserId}
       >
-        <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-pine-soft text-pine">
+        <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-brand-soft text-brand-dark">
           <Icon size={16} />
         </span>
 

@@ -35,14 +35,14 @@ export default async function SignInPage({
 
   return (
     <main className="mx-auto flex min-h-dvh max-w-lg flex-col justify-center px-6 py-12">
-      <div className="rounded-3xl border border-stone-200/80 bg-white p-8 text-center shadow-[0_1px_2px_rgba(28,25,23,0.04)]">
+      <div className="rounded-3xl bg-stone-100 p-8 text-center">
         <span
           aria-hidden
-          className="mx-auto flex h-12 w-12 items-center justify-center rounded-2xl bg-pine font-display text-2xl text-white"
+          className="mx-auto flex h-12 w-12 items-center justify-center rounded-2xl bg-brand font-display font-bold text-2xl text-white"
         >
           R
         </span>
-        <h1 className="mt-6 font-display text-3xl tracking-tight">
+        <h1 className="mt-6 font-display font-bold text-3xl tracking-tight">
           {invited ? "You're invited to a trip" : "Sign in to Roam"}
         </h1>
         <p className="mt-3 text-sm leading-relaxed text-stone-600">
@@ -71,7 +71,7 @@ export default async function SignInPage({
         >
           <button
             type="submit"
-            className="w-full rounded-full bg-pine px-5 py-2.5 text-sm font-medium text-white transition-colors hover:bg-pine-dark"
+            className="w-full rounded-full bg-ink px-5 py-2.5 text-sm font-medium text-white transition-colors hover:bg-ink-soft"
           >
             Sign in with Google
           </button>
@@ -98,7 +98,7 @@ export default async function SignInPage({
       </div>
       <Link
         href="/"
-        className="mt-6 text-center text-sm font-medium text-pine transition-colors hover:text-pine-dark"
+        className="mt-6 text-center text-sm font-medium text-brand transition-colors hover:text-brand-dark"
       >
         What is Roam?
       </Link>

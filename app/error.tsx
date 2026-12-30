@@ -25,7 +25,7 @@ export default function ErrorPage({
 
   return (
     <main className="mx-auto flex min-h-dvh max-w-md flex-col items-center justify-center px-6 text-center">
-      <h1 className="font-display text-3xl">Something went wrong</h1>
+      <h1 className="font-display font-bold text-3xl">Something went wrong</h1>
       <p className="mt-3 text-sm text-stone-600">
         This page couldn&apos;t load. Try again, or head back to your trips.
       </p>
@@ -38,7 +38,7 @@ export default function ErrorPage({
         <button
           type="button"
           onClick={reset}
-          className="rounded-full bg-pine px-5 py-2.5 text-sm font-medium text-white transition-colors hover:bg-pine-dark"
+          className="rounded-full bg-ink px-5 py-2.5 text-sm font-medium text-white transition-colors hover:bg-ink-soft"
         >
           Try again
         </button>

@@ -145,7 +145,7 @@ export function TemplateDialog({
           <button
             type="button"
             onClick={() => setRows((rs) => [...rs, EMPTY_ROW])}
-            className="mt-2 flex items-center gap-1.5 text-sm font-medium text-pine transition-colors hover:text-pine-dark"
+            className="mt-2 flex items-center gap-1.5 text-sm font-medium text-brand transition-colors hover:text-brand-dark"
           >
             <Plus size={14} />
             Add another item
@@ -172,4 +172,4 @@ export function TemplateDialog({
    utilities by stylesheet order, not class order, so a baked-in w-full
    would unpredictably win. */
 const labelClass =
-  "block text-[11px] font-semibold uppercase tracking-[0.14em] text-stone-500";
+  "block text-sm font-semibold text-ink";

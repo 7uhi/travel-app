@@ -39,7 +39,7 @@ export function ShareTripButton({ tripId }: { tripId: string }) {
       <button
         type="button"
         onClick={() => setOpen(true)}
-        className="flex items-center gap-2 rounded-full border border-white/30 bg-black/35 px-3.5 py-1.5 text-xs font-medium backdrop-blur transition-colors hover:bg-black/45"
+        className="flex items-center gap-2 rounded-full bg-black/25 px-3.5 py-1.5 text-xs font-medium transition-colors hover:bg-black/40"
       >
         <Share2 size={14} aria-hidden />
         Share
@@ -124,16 +124,16 @@ function ShareDialog({
       <div className="space-y-6">
         <section>
           <fieldset>
-            <legend className="mb-2 text-[11px] font-semibold uppercase tracking-[0.14em] text-stone-600">
+            <legend className="mb-2 text-sm font-semibold text-ink">
               People who join with the link can
             </legend>
             <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
               {ROLE_OPTIONS.map((option) => (
                 <label
                   key={option.role}
-                  className={`block cursor-pointer rounded-xl border p-3 text-sm transition-colors has-focus-visible:ring-2 has-focus-visible:ring-pine/30 ${
+                  className={`block cursor-pointer rounded-xl border p-3 text-sm transition-colors has-focus-visible:ring-2 has-focus-visible:ring-brand/30 ${
                     role === option.role
-                      ? "border-pine bg-pine-soft/60"
+                      ? "border-brand bg-brand-soft/60"
                       : "border-stone-200 hover:border-stone-300"
                   }`}
                 >
@@ -144,7 +144,7 @@ function ShareDialog({
                       value={option.role}
                       checked={role === option.role}
                       onChange={() => setRole(option.role)}
-                      className="accent-pine"
+                      className="accent-brand"
                     />
                     {option.label}
                   </span>
@@ -191,7 +191,7 @@ function ShareDialog({
         </section>
 
         <section>
-          <h3 className="mb-2 text-[11px] font-semibold uppercase tracking-[0.14em] text-stone-600">
+          <h3 className="mb-2 text-sm font-semibold text-ink">
             Active links
           </h3>
           {invites === null ? (
@@ -202,7 +202,7 @@ function ShareDialog({
               hasn&apos;t expired or been revoked.
             </p>
           ) : (
-            <ul className="divide-y divide-stone-100 rounded-xl border border-stone-200">
+            <ul className="divide-y divide-stone-200 rounded-xl border border-stone-200">
               {invites.map((invite) => (
                 <li key={invite.id} className="px-3 py-2.5 text-sm">
                   <div className="flex items-center gap-2">
@@ -297,8 +297,8 @@ function CopyButton({ url, compact = false }: { url: string; compact?: boolean }
         aria-label={compact ? "Copy link" : undefined}
         className={
           compact
-            ? "shrink-0 rounded-full p-1.5 text-stone-600 transition-colors hover:bg-stone-100 hover:text-ink"
-            : "flex shrink-0 items-center gap-1.5 rounded-full bg-pine px-3 py-1.5 text-xs font-medium text-white transition-colors hover:bg-pine-dark"
+            ? "shrink-0 rounded-full p-1.5 text-stone-600 transition-colors hover:bg-stone-200 hover:text-ink"
+            : "flex shrink-0 items-center gap-1.5 rounded-full bg-ink px-3 py-1.5 text-xs font-medium text-white transition-colors hover:bg-ink-soft"
         }
       >
         {copied ? <Check size={14} aria-hidden /> : <Copy size={14} aria-hidden />}

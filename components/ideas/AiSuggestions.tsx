@@ -70,11 +70,11 @@ export function AiSuggestions({
   return (
     <section
       aria-label="Suggested ideas preview"
-      className="mt-6 rounded-2xl border border-dashed border-stone-300 bg-white/60 p-5"
+      className="mt-6 rounded-2xl border border-dashed border-stone-300 p-5"
     >
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h3 className="flex items-center gap-2 font-display text-lg">
+          <h3 className="flex items-center gap-2 font-display font-bold text-lg">
             <Sparkles size={16} aria-hidden />
             Suggested ideas
             <span className="rounded-full bg-stone-100 px-2 py-0.5 text-[11px] font-medium text-stone-500">
@@ -126,7 +126,7 @@ export function AiSuggestions({
           {suggestions.map((suggestion) => (
             <li
               key={suggestion.title}
-              className="flex flex-col gap-3 rounded-xl bg-white p-3 shadow-sm sm:flex-row sm:items-start sm:justify-between"
+              className="flex flex-col gap-3 rounded-xl bg-white p-3 sm:flex-row sm:items-start sm:justify-between"
             >
               <div className="min-w-0">
                 <p className="text-sm font-medium text-ink">
@@ -169,7 +169,7 @@ export function AiSuggestions({
                   type="button"
                   onClick={() => apply(suggestion)}
                   disabled={pending || applying !== null}
-                  className="flex shrink-0 items-center gap-1 self-start rounded-full bg-pine px-3 py-1.5 text-xs font-medium text-white transition-colors hover:bg-pine-dark disabled:opacity-50"
+                  className="flex shrink-0 items-center gap-1 self-start rounded-full bg-ink px-3 py-1.5 text-xs font-medium text-white transition-colors hover:bg-ink-soft disabled:opacity-50"
                 >
                   <Plus size={14} aria-hidden />
                   {applying === suggestion.title ? "Adding…" : "Add as idea"}

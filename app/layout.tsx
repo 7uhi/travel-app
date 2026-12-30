@@ -1,16 +1,16 @@
 import type { Metadata, Viewport } from "next";
-import { Fraunces, Inter } from "next/font/google";
+import { Figtree, Gabarito } from "next/font/google";
 
 import "./globals.css";
 
-const fraunces = Fraunces({
+const gabarito = Gabarito({
   subsets: ["latin"],
-  variable: "--font-fraunces",
+  variable: "--font-gabarito",
 });
 
-const inter = Inter({
+const figtree = Figtree({
   subsets: ["latin"],
-  variable: "--font-inter",
+  variable: "--font-figtree",
 });
 
 export const metadata: Metadata = {
@@ -29,14 +29,14 @@ export const viewport: Viewport = {
   width: "device-width",
   initialScale: 1,
   interactiveWidget: "resizes-content",
-  themeColor: "#f4f1e9",
+  themeColor: "#ffffff",
 };
 
 export default function RootLayout({
   children,
 }: Readonly<{ children: React.ReactNode }>) {
   return (
-    <html lang="en" className={`${fraunces.variable} ${inter.variable}`}>
+    <html lang="en" className={`${gabarito.variable} ${figtree.variable}`}>
       <body className="min-h-dvh font-sans">{children}</body>
     </html>
   );
