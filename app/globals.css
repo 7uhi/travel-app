@@ -7,7 +7,7 @@
 
 /*
  * Roam's palette. In light mode: white pages, gray panels, ink buttons, and
- * four accents that stay readable as text on white and behind white text. Dark
+ * seven accents that stay readable as text on white and behind white text. Dark
  * mode follows the device and swaps the values below, so use these names
  * instead of white: "page" is the background and any text on ink or an accent,
  * "card" is what sits on a panel (stone-100), and form fields.
@@ -24,6 +24,9 @@
   --color-leaf: #0b7a57;
   --color-ember: #b84a00;
   --color-ember-soft: #fdeee3;
+  --color-grape: #6a35c9;
+  --color-lagoon: #155e75;
+  --color-moss: #566700;
 
   /* Tailwind's stone scale, cooled to match the ink. */
   --color-stone-50: #f8f9fb;
@@ -54,6 +57,9 @@
     --color-leaf: #a5dcc4;
     --color-ember: #f0c4a0;
     --color-ember-soft: #40353c;
+    --color-grape: #bba6fb;
+    --color-lagoon: #7bd3e3;
+    --color-moss: #cfdc8c;
 
     --color-stone-50: #19233b;
     --color-stone-100: #1f2a45;
@@ -73,7 +79,7 @@
 }
 
 /*
- * A trip's days take turns with the four accents: --day is the solid color,
+ * A trip's days take turns with the seven accents: --day is the solid color,
  * --day-tint the pale one that --day stays readable on. On a phone the open
  * day is a --panel in its solid color; in dark mode it's a neutral surface
  * and only the heading and the dots carry the color.
@@ -93,6 +99,18 @@
 .day-color-3 {
   --day: var(--color-ember);
   --day-tint: #fdeee3;
+}
+.day-color-4 {
+  --day: var(--color-grape);
+  --day-tint: #f1ebfd;
+}
+.day-color-5 {
+  --day: var(--color-lagoon);
+  --day-tint: #e2f2f6;
+}
+.day-color-6 {
+  --day: var(--color-moss);
+  --day-tint: #f0f4da;
 }
 [class*="day-color-"] {
   --panel: var(--day);

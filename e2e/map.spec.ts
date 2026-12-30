@@ -85,8 +85,8 @@ test("the map finds the plan's places, by day, and says what it couldn't find", 
   await page.waitForURL(/\/map$/);
 
   const pin = (name: string) => page.getByRole("button", { name, exact: true });
-  await expect(pin("Belém Tower visit")).toHaveText("1");
-  await expect(pin("Palace tour")).toBeVisible();
+  await expect(pin("Sat 1: Belém Tower visit")).toHaveText("Sat 1");
+  await expect(pin("Sun 2: Palace tour")).toHaveText("Sun 2");
   await expect(pin("Casa Azul")).toBeVisible();
   const missing = page.locator("section", { hasText: "Not on the map" });
   await expect(missing.getByText("Dinner")).toBeVisible();
@@ -101,7 +101,7 @@ test("the map finds the plan's places, by day, and says what it couldn't find", 
   });
   expect(sizes.canvas).toEqual(sizes.frame);
 
-  await pin("Belém Tower visit").click();
+  await pin("Sat 1: Belém Tower visit").click();
   await expect(page.getByText("Saturday, Jun 1, 10:00")).toBeVisible();
   await expect(page.getByRole("link", { name: /^Belém Tower/ })).toHaveAttribute(
     "href",
@@ -110,9 +110,9 @@ test("the map finds the plan's places, by day, and says what it couldn't find", 
   await shoot(page, "map-place");
   await page.getByRole("button", { name: "Close", exact: true }).click();
 
-  await page.getByRole("button", { name: "Sun 2" }).click();
-  await expect(pin("Belém Tower visit")).toHaveCount(0);
-  await expect(pin("Palace tour")).toBeVisible();
+  await page.getByRole("button", { name: "Sun 2", exact: true }).click();
+  await expect(page.getByRole("button", { name: /Belém Tower visit/ })).toHaveCount(0);
+  await expect(pin("Palace tour")).toHaveText("1");
   await expect(pin("Casa Azul")).toBeVisible();
   await page.waitForTimeout(process.env.E2E_REAL_MAP ? 6000 : 700);
   await shoot(page, "map-day");
@@ -121,7 +121,7 @@ test("the map finds the plan's places, by day, and says what it couldn't find", 
   const activity = await db.activity.findFirstOrThrow({ where: { title: "Palace tour" } });
   expect([activity.latitude, activity.longitude]).toEqual([38.7876, -9.3906]);
   await page.reload();
-  await expect(pin("Palace tour")).toBeVisible();
+  await expect(pin("Sun 2: Palace tour")).toBeVisible();
   expect(policyErrors).toEqual([]);
 });
 

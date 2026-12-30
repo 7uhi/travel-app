@@ -112,17 +112,20 @@ export const isFound = (place: MapPlace): place is FoundPlace => place.position 
 /**
  * Groups places whose pins would overlap, so that one pin can stand for them.
  * Each joins the first group it's near, so groups keep the plan's order.
- * `toPixels` is where a position is on the screen, at the map's current zoom.
+ * `toPixels` is where a position is on the screen, at the map's current zoom,
+ * and `pin` the room a pin needs there.
  */
 export function groupPins(
   places: FoundPlace[],
   toPixels: (position: [number, number]) => { x: number; y: number },
-  distance: number,
+  pin: { width: number; height: number },
 ): FoundPlace[][] {
   const groups: { x: number; y: number; places: FoundPlace[] }[] = [];
   for (const place of places) {
     const { x, y } = toPixels(place.position);
-    const near = groups.find((group) => Math.hypot(group.x - x, group.y - y) < distance);
+    const near = groups.find(
+      (group) => Math.abs(group.x - x) < pin.width && Math.abs(group.y - y) < pin.height,
+    );
     if (near) near.places.push(place);
     else groups.push({ x, y, places: [place] });
   }
