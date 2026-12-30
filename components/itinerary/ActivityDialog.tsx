@@ -33,20 +33,27 @@ import type { Activity, TripDayWithActivities } from "@/types";
  */
 export function ActivityDialog({
   day,
+  days,
   activity,
   currency,
   destination,
+  onMove,
   onClose,
 }: {
   day: TripDayWithActivities;
+  /** The days an activity can move to. */
+  days: TripDayWithActivities[];
   activity: Activity | null;
   currency: string;
   destination: string | null;
+  /** Called with the new day once an activity has moved there. */
+  onMove: (day: TripDayWithActivities) => void;
   onClose: () => void;
 }) {
   const [error, setError] = useState<string | null>(null);
   const [pending, startTransition] = useTransition();
   const router = useRouter();
+  const canMove = activity !== null && days.length > 1;
 
   function close() {
     if (!pending) onClose();
@@ -63,24 +70,26 @@ export function ActivityDialog({
         return v === "" ? null : Number(v);
       };
 
+      const chosenDay = days.find((d) => d.id === formData.get("tripDayId")) ?? day;
       const timeRaw = String(formData.get("time") ?? "").trim();
       const payload: AddActivityInput = {
         title: String(formData.get("title") ?? ""),
         description: text("description"),
-        time: timeRaw ? `${day.date.slice(0, 10)}T${timeRaw}:00.000Z` : null,
+        time: timeRaw ? `${chosenDay.date.slice(0, 10)}T${timeRaw}:00.000Z` : null,
         locationName: text("locationName"),
         locationSpot: pickedSpot(formData, "locationName"),
         cost: num("cost"),
       };
 
       const result = activity
-        ? await updateActivity(activity.id, payload)
+        ? await updateActivity(activity.id, payload, chosenDay.id)
         : await addActivityToDay(day.id, payload);
 
       if (!result.success) {
         setError(result.error);
         return;
       }
+      if (chosenDay.id !== day.id) onMove(chosenDay);
       router.refresh();
       onClose();
     });
@@ -105,7 +114,7 @@ export function ActivityDialog({
       open
       onClose={close}
       title={activity ? "Edit activity" : "Add activity"}
-      description={formatDayDate(day.date)}
+      description={canMove ? undefined : formatDayDate(day.date)}
     >
       <form action={submit} className="space-y-4">
         <Field label="Title" required>
@@ -128,6 +137,18 @@ export function ActivityDialog({
             className={`${inputClass} resize-none`}
           />
         </Field>
+
+        {canMove && (
+          <Field label="Day" required>
+            <select name="tripDayId" required defaultValue={day.id} className={inputClass}>
+              {days.map((d) => (
+                <option key={d.id} value={d.id}>
+                  {formatDayDate(d.date)}
+                </option>
+              ))}
+            </select>
+          </Field>
+        )}
 
         <div className="field-row">
           <Field label="Time">

@@ -128,3 +128,35 @@ test("a phone shows one day at a time, a computer all of them", async ({
   await expect(page.getByText("Belém Tower")).toBeVisible();
   await expect(page.getByText("Tram 28")).toBeHidden();
 });
+
+test("an activity can move to another day and keeps its time", async ({ page, db, signIn }) => {
+  const owner = await createUser(db, "Mo Mover");
+  const first = new Date("2030-06-01T00:00:00.000Z");
+  const second = new Date("2030-06-02T00:00:00.000Z");
+  const time = new Date("2030-06-01T09:40:00.000Z");
+  const trip = await db.trip.create({
+    data: {
+      title: "Movable feast",
+      startDate: first,
+      endDate: second,
+      days: { create: [{ date: first, activities: { create: { title: "Tram 28", time } } }, { date: second }] },
+      members: { create: { userId: owner.id, role: "OWNER" } },
+    },
+    include: { days: { orderBy: { date: "asc" } } },
+  });
+  await signIn(owner);
+  await page.goto(`/trips/${trip.id}`);
+  await page.getByRole("button", { name: "Edit Tram 28" }).click();
+  const dialog = page.getByRole("dialog");
+  await expect(dialog.getByLabel("Day")).toHaveValue(trip.days[0].id);
+  await dialog.getByLabel("Day").selectOption({ label: "Sun, Jun 2" });
+  await dialog.getByRole("button", { name: "Save changes" }).click();
+
+  // On a phone this also means the plan followed it to Sunday.
+  await expect(dialog).toBeHidden();
+  const sunday = page.getByRole("listitem").filter({ has: page.getByRole("heading", { name: /Sunday/ }) });
+  await expect(sunday.getByText("Tram 28")).toBeVisible();
+  const moved = await db.activity.findFirstOrThrow({ where: { title: "Tram 28", tripDay: { tripId: trip.id } } });
+  expect(moved.tripDayId).toBe(trip.days[1].id);
+  expect(moved.time?.toISOString()).toBe("2030-06-02T09:40:00.000Z");
+});
