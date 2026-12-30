@@ -5,6 +5,7 @@ import { PreferencesBanner } from "@/components/preferences/PreferencesBanner";
 import { PlanToolbar } from "@/components/trip/PlanToolbar";
 import { VotePanel } from "@/components/trip/VotePanel";
 import type { SkipNotes } from "@/lib/preference-summary";
+import { bookingStops } from "@/lib/bookings";
 import { itineraryTotals } from "@/lib/trip-header";
 import type { Booking, TripAvailability, TripHeaderData, TripWithDays } from "@/types";
 
@@ -53,7 +54,14 @@ export function TripDashboard({
         <>
           <h2 className="sr-only">Plan</h2>
           {/* Not in the sample trip, which has no map and nothing to download. */}
-          {!sample && <PlanToolbar tripId={trip.id} view="list" hasMap={hasMap} />}
+          {!sample && (
+            <PlanToolbar
+              tripId={trip.id}
+              view="list"
+              hasMap={hasMap}
+              filledDayIds={filledDayIds(trip.days, bookings)}
+            />
+          )}
           <ItineraryList
             days={trip.days}
             bookings={bookings}
@@ -85,6 +93,15 @@ export function TripDashboard({
       )}
     </TripShell>
   );
+}
+
+/** The days with an activity or a booking on them. */
+function filledDayIds(days: TripWithDays["days"], bookings: Booking[]): string[] {
+  const isoDay = (day: { date: string }) => day.date.slice(0, 10);
+  const stops = bookingStops(bookings, days.map(isoDay));
+  return days
+    .filter((day) => day.activities.length > 0 || stops.get(isoDay(day))!.length > 0)
+    .map((day) => day.id);
 }
 
 /** Today's place among the days, for a trip that's underway; otherwise the first day. */
