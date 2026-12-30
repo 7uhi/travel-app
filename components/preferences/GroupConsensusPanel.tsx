@@ -1,32 +1,16 @@
 import { SetDestinationButton } from "@/components/trip/SetDestinationButton";
 import {
   BUDGET_LABELS,
+  CLIMATE_LABELS,
   INTEREST_LABELS,
   LODGING_LABELS,
   PACE_LABELS,
+  REGION_LABELS,
 } from "@/lib/preference-questions";
 import type {
   GroupProfile,
   GroupTripPreference,
 } from "@/lib/preferences";
-
-const REGION_LABELS: Record<string, string> = {
-  ANYWHERE: "Anywhere",
-  DOMESTIC: "Domestic",
-  EUROPE: "Europe",
-  ASIA: "Asia",
-  AFRICA: "Africa",
-  NORTH_AMERICA: "North America",
-  SOUTH_AMERICA: "South America",
-  OCEANIA: "Oceania",
-};
-
-const CLIMATE_LABELS: Record<string, string> = {
-  WARM: "Warm",
-  MILD: "Mild",
-  COLD: "Cold",
-  NO_PREFERENCE: "Any weather",
-};
 
 /**
  * What the group agrees on. Budget shows the lowest tier anyone chose, because
@@ -55,33 +39,37 @@ export function GroupConsensusPanel({
 }) {
   const regionConflict = tripConflicts.some((c) => c.kind === "region");
   const climateConflict = tripConflicts.some((c) => c.kind === "climate");
-  const liked = group.interests.filter((i) => !i.vetoed && i.score > 0);
+  // What most people are into comes first, then how much they love it.
+  const liked = group.interests
+    .filter((i) => !i.vetoed && i.score > 0)
+    .sort((a, b) => b.voterCount - a.voterCount || b.score - a.score);
 
   return (
     <div className="rounded-2xl bg-stone-100 p-5">
-      <h3 className="font-display font-bold text-xl">What the group agrees on</h3>
-      <p className="mt-1 text-xs text-stone-500">
+      <h3 className="font-display text-xl font-bold text-leaf">What the group agrees on</h3>
+      <p className="mt-1 text-sm text-stone-600">
         {group.answeredCount} of {memberCount} answered
       </p>
 
       {group.answeredCount === 0 ? (
-        <p className="mt-4 text-sm text-stone-500">
+        <p className="mt-4 text-sm text-stone-600">
           No answers yet. They show up here as people add them.
         </p>
       ) : (
         <>
           {liked.length > 0 && (
-            <ul className="mt-4 space-y-2">
+            <ul className="mt-2 divide-y divide-stone-200">
               {liked.slice(0, 5).map((interest) => (
                 <li
                   key={interest.tag}
-                  className="flex items-center justify-between gap-3 text-sm"
+                  className="flex items-baseline justify-between gap-3 py-2.5"
                 >
-                  <span className="text-ink">
+                  <span className="font-semibold">
                     {INTEREST_LABELS[interest.tag]}
                   </span>
-                  <span className="shrink-0 text-xs text-stone-500">
-                    {describeSupport(interest.voterCount, interest.vetoCount)}
+                  <span className="shrink-0 text-sm text-stone-600">
+                    {/* Anything with a veto is under "Keep off the plan". */}
+                    {interest.voterCount} into it
                   </span>
                 </li>
               ))}
@@ -89,7 +77,7 @@ export function GroupConsensusPanel({
           )}
 
           {group.interests.some((i) => i.vetoed) && (
-            <p className="mt-3 text-xs text-stone-500">
+            <p className="mt-2 text-sm text-stone-600">
               Keep off the plan:{" "}
               {group.interests
                 .filter((i) => i.vetoed)
@@ -102,42 +90,23 @@ export function GroupConsensusPanel({
               "Mid-range budget"), so these read as plain lines rather than
               label/value rows that would say it twice. */}
           {(group.pace || group.budgetTier || group.lodgingStyle) && (
-            <ul className="mt-4 space-y-1.5 border-t border-stone-200 pt-4 text-sm text-ink">
+            <ul className="mt-3 space-y-1.5 border-t border-stone-200 pt-3 text-ink">
               {group.pace && <li>{PACE_LABELS[group.pace]}</li>}
               {group.budgetTier && (
                 <li>
                   {BUDGET_LABELS[group.budgetTier]}{" "}
-                  <span className="whitespace-nowrap text-stone-500">
+                  <span className="whitespace-nowrap text-stone-600">
                     (lowest answer)
                   </span>
                 </li>
               )}
               {group.lodgingStyle && (
                 <li>
-                  <span className="text-stone-500">Stays:</span>{" "}
+                  <span className="text-stone-600">Stays:</span>{" "}
                   {LODGING_LABELS[group.lodgingStyle]}
                 </li>
               )}
             </ul>
-          )}
-
-          {(group.dietary.length > 0 || group.accessibility.length > 0) && (
-            <div className="mt-4 rounded-xl bg-white p-3">
-              <p className="text-sm font-semibold text-ink">
-                Must be respected
-              </p>
-              {group.dietary.map((note) => (
-                <p key={note.userId} className="mt-1.5 text-sm text-ink">
-                  <span className="text-stone-500">Food:</span> {note.note}
-                </p>
-              ))}
-              {group.accessibility.map((note) => (
-                <p key={note.userId} className="mt-1.5 text-sm text-ink">
-                  <span className="text-stone-500">Getting around:</span>{" "}
-                  {note.note}
-                </p>
-              ))}
-            </div>
           )}
         </>
       )}
@@ -148,7 +117,7 @@ export function GroupConsensusPanel({
             Where to go
           </p>
           {groupTrip.answeredCount === 0 ? (
-            <p className="mt-2 text-sm text-stone-500">
+            <p className="mt-2 text-sm text-stone-600">
               No one has said where they&apos;re up for going yet.
             </p>
           ) : (
@@ -157,7 +126,7 @@ export function GroupConsensusPanel({
                 <dl className="mt-2 space-y-1.5 text-sm">
                   <Row label="Region">
                     {groupTrip.regions
-                      .map((region) => REGION_LABELS[region] ?? region)
+                      .map((region) => REGION_LABELS[region])
                       .join(" / ")}
                   </Row>
                 </dl>
@@ -167,7 +136,7 @@ export function GroupConsensusPanel({
                   picking a place.
                 </p>
               ) : (
-                <p className="mt-2 text-sm text-stone-500">
+                <p className="mt-2 text-sm text-stone-600">
                   No one has said where they&apos;re up for going yet.
                 </p>
               )}
@@ -175,7 +144,7 @@ export function GroupConsensusPanel({
                 <dl className="mt-2 space-y-1.5 text-sm">
                   <Row label="Climate">
                     {groupTrip.climates
-                      .map((climate) => CLIMATE_LABELS[climate] ?? climate)
+                      .map((climate) => CLIMATE_LABELS[climate])
                       .join(" / ")}
                   </Row>
                 </dl>
@@ -191,7 +160,7 @@ export function GroupConsensusPanel({
                 <dl className="mt-2 space-y-1.5 text-sm">
                   <Row label="Max travel">
                     {groupTrip.maxTravelHours}h{" "}
-                    <span className="whitespace-nowrap text-stone-500">
+                    <span className="whitespace-nowrap text-stone-600">
                       (strictest answer)
                     </span>
                   </Row>
@@ -217,13 +186,6 @@ export function GroupConsensusPanel({
   );
 }
 
-/** "3 love this, 1 would skip" — keeps both sides of the score visible. */
-function describeSupport(voterCount: number, vetoCount: number): string {
-  const keen = voterCount - vetoCount;
-  if (vetoCount === 0) return `${keen} into it`;
-  return `${keen} into it, ${vetoCount} would skip`;
-}
-
 function Row({
   label,
   children,
@@ -233,7 +195,7 @@ function Row({
 }) {
   return (
     <div className="flex items-baseline justify-between gap-3">
-      <dt className="text-stone-500">{label}</dt>
+      <dt className="text-stone-600">{label}</dt>
       <dd className="text-right text-ink">{children}</dd>
     </div>
   );

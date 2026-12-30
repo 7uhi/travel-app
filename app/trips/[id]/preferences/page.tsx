@@ -10,7 +10,9 @@ import { TripShell } from "@/components/TripShell";
 import { AiSettingsPanel } from "@/components/preferences/AiSettingsPanel";
 import { ConflictList } from "@/components/preferences/ConflictList";
 import { GroupConsensusPanel } from "@/components/preferences/GroupConsensusPanel";
-import { MemberPreferenceCard } from "@/components/preferences/MemberPreferenceCard";
+import { NeedsList } from "@/components/preferences/NeedsList";
+import { PeopleView } from "@/components/preferences/PeopleView";
+import { PersonAnswers } from "@/components/preferences/PersonAnswers";
 import { ResetTripPreferencesButton } from "@/components/preferences/ResetTripPreferencesButton";
 import { isAiSuggestionsEnabled } from "@/lib/ai/config";
 import { canEditTripDetails } from "@/lib/permissions";
@@ -76,6 +78,21 @@ export default async function TripPreferencesPage({
     members.map((m) => [m.userId, m.name ?? "Member"] as const),
   );
   const mine = members.find((m) => m.userId === currentUserId);
+  const nameOf = (userId: string) =>
+    userId === currentUserId ? "You" : (names.get(userId) ?? "Member");
+  const people = mine ? [mine, ...members.filter((m) => m !== mine)] : members;
+  const notes = [
+    ...group.dietary,
+    ...group.accessibility,
+    ...groupTrip.dealBreakers.map((n) => ({ ...n, note: `Dealbreaker: ${n.note}` })),
+  ];
+  const needs = people
+    .map(({ userId }) => ({
+      userId,
+      name: nameOf(userId),
+      notes: [...new Set(notes.filter((n) => n.userId === userId).map((n) => n.note))],
+    }))
+    .filter((person) => person.notes.length > 0);
 
   return (
     <TripShell trip={trip} activeTab="preferences">
@@ -107,39 +124,42 @@ export default async function TripPreferencesPage({
           </div>
         </div>
 
-        <div className="grid grid-cols-1 gap-6 xl:grid-cols-[minmax(0,1fr)_20rem]">
-          {/* items-start/content-start: the aside is far taller than a member
-              card, and stretched cards (or rows) are mostly empty white. */}
-          <div className="grid grid-cols-1 content-start items-start gap-4 sm:grid-cols-2">
-            {members.map((member) => (
-              <MemberPreferenceCard
-                key={member.userId}
+        <PeopleView
+          people={people.map((member) => ({
+            id: member.userId,
+            name: nameOf(member.userId),
+            image: member.image,
+            avatarName: member.name,
+            answers: (
+              <PersonAnswers
                 member={member}
                 isYou={member.userId === currentUserId}
-                tripId={trip.id}
+                destinationUndecided={trip.destination === null}
               />
-            ))}
-          </div>
-
-          <aside className="space-y-4">
-            <GroupConsensusPanel
-              group={group}
-              groupTrip={groupTrip}
-              tripConflicts={tripConflicts}
-              memberCount={members.length}
-              destinationUndecided={trip.destination === null}
-              setDestinationFor={
-                canEditTripDetails(trip.role)
-                  ? { tripId: trip.id, title: trip.title }
-                  : null
-              }
-            />
-            <ConflictList conflicts={conflicts} names={names} />
-            {aiSettingRes?.success && (
-              <AiSettingsPanel tripId={trip.id} setting={aiSettingRes.data} />
-            )}
-          </aside>
-        </div>
+            ),
+          }))}
+          everyone={
+            <div className="grid grid-cols-1 items-start gap-4 md:grid-cols-[repeat(auto-fit,minmax(17rem,1fr))]">
+              <NeedsList needs={needs} />
+              <ConflictList conflicts={conflicts} names={names} youId={currentUserId} />
+              <GroupConsensusPanel
+                group={group}
+                groupTrip={groupTrip}
+                tripConflicts={tripConflicts}
+                memberCount={members.length}
+                destinationUndecided={trip.destination === null}
+                setDestinationFor={
+                  canEditTripDetails(trip.role)
+                    ? { tripId: trip.id, title: trip.title }
+                    : null
+                }
+              />
+              {aiSettingRes?.success && (
+                <AiSettingsPanel tripId={trip.id} setting={aiSettingRes.data} />
+              )}
+            </div>
+          }
+        />
       </section>
     </TripShell>
   );

@@ -3,6 +3,7 @@ import {
   profileDefaultFor,
   type PreferenceQuestion,
 } from "@/lib/preference-questions";
+import type { PreferenceConflict } from "@/lib/preferences";
 import type {
   InterestTag,
   PreferenceAnswers,
@@ -258,4 +259,51 @@ export function isBlankProfile(profile: TravelProfileSummary): boolean {
     !profile.accessibilityNotes &&
     profile.interests.length === 0
   );
+}
+
+/** "Maya", "You and Maya", "Maya, Theo and 2 others"; you always come first. */
+function sideText(
+  userIds: string[],
+  names: Map<string, string>,
+  youId: string | null,
+): { text: string; plural: boolean } {
+  const people = userIds
+    .filter((id) => id !== youId)
+    .map((id) => names.get(id) ?? "Someone")
+    .sort((a, b) => a.localeCompare(b));
+  if (youId && userIds.includes(youId)) people.unshift("You");
+  const listed = people.length > 3 ? [...people.slice(0, 2), `${people.length - 2} others`] : people;
+  return {
+    text:
+      listed.length > 1 ? `${listed.slice(0, -1).join(", ")} and ${listed.at(-1)}` : listed[0],
+    // "You" takes the plural verb too.
+    plural: people.length > 1 || people[0] === "You",
+  };
+}
+
+/** Who wants what, as in "Maya loves it. You would skip it." */
+export function describeConflict(
+  conflict: PreferenceConflict,
+  names: Map<string, string>,
+  youId: string | null,
+): string {
+  const one = sideText(conflict.forUserIds, names, youId);
+  const other = sideText(conflict.againstUserIds, names, youId);
+  const say = (side: typeof one, singular: string, plural: string) =>
+    `${side.text} ${side.plural ? plural : singular}.`;
+  switch (conflict.kind) {
+    case "interest":
+      return `${say(one, "loves it", "love it")} ${say(other, "would skip it", "would skip it")}`;
+    case "pace":
+      return `${say(one, "likes packed days", "like packed days")} ${say(other, "likes a slow pace", "like a slow pace")}`;
+    case "budget":
+      return `${say(one, "is happy to spend more", "are happy to spend more")} ${say(other, "is on a tight budget", "are on a tight budget")}`;
+    case "dayRhythm":
+      return `${say(one, "stays out late", "stay out late")} ${say(other, "is up early", "are up early")}`;
+    case "region":
+    case "climate": {
+      const everyone = sideText([...conflict.forUserIds, ...conflict.againstUserIds], names, youId);
+      return `${everyone.text} ${conflict.summary}`;
+    }
+  }
 }
