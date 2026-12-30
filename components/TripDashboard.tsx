@@ -4,6 +4,7 @@ import { TripShell } from "@/components/TripShell";
 import { PreferencesBanner } from "@/components/preferences/PreferencesBanner";
 import { PlanToolbar } from "@/components/trip/PlanToolbar";
 import { VotePanel } from "@/components/trip/VotePanel";
+import type { SkipNotes } from "@/lib/preference-summary";
 import { itineraryTotals } from "@/lib/trip-header";
 import type { Booking, TripAvailability, TripHeaderData, TripWithDays } from "@/types";
 
@@ -21,6 +22,7 @@ export function TripDashboard({
   preferencesNudge = null,
   bookings = [],
   hasMap = false,
+  skipNotes,
 }: {
   trip: TripWithDays;
   /** From getTripHeader; missing for the static /preview sample. */
@@ -34,6 +36,8 @@ export function TripDashboard({
   bookings?: Booking[];
   /** Whether the plan can also be seen on a map. */
   hasMap?: boolean;
+  /** What to say beside activities that a member would skip. */
+  skipNotes?: SkipNotes;
 }) {
   const summary = header ?? headerFromTrip(trip);
 
@@ -57,6 +61,7 @@ export function TripDashboard({
             initialDay={todayIndex(trip.days)}
             currency={trip.currency}
             destination={trip.destination}
+            skipNotes={skipNotes}
             canEdit={summary.role === "OWNER" || summary.role === "EDITOR"}
           />
         </>

@@ -107,6 +107,8 @@ export interface PlaceSuggestion {
   detail: string;
   /** Its longitude and latitude, for a location. */
   position?: [number, number];
+  /** What it is to a traveler, for a location Geoapify has a category for. */
+  type?: InterestTag;
 }
 
 /** Where a location is, sent when it was picked from the suggestions. */
@@ -146,6 +148,8 @@ export interface Activity {
   latitude: number | null;
   longitude: number | null;
   cost: number | null;
+  /** Null when nobody picked one; activityType in lib/activity-types.ts guesses. */
+  type: ActivityType | null;
   tripDayId: string;
   createdAt: string;
   updatedAt: string;
@@ -383,6 +387,7 @@ export interface ActivityInput extends PickedSpot {
   time?: string | null;
   locationName?: string | null;
   cost?: number | null;
+  type?: ActivityType | null;
   tripDayId: string;
 }
 
@@ -597,6 +602,9 @@ export type LodgingStyle =
   | "HOTEL"
   | "BOUTIQUE"
   | "CAMPING";
+
+/** An interest, or none of them. */
+export type ActivityType = InterestTag | "OTHER";
 
 export type InterestTag =
   | "FOOD"

@@ -20,8 +20,11 @@ import {
   secondaryButtonClass,
 } from "@/components/ui/form";
 import { PlaceField, pickedSpot } from "@/components/ui/PlaceField";
+import { ACTIVITY_TYPES, guessActivityType } from "@/lib/activity-types";
 import { formatDayDate, formatTime } from "@/lib/format";
-import type { Activity, TripDayWithActivities } from "@/types";
+import { INTEREST_LABELS } from "@/lib/preference-questions";
+import type { SkipNotes } from "@/lib/preference-summary";
+import type { Activity, ActivityType, InterestTag, TripDayWithActivities } from "@/types";
 
 /**
  * Create/edit dialog for an itinerary activity. Create mode when `activity`
@@ -37,6 +40,7 @@ export function ActivityDialog({
   activity,
   currency,
   destination,
+  skipNotes,
   onMove,
   onClose,
 }: {
@@ -46,6 +50,8 @@ export function ActivityDialog({
   activity: Activity | null;
   currency: string;
   destination: string | null;
+  /** Shown when the activity is something a member would skip. */
+  skipNotes: SkipNotes;
   /** Called with the new day once an activity has moved there. */
   onMove: (day: TripDayWithActivities) => void;
   onClose: () => void;
@@ -53,13 +59,29 @@ export function ActivityDialog({
   const [error, setError] = useState<string | null>(null);
   const [pending, startTransition] = useTransition();
   const router = useRouter();
+  const [title, setTitle] = useState(activity?.title ?? "");
+  const [location, setLocation] = useState(activity?.locationName ?? "");
+  const [pickedType, setPickedType] = useState<ActivityType | null>(null);
+  /** From the place that was just picked. */
+  const [placeType, setPlaceType] = useState<InterestTag | null>(null);
+  // A guess from the words alone isn't saved, so it can follow a new title.
+  const savedType =
+    pickedType ??
+    (placeType && guessActivityType(title, location, placeType)) ??
+    activity?.type ??
+    null;
+  const type = savedType ?? guessActivityType(title, location) ?? "OTHER";
+  const note = type !== "OTHER" && skipNotes[type];
   const canMove = activity !== null && days.length > 1;
 
   function close() {
     if (!pending) onClose();
   }
 
-  function submit(formData: FormData) {
+  // Not a form action: React would reset the fields after an error.
+  function submit(event: React.FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    const formData = new FormData(event.currentTarget);
     startTransition(async () => {
       const text = (name: string) => {
         const v = String(formData.get(name) ?? "").trim();
@@ -73,12 +95,13 @@ export function ActivityDialog({
       const chosenDay = days.find((d) => d.id === formData.get("tripDayId")) ?? day;
       const timeRaw = String(formData.get("time") ?? "").trim();
       const payload: AddActivityInput = {
-        title: String(formData.get("title") ?? ""),
+        title,
         description: text("description"),
         time: timeRaw ? `${chosenDay.date.slice(0, 10)}T${timeRaw}:00.000Z` : null,
         locationName: text("locationName"),
         locationSpot: pickedSpot(formData, "locationName"),
         cost: num("cost"),
+        type: savedType,
       };
 
       const result = activity
@@ -116,12 +139,13 @@ export function ActivityDialog({
       title={activity ? "Edit activity" : "Add activity"}
       description={canMove ? undefined : formatDayDate(day.date)}
     >
-      <form action={submit} className="space-y-4">
+      <form onSubmit={submit} className="space-y-4">
         <Field label="Title" required>
           <input
             name="title"
             required
-            defaultValue={activity?.title ?? ""}
+            value={title}
+            onChange={(event) => setTitle(event.target.value)}
             placeholder="Museum visit"
             className={inputClass}
             data-autofocus
@@ -180,7 +204,34 @@ export function ActivityDialog({
           defaultValue={activity?.locationName ?? ""}
           maxLength={200}
           destination={destination}
+          onChange={(value, picked) => {
+            setLocation(value);
+            setPlaceType(picked?.type ?? null);
+          }}
         />
+
+        <div>
+          <Field label="Type">
+            <select
+              value={type}
+              onChange={(event) => setPickedType(event.target.value as ActivityType)}
+              className={inputClass}
+            >
+              {ACTIVITY_TYPES.map(({ value, label }) => (
+                <option key={value} value={value}>
+                  {label}
+                </option>
+              ))}
+            </select>
+          </Field>
+          <p role="status" className="text-sm text-stone-600">
+            {note && (
+              <span className="mt-1.5 block">
+                <span className="font-semibold text-ink">{INTEREST_LABELS[type]}:</span> {note.full}
+              </span>
+            )}
+          </p>
+        </div>
 
         <FormError message={error} />
 

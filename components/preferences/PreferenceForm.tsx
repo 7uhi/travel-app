@@ -272,8 +272,8 @@ export function PreferenceForm({
               Likes
             </h2>
             <p className="mt-1 text-stone-600">
-              Tap once for love, twice for skip. If anyone skips something, it
-              stays off the group&apos;s plans.
+              Tap once for love, twice for skip. If someone plans a thing you
+              skip, Roam points it out.
             </p>
             {(isUsual(love) || isUsual(skip)) && (
               <p className="mt-1 text-stone-600">

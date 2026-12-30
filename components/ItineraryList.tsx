@@ -2,15 +2,17 @@
 
 import { useEffect, useId, useRef, useState } from "react";
 import Link from "next/link";
-import { Pencil, Plus } from "lucide-react";
+import { Info, Pencil, Plus } from "lucide-react";
 
 import { BOOKING_ICONS } from "@/components/bookings/icons";
 import { JourneyCard } from "@/components/bookings/JourneyCard";
 import { ActivityDialog } from "@/components/itinerary/ActivityDialog";
+import { activityType } from "@/lib/activity-types";
 import { bookingStops, type BookingMoment, type BookingStop } from "@/lib/bookings";
 import { dayColor, minutes } from "@/lib/day-plan";
 import { formatCurrency, formatMonthDay, formatTime, formatWeekday } from "@/lib/format";
 import { mapsSearchUrl } from "@/lib/maps";
+import type { SkipNotes } from "@/lib/preference-summary";
 import type { Activity, Booking, TripDayWithActivities } from "@/types";
 
 interface ItineraryListProps {
@@ -26,6 +28,8 @@ interface ItineraryListProps {
   destination?: string | null;
   /** OWNER/EDITOR viewers get add/edit affordances; viewers are read-only. */
   canEdit?: boolean;
+  /** What to say beside activities that a member would skip. */
+  skipNotes?: SkipNotes;
 }
 
 interface DialogState {
@@ -46,6 +50,7 @@ export function ItineraryList({
   currency = "USD",
   destination = null,
   canEdit = false,
+  skipNotes = {},
 }: ItineraryListProps) {
   const [picked, setPicked] = useState(initialDay);
   const [dialog, setDialog] = useState<DialogState | null>(null);
@@ -107,6 +112,7 @@ export function ItineraryList({
             bookingsHref={bookingsHref}
             currency={currency}
             destination={destination}
+            skipNotes={skipNotes}
             onAdd={canEdit ? () => setDialog({ day, activity: null }) : undefined}
             onEdit={canEdit ? (activity) => setDialog({ day, activity }) : undefined}
           />
@@ -120,6 +126,7 @@ export function ItineraryList({
           activity={dialog.activity}
           currency={currency}
           destination={destination}
+          skipNotes={skipNotes}
           // A phone shows one day, so it follows the activity there.
           onMove={(day) => setPicked(days.indexOf(day))}
           onClose={() => setDialog(null)}
@@ -138,6 +145,7 @@ function DayBoard({
   bookingsHref,
   currency,
   destination,
+  skipNotes,
   onAdd,
   onEdit,
 }: {
@@ -147,6 +155,7 @@ function DayBoard({
   bookingsHref: string | null;
   currency: string;
   destination: string | null;
+  skipNotes: SkipNotes;
   /** Missing for people who can't change the plan. */
   onAdd?: () => void;
   onEdit?: (activity: Activity) => void;
@@ -200,6 +209,7 @@ function DayBoard({
                   number={number}
                   currency={currency}
                   destination={destination}
+                  skipNotes={skipNotes}
                   onEdit={onEdit && (() => onEdit(activity))}
                 />
               ) : stop.kind === "journey" ? (
@@ -285,14 +295,18 @@ function ActivityRow({
   number,
   currency,
   destination,
+  skipNotes,
   onEdit,
 }: {
   activity: Activity;
   number: number;
   currency: string;
   destination: string | null;
+  skipNotes: SkipNotes;
   onEdit?: () => void;
 }) {
+  const type = activityType(activity);
+  const note = type && skipNotes[type];
   return (
     <li className="group relative flex gap-3.5 py-3 md:gap-3 md:py-2">
       <span aria-hidden className={markerClass}>
@@ -321,6 +335,12 @@ function ActivityRow({
             )}
           </p>
           {activity.description && <ActivityDescription text={activity.description} />}
+          {note && (
+            <p className="mt-1 flex items-start gap-1.5 text-sm md:col-start-2 md:text-stone-700">
+              <Info size={14} aria-hidden className="mt-[3px] shrink-0" />
+              <span className="min-w-0">{note.short}</span>
+            </p>
+          )}
         </div>
         {activity.cost !== null && activity.cost > 0 && (
           <p className="col-start-2 row-start-1 font-semibold tabular-nums leading-snug md:col-start-3">

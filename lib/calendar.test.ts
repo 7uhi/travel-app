@@ -17,6 +17,7 @@ function activity(data: Partial<Activity>): Activity {
     latitude: null,
     longitude: null,
     cost: null,
+    type: null,
     tripDayId: "d1",
     createdAt: T,
     updatedAt: T,

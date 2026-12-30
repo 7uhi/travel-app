@@ -52,6 +52,7 @@ import { pickedSpot } from "@/lib/trip-map";
 import type {
   Activity,
   ActivityInput,
+  ActivityType,
   CurrencyChangeOptions,
   MyTripSummary,
   RescheduleInput,
@@ -1123,6 +1124,7 @@ function parseActivityFields(input: unknown):
       time: Date | null;
       locationName: string | null;
       cost: number | null;
+      type: ActivityType | null | undefined;
     } & ReturnType<typeof pickedSpot>)
   | { error: string } {
   const data = parseInput(activityInputSchema, input);
@@ -1158,7 +1160,7 @@ function parseActivityFields(input: unknown):
   }
 
   const spot = pickedSpot(locationName, data.locationSpot);
-  return { title, description, time, locationName, cost, ...spot };
+  return { title, description, time, locationName, cost, type: data.type, ...spot };
 }
 
 /**
@@ -1211,6 +1213,7 @@ function serializeActivity(activity: DbActivity): Activity {
     latitude: activity.latitude,
     longitude: activity.longitude,
     cost: activity.cost?.toNumber() ?? null,
+    type: activity.type,
     tripDayId: activity.tripDayId,
     createdAt: activity.createdAt.toISOString(),
     updatedAt: activity.updatedAt.toISOString(),

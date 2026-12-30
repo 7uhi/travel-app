@@ -165,6 +165,12 @@ components/                                UI (server + client components)
   search (`lib/maps.ts`), and *Add to calendar* downloads the trip as an `.ics`
   file (`lib/calendar.ts`): a one-time copy, with times left without a timezone
   because Roam doesn't know the destination's.
+- **Activity types.** An activity's type is one of the interests people love or
+  skip in their preferences, or `OTHER`. It is saved once someone picks one, or
+  picks a place that has one; until then `lib/activity-types.ts` guesses from the
+  title. When a member would skip that type, the form and the plan say who
+  (`skipNotes` in `lib/preference-summary.ts`); nothing is blocked. Food gets no
+  note, since everyone has to eat.
 - **Availability poll.** A trip can instead be created with a candidate
   window + desired length; members mark free days (`AvailabilityDay`, one row
   per member-day) on a heatmap calendar by tapping the first and last day of

@@ -49,6 +49,7 @@ function activity(
     latitude: data.latitude ?? null,
     longitude: data.longitude ?? null,
     cost: data.cost ?? null,
+    type: null,
     createdAt: T,
     updatedAt: T,
   };
