@@ -169,7 +169,7 @@ export function GroupConsensusPanel({
             </>
           )}
           {setDestinationFor && (
-            <div className="mt-4 flex flex-wrap items-center justify-between gap-3 rounded-xl bg-white p-3">
+            <div className="mt-4 flex flex-wrap items-center justify-between gap-3 rounded-xl bg-card p-3">
               <p className="text-xs text-stone-600">
                 Agreed on a place? Set it so the plan can start.
               </p>

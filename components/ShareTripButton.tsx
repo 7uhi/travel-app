@@ -39,7 +39,7 @@ export function ShareTripButton({ tripId }: { tripId: string }) {
       <button
         type="button"
         onClick={() => setOpen(true)}
-        className="flex size-10 items-center justify-center gap-2 rounded-full bg-ink text-sm font-semibold text-white transition-colors hover:bg-ink-soft sm:w-auto sm:px-5"
+        className="flex size-10 items-center justify-center gap-2 rounded-full bg-ink text-sm font-semibold text-page transition-colors hover:bg-ink-soft sm:w-auto sm:px-5"
       >
         <Share2 size={17} aria-hidden />
         <span className="sr-only sm:not-sr-only">Share</span>
@@ -176,7 +176,7 @@ function ShareDialog({
                   value={created.url}
                   aria-label="New invite link"
                   onFocus={(e) => e.currentTarget.select()}
-                  className="min-w-0 flex-1 rounded-lg border border-stone-300 bg-white px-2.5 py-1.5 text-base text-stone-700 outline-none sm:text-xs"
+                  className="min-w-0 flex-1 rounded-lg border border-stone-300 bg-card px-2.5 py-1.5 text-base text-stone-700 outline-none sm:text-xs"
                 />
                 <CopyButton url={created.url} />
               </div>
@@ -249,7 +249,7 @@ function ShareDialog({
                         type="button"
                         onClick={() => revoke(invite.id)}
                         disabled={pending}
-                        className="rounded-full bg-red-700 px-3 py-1 font-medium text-white hover:bg-red-800 disabled:opacity-60"
+                        className="rounded-full bg-red-700 px-3 py-1 font-medium text-page hover:bg-red-800 disabled:opacity-60"
                       >
                         {revokePending ? "Revoking…" : "Revoke link"}
                       </button>
@@ -298,7 +298,7 @@ function CopyButton({ url, compact = false }: { url: string; compact?: boolean }
         className={
           compact
             ? "shrink-0 rounded-full p-1.5 text-stone-600 transition-colors hover:bg-stone-200 hover:text-ink"
-            : "flex shrink-0 items-center gap-1.5 rounded-full bg-ink px-3 py-1.5 text-xs font-medium text-white transition-colors hover:bg-ink-soft"
+            : "flex shrink-0 items-center gap-1.5 rounded-full bg-ink px-3 py-1.5 text-xs font-medium text-page transition-colors hover:bg-ink-soft"
         }
       >
         {copied ? <Check size={14} aria-hidden /> : <Copy size={14} aria-hidden />}

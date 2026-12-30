@@ -84,7 +84,7 @@ export function EditBudgetButton({
       <button
         type="button"
         onClick={() => setOpen(true)}
-        className="-mr-2 flex min-h-9 items-center gap-1.5 rounded-full px-2 text-sm font-semibold text-brand-dark transition-colors hover:bg-white"
+        className="-mr-2 flex min-h-9 items-center gap-1.5 rounded-full px-2 text-sm font-semibold text-brand-dark transition-colors hover:bg-card"
       >
         <Pencil size={14} aria-hidden />
         {totalBudget !== null ? "Change budget" : "Set budget"}

@@ -126,7 +126,7 @@ export function AiSuggestions({
           {suggestions.map((suggestion) => (
             <li
               key={suggestion.title}
-              className="flex flex-col gap-3 rounded-xl bg-white p-3 sm:flex-row sm:items-start sm:justify-between"
+              className="flex flex-col gap-3 rounded-xl bg-card p-3 sm:flex-row sm:items-start sm:justify-between"
             >
               <div className="min-w-0">
                 <p className="text-sm font-medium text-ink">
@@ -169,7 +169,7 @@ export function AiSuggestions({
                   type="button"
                   onClick={() => apply(suggestion)}
                   disabled={pending || applying !== null}
-                  className="flex shrink-0 items-center gap-1 self-start rounded-full bg-ink px-3 py-1.5 text-xs font-medium text-white transition-colors hover:bg-ink-soft disabled:opacity-50"
+                  className="flex shrink-0 items-center gap-1 self-start rounded-full bg-ink px-3 py-1.5 text-xs font-medium text-page transition-colors hover:bg-ink-soft disabled:opacity-50"
                 >
                   <Plus size={14} aria-hidden />
                   {applying === suggestion.title ? "Adding…" : "Add as idea"}

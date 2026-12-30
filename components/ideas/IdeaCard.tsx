@@ -108,8 +108,8 @@ export function IdeaCard({
           aria-label={voted ? "Remove your vote" : "Vote for this idea"}
           className={`flex shrink-0 items-center gap-1.5 rounded-full px-3.5 py-1.5 text-sm font-medium transition-colors disabled:opacity-60 ${
             voted
-              ? "bg-brand text-white hover:bg-brand-dark"
-              : "border border-stone-200 bg-white text-stone-600 hover:text-ink"
+              ? "bg-brand text-page hover:bg-brand-dark"
+              : "border border-stone-200 bg-card text-stone-600 hover:text-ink"
           }`}
         >
           <Heart size={14} className={voted ? "fill-current" : undefined} />
@@ -128,7 +128,7 @@ export function IdeaCard({
           <div className="flex items-center">
             <div className="flex -space-x-2">
               {idea.votes.slice(0, MAX_VISIBLE_VOTERS).map((vote) => (
-                <span key={vote.userId} className="rounded-full ring-2 ring-white">
+                <span key={vote.userId} className="rounded-full ring-2 ring-page">
                   <Avatar name={vote.user.name} image={vote.user.image} size={24} />
                 </span>
               ))}

@@ -140,7 +140,7 @@ export function PollCard({
                     <span
                       key={person.id}
                       title={person.label}
-                      className="rounded-full ring-2 ring-white"
+                      className="rounded-full ring-2 ring-page"
                     >
                       <Avatar name={person.name} image={person.image} size={22} />
                     </span>

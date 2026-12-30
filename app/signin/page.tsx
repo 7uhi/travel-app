@@ -38,7 +38,7 @@ export default async function SignInPage({
       <div className="rounded-3xl bg-stone-100 p-8 text-center">
         <span
           aria-hidden
-          className="mx-auto flex h-12 w-12 items-center justify-center rounded-2xl bg-brand font-display font-bold text-2xl text-white"
+          className="mx-auto flex h-12 w-12 items-center justify-center rounded-2xl bg-brand font-display font-bold text-2xl text-page"
         >
           R
         </span>
@@ -71,7 +71,7 @@ export default async function SignInPage({
         >
           <button
             type="submit"
-            className="w-full rounded-full bg-ink px-5 py-2.5 text-sm font-medium text-white transition-colors hover:bg-ink-soft"
+            className="w-full rounded-full bg-ink px-5 py-2.5 text-sm font-medium text-page transition-colors hover:bg-ink-soft"
           >
             Sign in with Google
           </button>

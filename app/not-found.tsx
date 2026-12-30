@@ -9,7 +9,7 @@ export default function NotFound() {
       </p>
       <Link
         href="/"
-        className="mt-6 rounded-full bg-ink px-5 py-2.5 text-sm font-medium text-white transition-colors hover:bg-ink-soft"
+        className="mt-6 rounded-full bg-ink px-5 py-2.5 text-sm font-medium text-page transition-colors hover:bg-ink-soft"
       >
         Go to Roam
       </Link>

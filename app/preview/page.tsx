@@ -249,7 +249,7 @@ const mockBookings = [
 export default function PreviewPage() {
   return (
     <>
-      <div className="border-b border-stone-200 bg-white">
+      <div className="border-b border-stone-200 bg-page">
         <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-x-4 gap-y-2 px-4 py-3 text-sm sm:px-6">
           <p className="text-stone-700">
             <span className="font-medium text-ink">Sample trip.</span> A

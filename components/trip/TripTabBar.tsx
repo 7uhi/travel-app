@@ -34,7 +34,7 @@ export function TripTabBar({
   return (
     <nav
       aria-label="Trip sections"
-      className="fixed inset-x-0 bottom-0 z-30 border-t border-stone-200 bg-white px-2 pb-[max(0.5rem,env(safe-area-inset-bottom))] pt-1.5 md:hidden"
+      className="fixed inset-x-0 bottom-0 z-30 border-t border-stone-200 bg-page px-2 pb-[max(0.5rem,env(safe-area-inset-bottom))] pt-1.5 md:hidden"
     >
       <ul className="mx-auto flex max-w-lg">
         {TRIP_SECTIONS.filter(({ tab }) => !IN_MORE.includes(tab)).map(
@@ -65,7 +65,7 @@ export function TripTabBar({
             id={moreId}
             popover="auto"
             onClick={() => more.current?.hidePopover()}
-            className="inset-auto bottom-[4.75rem] right-3 m-0 w-64 rounded-3xl border border-stone-200 bg-white p-2 text-ink shadow-xl"
+            className="inset-auto bottom-[4.75rem] right-3 m-0 w-64 rounded-3xl border border-stone-200 bg-card p-2 text-ink shadow-xl"
           >
             <SectionList tripId={tripId} activeTab={activeTab} status={status} only={IN_MORE} />
           </div>

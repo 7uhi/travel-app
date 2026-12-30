@@ -34,7 +34,7 @@ export function VotePanel({
       </div>
       <Link
         href={`/trips/${tripId}/ideas`}
-        className="flex min-h-11 items-center justify-center rounded-full bg-ink px-6 text-sm font-semibold text-white transition-colors hover:bg-ink-soft md:flex-1"
+        className="flex min-h-11 items-center justify-center rounded-full bg-ink px-6 text-sm font-semibold text-page transition-colors hover:bg-ink-soft md:flex-1"
       >
         Vote
       </Link>

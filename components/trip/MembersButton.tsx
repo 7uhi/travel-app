@@ -35,14 +35,14 @@ export function Faces({ members }: { members: TripFace[] }) {
   return (
     <span className="flex pl-2">
       {shown.map((member) => (
-        <span key={member.id} className="-ml-2 rounded-full ring-2 ring-white">
+        <span key={member.id} className="-ml-2 rounded-full ring-2 ring-page">
           <Avatar name={member.name} image={member.image} size={32} />
         </span>
       ))}
       {hidden > 0 && (
         <span
           aria-hidden
-          className="-ml-2 flex h-8 min-w-8 items-center justify-center rounded-full bg-stone-200 px-1.5 text-xs font-bold ring-2 ring-white"
+          className="-ml-2 flex h-8 min-w-8 items-center justify-center rounded-full bg-stone-200 px-1.5 text-xs font-bold ring-2 ring-page"
         >
           +{hidden}
         </span>

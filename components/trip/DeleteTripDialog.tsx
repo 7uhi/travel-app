@@ -66,7 +66,7 @@ export function DeleteTripDialog({
           <button
             type="submit"
             disabled={pending || !matches}
-            className="rounded-full bg-red-700 px-5 py-2 text-sm font-medium text-white transition-colors hover:bg-red-800 disabled:opacity-50"
+            className="rounded-full bg-red-700 px-5 py-2 text-sm font-medium text-page transition-colors hover:bg-red-800 disabled:opacity-50"
           >
             {pending ? "Deleting…" : "Delete trip"}
           </button>

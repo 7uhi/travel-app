@@ -117,7 +117,7 @@ export default async function TripPreferencesPage({
             </Link>
             <Link
               href={`/trips/${trip.id}/preferences/onboarding`}
-              className="rounded-full bg-ink px-5 py-2.5 text-sm font-medium text-white transition-colors hover:bg-ink-soft"
+              className="rounded-full bg-ink px-5 py-2.5 text-sm font-medium text-page transition-colors hover:bg-ink-soft"
             >
               {mine?.trip ? "Edit my answers" : "Answer for this trip"}
             </Link>

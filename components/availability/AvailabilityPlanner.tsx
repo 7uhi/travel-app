@@ -193,10 +193,10 @@ export function AvailabilityPlanner({
                       aria-pressed={selected}
                       aria-label={`${formatDayDate(iso)}, ${count} of ${members.length} free`}
                       title={`${count} of ${members.length} free`}
-                      // White only on a nearly full fill, where it clears
-                      // 4.5:1; everything lighter gets black.
+                      // Black or white, whichever reads better on the fill.
                       className={`flex h-9 items-center justify-center rounded-lg text-xs tabular-nums transition-[box-shadow,background-color] hover:ring-1 hover:ring-brand/50 ${
-                        heat > 0.92 ? "text-white" : "text-black"
+                        heat > 0.92 ? "text-white dark:text-black" : "text-black"
+                      } ${heat < 0.45 ? "dark:text-white" : "dark:ring-page"
                       } ${selected ? "font-bold ring-2 ring-inset ring-ember" : ""} ${
                         iso === rangeStart ? "outline-2 outline-offset-2 outline-ember" : ""
                       }`}
@@ -204,7 +204,7 @@ export function AvailabilityPlanner({
                         backgroundColor:
                           count > 0
                             ? `color-mix(in srgb, var(--color-brand) ${Math.round(heat * 100)}%, var(--color-brand-soft))`
-                            : "white",
+                            : "var(--color-card)",
                       }}
                     >
                       {dayOfMonth(iso)}
@@ -239,7 +239,7 @@ export function AvailabilityPlanner({
                 type="button"
                 onClick={save}
                 disabled={saving}
-                className="rounded-full bg-ink px-5 py-2 text-sm font-medium text-white transition-colors hover:bg-ink-soft disabled:opacity-60"
+                className="rounded-full bg-ink px-5 py-2 text-sm font-medium text-page transition-colors hover:bg-ink-soft disabled:opacity-60"
               >
                 {saving ? "Saving…" : "Save availability"}
               </button>
@@ -335,7 +335,7 @@ export function AvailabilityPlanner({
                   type="button"
                   onClick={confirmDates}
                   disabled={settingDates}
-                  className="rounded-full bg-ink px-4 py-1.5 text-xs font-medium text-white transition-colors hover:bg-ink-soft disabled:opacity-60"
+                  className="rounded-full bg-ink px-4 py-1.5 text-xs font-medium text-page transition-colors hover:bg-ink-soft disabled:opacity-60"
                 >
                   {settingDates ? "Setting…" : "Confirm dates"}
                 </button>

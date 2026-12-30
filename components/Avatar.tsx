@@ -1,9 +1,9 @@
 const PALETTE = [
-  "bg-brand text-white",
-  "bg-ember text-white",
-  "bg-magenta text-white",
-  "bg-leaf text-white",
-  "bg-stone-600 text-white",
+  "bg-brand text-page",
+  "bg-ember text-page",
+  "bg-magenta text-page",
+  "bg-leaf text-page",
+  "bg-stone-600 text-page",
 ];
 
 /** User avatar: photo when available, otherwise a colored initial. */

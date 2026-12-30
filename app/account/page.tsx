@@ -94,7 +94,7 @@ export default async function AccountPage() {
 
       <section
         aria-labelledby="delete-account"
-        className="mt-8 rounded-2xl border border-red-200 bg-white p-6"
+        className="mt-8 rounded-2xl border border-red-200 bg-page p-6"
       >
         <h2 id="delete-account" className="text-lg font-semibold">
           Delete account

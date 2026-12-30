@@ -87,7 +87,7 @@ export function ItineraryList({
             onClick={() => setPicked(index)}
             aria-pressed={index === current}
             aria-label={`${formatWeekday(day.date)}, ${formatMonthDay(day.date)}`}
-            className={`${dayColor(index)} min-w-[4.5rem] flex-1 rounded-t-2xl bg-(--day-tint) pb-2 pt-2 text-center text-(--day) focus-visible:outline-2 focus-visible:-outline-offset-4 focus-visible:outline-current aria-pressed:bg-(--day) aria-pressed:text-white`}
+            className={`${dayColor(index)} min-w-[4.5rem] flex-1 rounded-t-2xl bg-(--day-tint) dark:rounded-2xl pb-2 pt-2 text-center text-(--day) focus-visible:outline-2 focus-visible:-outline-offset-4 focus-visible:outline-current aria-pressed:bg-(--day) aria-pressed:text-page`}
           >
             <span className="block text-[0.95rem] font-semibold leading-5">
               {formatWeekday(day.date, "short")}
@@ -173,9 +173,9 @@ function DayBoard({
 
   return (
     <li
-      className={`${className} min-h-[26rem] min-w-0 flex-col overflow-hidden bg-(--day) text-white md:min-h-0 md:w-full md:max-w-md md:rounded-3xl md:bg-(--day-tint) md:text-ink`}
+      className={`${className} min-h-[26rem] min-w-0 flex-col overflow-hidden bg-(--panel) text-(--on-panel) max-md:dark:mt-3.5 max-md:dark:rounded-t-3xl md:min-h-0 md:w-full md:max-w-md md:rounded-3xl md:bg-(--day-tint) md:text-ink`}
     >
-      <div className="flex items-end justify-between gap-3 px-5 pt-4 md:bg-(--day) md:px-4 md:py-3 md:text-white">
+      <div className="flex items-end justify-between gap-3 px-5 pt-4 text-(--panel-head) md:bg-(--day) md:px-4 md:py-3 md:text-page">
         <h3 className="min-w-0 font-display text-[2rem] font-bold leading-none md:text-2xl md:leading-none">
           <span className="mb-1 block font-sans text-sm font-semibold leading-none">
             {formatMonthDay(day.date)}
@@ -220,7 +220,7 @@ function DayBoard({
             <button
               type="button"
               onClick={onAdd}
-              className="flex min-h-12 w-full items-center justify-center gap-1.5 rounded-full bg-white px-4 font-semibold text-(--day) transition-colors hover:bg-white/90 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-current md:min-h-11 md:hover:bg-(--day) md:hover:text-white"
+              className="flex min-h-12 w-full items-center justify-center gap-1.5 rounded-full bg-(--dot) px-4 font-semibold text-(--on-dot) transition-opacity hover:opacity-90 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-current md:min-h-11 md:bg-card md:text-(--day) md:transition-colors md:hover:bg-(--day) md:hover:text-page md:hover:opacity-100"
             >
               <Plus size={20} aria-hidden />
               <span>
@@ -242,9 +242,9 @@ function minutes(time: string | null): number {
   return hours * 60 + mins;
 }
 
-/** The round marker at the start of a row: white on a phone's solid color. */
+/** The round marker at the start of a row. */
 const markerClass =
-  "flex size-9 shrink-0 items-center justify-center rounded-full bg-white font-display text-lg font-bold text-(--day) md:size-8 md:bg-(--day) md:text-base md:text-white";
+  "flex size-9 shrink-0 items-center justify-center rounded-full bg-(--dot) font-display text-lg font-bold text-(--on-dot) md:size-8 md:bg-(--day) md:text-base md:text-page";
 
 const detailClass = "mt-0.5 text-[0.95rem] leading-snug md:text-sm md:text-stone-700";
 
@@ -328,7 +328,7 @@ function ActivityRow({
           type="button"
           onClick={onEdit}
           aria-label={`Edit ${activity.title}`}
-          className="-mr-2 flex size-9 shrink-0 items-center justify-center self-start rounded-full transition hover:bg-black/15 md:-mr-1.5 md:size-8 md:text-stone-600 md:hover:bg-white md:hover:text-ink md:pointer-fine:opacity-0 md:pointer-fine:group-hover:opacity-100 md:pointer-fine:focus-visible:opacity-100"
+          className="-mr-2 flex size-9 shrink-0 items-center justify-center self-start rounded-full transition hover:bg-black/15 md:-mr-1.5 md:size-8 md:text-stone-600 md:hover:bg-card md:hover:text-ink md:pointer-fine:opacity-0 md:pointer-fine:group-hover:opacity-100 md:pointer-fine:focus-visible:opacity-100"
         >
           <Pencil size={16} aria-hidden />
         </button>

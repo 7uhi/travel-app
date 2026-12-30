@@ -110,7 +110,7 @@ export function Dialog({
         }
         pressStartedOnBackdrop.current = false;
       }}
-      className={`m-auto max-h-[calc(100dvh-2rem)] w-[calc(100%-2rem)] ${WIDTHS[size]} overflow-y-auto overscroll-contain rounded-2xl bg-white p-0 text-ink shadow-xl backdrop:bg-ink/40`}
+      className={`m-auto max-h-[calc(100dvh-2rem)] w-[calc(100%-2rem)] ${WIDTHS[size]} overflow-y-auto overscroll-contain rounded-2xl bg-page p-0 text-ink shadow-xl backdrop:bg-black/50 dark:ring-1 dark:ring-stone-200`}
     >
       {open && (
         <div className="p-6">
