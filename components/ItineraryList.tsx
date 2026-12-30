@@ -6,10 +6,11 @@ import { Info, Pencil, Plus } from "lucide-react";
 
 import { BOOKING_ICONS } from "@/components/bookings/icons";
 import { JourneyCard } from "@/components/bookings/JourneyCard";
-import { DayToggle, useClosedDay } from "@/components/itinerary/DayToggle";
+import { DayToggle } from "@/components/itinerary/DayToggle";
 import { ActivityDialog } from "@/components/itinerary/ActivityDialog";
 import { activityType } from "@/lib/activity-types";
 import { bookingStops, type BookingMoment, type BookingStop } from "@/lib/bookings";
+import { closeDays, useDaysClosed } from "@/lib/closed-days";
 import { dayColor, minutes } from "@/lib/day-plan";
 import { formatCurrency, formatMonthDay, formatTime, formatWeekday } from "@/lib/format";
 import { mapsSearchUrl } from "@/lib/maps";
@@ -41,7 +42,8 @@ interface DialogState {
 /**
  * The plan, a color per day. A phone shows one day at a time, filled with its
  * color, under a row of day buttons; wider screens list every day, with its
- * date on the left, and can close each one. It's one set of markup, so an open dialog survives turning the phone.
+ * date on the left, and can close each one. It's one set of markup, so an open
+ * dialog survives turning the phone.
  */
 export function ItineraryList({
   days,
@@ -175,10 +177,9 @@ function DayBoard({
   let number = 0;
   for (const row of rows) if (row.activity) row.number = ++number;
 
-  const [isClosed, toggle] = useClosedDay(day.id);
   const contentId = useId();
   // An empty day is a single line already.
-  const closed = isClosed && rows.length > 0;
+  const closed = useDaysClosed([day.id]) && rows.length > 0;
 
   return (
     <li
@@ -203,7 +204,7 @@ function DayBoard({
           label={`Details for ${formatWeekday(day.date)}, ${formatMonthDay(day.date)}`}
           closed={closed}
           controls={contentId}
-          onToggle={toggle}
+          onToggle={() => closeDays([day.id], !closed)}
         />
       )}
       {closed && (

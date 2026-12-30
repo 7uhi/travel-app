@@ -1,33 +1,8 @@
 "use client";
 
-import { useEffect, useState } from "react";
-import { ChevronDown } from "lucide-react";
+import { ChevronDown, ChevronsDownUp, ChevronsUpDown } from "lucide-react";
 
-/** Whether someone closed a day, remembered in their browser. */
-export function useClosedDay(dayId: string): [boolean, () => void] {
-  const key = `day-closed:${dayId}`;
-  const [closed, setClosed] = useState(false);
-
-  // Not while rendering: the server can't know, and the two have to match.
-  useEffect(() => {
-    try {
-      setClosed(localStorage.getItem(key) === "1");
-    } catch {
-      // Storage is blocked; days start open.
-    }
-  }, [key]);
-
-  function toggle() {
-    setClosed(!closed);
-    try {
-      if (closed) localStorage.removeItem(key);
-      else localStorage.setItem(key, "1");
-    } catch {
-      // It still closes, until the page is left.
-    }
-  }
-  return [closed, toggle];
-}
+import { closeDays, useDaysClosed } from "@/lib/closed-days";
 
 /**
  * Opens and closes a day of the plan on computers; a phone shows a single day.
@@ -61,6 +36,25 @@ export function DayToggle({
         aria-hidden
         className={`absolute left-[7.25rem] top-3 text-page transition-transform ${closed ? "-rotate-90" : ""}`}
       />
+    </button>
+  );
+}
+
+/** Closes every day of the plan at once, or opens them again. */
+export function AllDaysToggle({ dayIds }: { dayIds: string[] }) {
+  const closed = useDaysClosed(dayIds);
+  const Icon = closed ? ChevronsUpDown : ChevronsDownUp;
+  return (
+    <button
+      type="button"
+      onClick={() => closeDays(dayIds, !closed)}
+      className="hidden min-h-11 items-center gap-2 rounded-full bg-stone-100 px-5 text-sm font-semibold transition-colors hover:bg-stone-200 md:flex"
+    >
+      <Icon size={17} aria-hidden />
+      <span>
+        {closed ? "Open all" : "Close all"}
+        <span className="sr-only"> days</span>
+      </span>
     </button>
   );
 }

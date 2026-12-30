@@ -161,19 +161,20 @@ test("an activity can move to another day and keeps its time", async ({ page, db
   expect(moved.time?.toISOString()).toBe("2030-06-02T09:40:00.000Z");
 });
 
-test("a day can be closed on a computer, and stays closed", async ({ page, db, signIn, isMobile }) => {
+test("days can be closed on a computer, and stay closed", async ({ page, db, signIn, isMobile }) => {
   const owner = await createUser(db, "Tidy Owner");
   const day = (n: number) => new Date(`2030-06-0${n}T00:00:00.000Z`);
   const trip = await db.trip.create({
     data: {
       title: "Porto weekend",
       startDate: day(1),
-      endDate: day(2),
+      endDate: day(3),
       members: { create: { userId: owner.id, role: "OWNER" } },
       days: {
         create: [
           { date: day(1), activities: { create: { title: "Tram 28", locationName: "Martim Moniz" } } },
-          { date: day(2) },
+          { date: day(2), activities: { create: { title: "Port tasting", locationName: "Gaia" } } },
+          { date: day(3) },
         ],
       },
     },
@@ -182,16 +183,19 @@ test("a day can be closed on a computer, and stays closed", async ({ page, db, s
   await page.goto(`/trips/${trip.id}`);
 
   const place = page.getByRole("link", { name: /Martim Moniz/ });
-  const toggle = page.getByRole("button", { name: /^Details for / });
+  const otherPlace = page.getByRole("link", { name: /Gaia/ });
+  const toggles = page.getByRole("button", { name: /^Details for / });
   await expect(place).toBeVisible();
   if (isMobile) {
     // A phone shows a single day already.
-    await expect(toggle).toHaveCount(0);
+    await expect(toggles).toHaveCount(0);
+    await expect(page.getByRole("button", { name: "Close all days" })).toHaveCount(0);
     return;
   }
 
-  // Only Saturday has something to close.
-  await expect(toggle).toHaveAccessibleName("Details for Saturday, Jun 1");
+  // Monday has nothing to close.
+  await expect(toggles).toHaveCount(2);
+  const toggle = page.getByRole("button", { name: "Details for Saturday, Jun 1" });
   await toggle.click();
   await expect(place).toBeHidden();
   await expect(page.getByText("Tram 28").filter({ visible: true })).toHaveCount(1);
@@ -199,6 +203,13 @@ test("a day can be closed on a computer, and stays closed", async ({ page, db, s
   await page.reload();
   await expect(toggle).toHaveAttribute("aria-expanded", "false");
   await expect(place).toBeHidden();
-  await toggle.click();
+  await expect(otherPlace).toBeVisible();
+
+  // With one still open, the button closes the rest.
+  await page.getByRole("button", { name: "Close all days" }).click();
+  await expect(otherPlace).toBeHidden();
+  await expect(place).toBeHidden();
+  await page.getByRole("button", { name: "Open all days" }).click();
   await expect(place).toBeVisible();
+  await expect(otherPlace).toBeVisible();
 });
