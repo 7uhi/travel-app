@@ -7,6 +7,7 @@ import { getMyProfile } from "@/actions/preferences";
 import { auth } from "@/auth";
 import { InviteAcceptForm } from "@/components/InviteAcceptForm";
 import { formatDateRange } from "@/lib/format";
+import { nameStepPath } from "@/lib/navigation";
 
 export const metadata = { title: "Trip invite" };
 
@@ -29,6 +30,7 @@ export default async function InvitePage({
       `/signin?callbackUrl=${encodeURIComponent(`/invite/${token}`)}`,
     );
   }
+  if (!session.user.name) redirect(nameStepPath(`/invite/${token}`));
 
   const [previewRes, profileRes] = await Promise.all([
     getInvitePreview(token),

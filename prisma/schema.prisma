@@ -93,6 +93,23 @@ model VerificationToken {
   @@unique([identifier, token])
 }
 
+/// A request to sign in with an emailed code (lib/sign-in-code.ts). Kept for a
+/// day, so the limits on sending can count them.
+model SignInCode {
+  /// Random, and known only to the browser that asked.
+  id        String    @id
+  email     String
+  codeHash  String
+  /// A keyed hash of the network address, for the limits.
+  ipHash    String?
+  attempts  Int       @default(0)
+  usedAt    DateTime?
+  expiresAt DateTime
+  createdAt DateTime  @default(now())
+
+  @@index([createdAt])
+}
+
 /* ------------------------------------------------------------------ */
 /* Travel planner domain models                                        */
 /* ------------------------------------------------------------------ */

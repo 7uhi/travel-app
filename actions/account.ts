@@ -5,6 +5,7 @@ import { redirect } from "next/navigation";
 
 import { signOut } from "@/auth";
 import {
+  ACCOUNT_DELETED,
   DELETE_ACCOUNT_PHRASE,
   DELETED_USER_NAME,
   deletedUserEmail,
@@ -13,6 +14,7 @@ import { reportError } from "@/lib/report-error";
 import { fail, type ActionResult } from "@/lib/action-result";
 import { formatCents } from "@/lib/format";
 import { balanceOf, lockTrip, removeFromTrip, type Tx } from "@/lib/membership";
+import { safeLocalPath } from "@/lib/navigation";
 import { prisma } from "@/lib/prisma";
 import { deleteAccountConfirmationSchema, INVALID_INPUT, parseInput } from "@/lib/schemas";
 import { currentUserId } from "@/lib/session";
@@ -36,6 +38,33 @@ import type { AccountDeletionBlocker, AccountDeletionPlan } from "@/types";
  * Sessions are stateless JWTs, so the deletion also ends sessions on other
  * devices through auth.ts's jwt callback (lib/account.ts → isActiveUser).
  */
+
+const MAX_NAME_LENGTH = 60;
+
+/** Saves the name other members see and goes on to `next`, so it only returns failures. */
+export async function saveMyName(name: string, next: string): Promise<ActionResult<never>> {
+  const userId = await currentUserId();
+  if (!userId) return fail("You must be signed in to manage your account.");
+  if (typeof name !== "string") return fail(INVALID_INPUT);
+  const clean = name.replace(/\s+/g, " ").trim();
+  if (!clean) return fail("Enter your name.");
+  if (clean.length > MAX_NAME_LENGTH) {
+    return fail(`Your name must be ${MAX_NAME_LENGTH} characters or fewer.`);
+  }
+
+  try {
+    const { count } = await prisma.user.updateMany({
+      where: { id: userId, deletedAt: null },
+      data: { name: clean },
+    });
+    if (count === 0) return fail(ACCOUNT_DELETED);
+    revalidatePath("/", "layout");
+  } catch (error) {
+    reportError("saveMyName", error);
+    return fail("Failed to save your name. Please try again.");
+  }
+  redirect(safeLocalPath(next, "/trips"));
+}
 
 /** What deleting the signed-in account would do right now. */
 export async function getAccountDeletionPlan(): Promise<
@@ -81,8 +110,8 @@ export async function deleteMyAccount(
         .sort();
       for (const tripId of lockedTripIds) await lockTrip(tx, tripId);
 
-      const [user] = await tx.$queryRaw<{ deletedAt: Date | null }[]>`
-        SELECT "deletedAt" FROM "User" WHERE id = ${userId} FOR UPDATE`;
+      const [user] = await tx.$queryRaw<{ email: string; deletedAt: Date | null }[]>`
+        SELECT email, "deletedAt" FROM "User" WHERE id = ${userId} FOR UPDATE`;
       // A repeated submit after a deletion that already committed.
       if (!user || user.deletedAt) return null;
 
@@ -117,6 +146,12 @@ export async function deleteMyAccount(
       await tx.travelProfile.deleteMany({ where: { userId } });
       await tx.account.deleteMany({ where: { userId } });
       await tx.session.deleteMany({ where: { userId } });
+      // Kept without the address, so deleting accounts can't reset the limits
+      // on sending codes.
+      await tx.signInCode.updateMany({
+        where: { email: user.email },
+        data: { email: "", usedAt: new Date() },
+      });
       await tx.user.update({
         where: { id: userId },
         data: {
