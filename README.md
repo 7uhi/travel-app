@@ -213,6 +213,11 @@ components/                                UI (server + client components)
   worker saves the offline page once per release and nothing else, and it only
   runs in production builds. Signing out deletes the copies, and so does another
   account using the browser; the trip list drops trips that are gone.
+- **While it opens.** Each signed-in page has a `loading.tsx` that shows its
+  outline at once, and `TripLoading` keeps the trip's name in place between
+  sections. An installed iPhone app opens on a startup image
+  (`lib/startup-images.ts`), which needs one picture per screen size: add a line
+  there when Apple ships a new one.
 - **Budget.** Planned is what the activities and shared bookings cost; spent is
   the expenses. They overlap, so `BudgetPanel` shows both and never adds them up.
   *Add to Expenses* on a booking links the two (`Expense.bookingId`, one per

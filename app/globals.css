@@ -178,3 +178,13 @@ input::-webkit-date-and-time-value {
 html:has(dialog:modal) {
   overflow: hidden;
 }
+
+/* The gray shapes of a loading page (components/ui/Outline.tsx). */
+.loading-outline {
+  animation: loading-outline-in 200ms 150ms both;
+}
+@keyframes loading-outline-in {
+  from {
+    opacity: 0;
+  }
+}
