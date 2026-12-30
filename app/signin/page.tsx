@@ -3,6 +3,7 @@ import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 
 import { auth, signIn } from "@/auth";
+import { ForgetTrips } from "@/components/offline/SavedTrips";
 import { EmailSignIn } from "@/components/signin/EmailSignIn";
 import { signInReturnPath } from "@/lib/navigation";
 import { isEmailSignInEnabled, pendingSignInEmail } from "@/lib/sign-in-code";
@@ -35,6 +36,7 @@ export default async function SignInPage({
 
   return (
     <main className="mx-auto flex min-h-dvh max-w-lg flex-col justify-center px-6 py-12">
+      <ForgetTrips />
       <div className="rounded-3xl bg-stone-100 p-8 text-center">
         <span
           aria-hidden

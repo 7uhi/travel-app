@@ -14,6 +14,7 @@ import { getMyTrips } from "@/actions/trip";
 import { PROFILE_ONBOARDING_SEEN } from "@/lib/onboarding";
 import { HomeShell } from "@/components/HomeShell";
 import { PolicyNotice } from "@/components/legal/PolicyNotice";
+import { KeepOnlyTrips } from "@/components/offline/SavedTrips";
 import { NewTripButton } from "@/components/NewTripButton";
 import {
   ArchivedTrips,
@@ -68,6 +69,7 @@ export default async function TripsPage() {
 
   return (
     <HomeShell activeTab="trips" title="Your trips" action={<NewTripButton />}>
+      <KeepOnlyTrips tripIds={result.data.map((trip) => trip.id)} />
       <PolicyNotice />
 
       {trips.length === 0 && archived.length === 0 ? (

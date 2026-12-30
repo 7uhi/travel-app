@@ -1,6 +1,7 @@
 import { redirect } from "next/navigation";
 
 import { auth } from "@/auth";
+import { OfflineSupport } from "@/components/offline/SavedTrips";
 import { PlaceSuggestionsProvider } from "@/components/PlaceSuggestions";
 import { nameStepPath } from "@/lib/navigation";
 import { arePlaceSuggestionsEnabled } from "@/lib/places";
@@ -20,6 +21,7 @@ export default async function TripsLayout({
   if (!session.user.name) redirect(nameStepPath("/trips"));
   return (
     <PlaceSuggestionsProvider enabled={arePlaceSuggestionsEnabled()}>
+      <OfflineSupport />
       {children}
     </PlaceSuggestionsProvider>
   );

@@ -11,6 +11,7 @@ import {
 
 import { auth, signIn, signOut } from "@/auth";
 import { LegalLinks } from "@/components/legal/LegalPage";
+import { ForgetTrips } from "@/components/offline/SavedTrips";
 import { isEmailSignInEnabled } from "@/lib/sign-in-code";
 
 const FEATURES = [
@@ -111,6 +112,7 @@ export default async function Home({
           </div>
         ) : (
           <>
+            <ForgetTrips />
             {accountDeleted === "1" && (
               <p
                 role="status"

@@ -47,6 +47,8 @@ const securityHeaders = [
 
 const nextConfig: NextConfig = {
   poweredByHeader: false,
+  // Tells browsers to save the offline page again (components/offline/SavedTrips.tsx).
+  env: { RELEASE: process.env.VERCEL_GIT_COMMIT_SHA ?? String(Date.now()) },
   async headers() {
     return [{ source: "/(.*)", headers: securityHeaders }];
   },

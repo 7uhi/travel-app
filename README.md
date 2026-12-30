@@ -154,6 +154,7 @@ app/
   /privacy, /terms legal pages
   /invite/[token]  accept an invite, then redirect to the trip
   /preview         demo dashboard (no DB required)
+  /offline         saved trips, shown by public/sw.js when a page can't load
 components/                                UI (server + client components)
 ```
 
@@ -205,6 +206,13 @@ components/                                UI (server + client components)
   such as check-in and check-out, shows on its itinerary day and in the calendar
   file (`bookingMoments` in `lib/bookings.ts`). Rescheduling the trip leaves
   them alone: the airline doesn't move with the plan.
+- **Without internet.** Each trip page saves the trip's plan and bookings in the
+  browser's Cache Storage (`lib/saved-trips.ts`, from `/api/trips/[id]/saved`).
+  When a page can't load, or takes over 10 seconds, `public/sw.js` shows
+  `/offline` at the same address, which reads that copy. It's read-only. The
+  worker saves the offline page once per release and nothing else, and it only
+  runs in production builds. Signing out deletes the copies, and so does another
+  account using the browser; the trip list drops trips that are gone.
 - **Budget.** Planned is what the activities and shared bookings cost; spent is
   the expenses. They overlap, so `BudgetPanel` shows both and never adds them up.
   *Add to Expenses* on a booking links the two (`Expense.bookingId`, one per

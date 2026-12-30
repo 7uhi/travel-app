@@ -18,18 +18,21 @@ export function BookingCard({
   booking,
   destination,
   currency,
-  members,
-  currentUserId,
-  canEdit,
+  members = [],
+  currentUserId = null,
+  canEdit = false,
+  readOnly = false,
 }: {
   booking: Booking;
   destination: string | null;
   /** The trip's. */
   currency: string;
-  members: Member[];
-  currentUserId: string | null;
+  members?: Member[];
+  currentUserId?: string | null;
   /** Whether this person may edit the trip; anyone may edit their private bookings. */
-  canEdit: boolean;
+  canEdit?: boolean;
+  /** Without internet nobody can change anything. */
+  readOnly?: boolean;
 }) {
   const [editOpen, setEditOpen] = useState(false);
   const Icon = BOOKING_ICONS[booking.type];
@@ -68,7 +71,7 @@ export function BookingCard({
           )}
         </div>
 
-        {(canEdit || booking.isPrivate) && (
+        {!readOnly && (canEdit || booking.isPrivate) && (
           <button
             type="button"
             onClick={() => setEditOpen(true)}
@@ -100,6 +103,7 @@ export function BookingCard({
           members={members}
           currentUserId={currentUserId}
           canEdit={canEdit}
+          readOnly={readOnly}
         />
 
         {(booking.locationName || booking.link) && (

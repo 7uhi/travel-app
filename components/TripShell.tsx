@@ -2,6 +2,7 @@ import Link from "next/link";
 import { CalendarDays, ChevronLeft, EyeOff, MapPin } from "lucide-react";
 
 import { TopNav } from "@/components/HomeTabs";
+import { SaveTrip } from "@/components/offline/SavedTrips";
 import { ShareTripButton } from "@/components/ShareTripButton";
 import { Faces, MembersButton } from "@/components/trip/MembersButton";
 import { SectionList } from "@/components/trip/SectionList";
@@ -40,6 +41,7 @@ export function TripShell({
         sample ? "max-w-3xl pb-10" : "max-w-5xl pb-28"
       }`}
     >
+      {!sample && <SaveTrip tripId={trip.id} renderedAt={Date.now()} />}
       {!sample && <TopNav activeTab="trips" within />}
 
       {/* On a phone the controls share the first row with the way back, so the
