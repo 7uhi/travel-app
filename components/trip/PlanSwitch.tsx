@@ -10,7 +10,7 @@ export function PlanSwitch({ tripId, view }: { tripId: string; view: "list" | "m
   return (
     <nav
       aria-label="Plan view"
-      className="mb-4 flex gap-1 rounded-xl bg-stone-200/70 p-1 md:max-w-60"
+      className="flex flex-[1_1_10rem] gap-1 rounded-xl bg-stone-200/70 p-1 md:max-w-60"
     >
       {views.map(({ key, name, path, icon: Icon }) => (
         <Link

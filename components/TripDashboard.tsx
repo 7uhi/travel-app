@@ -1,11 +1,8 @@
-import { CalendarPlus } from "lucide-react";
-
 import { AvailabilityPlanner } from "@/components/availability/AvailabilityPlanner";
 import { ItineraryList } from "@/components/ItineraryList";
 import { TripShell } from "@/components/TripShell";
 import { PreferencesBanner } from "@/components/preferences/PreferencesBanner";
-import { BudgetPanel } from "@/components/trip/BudgetPanel";
-import { PlanSwitch } from "@/components/trip/PlanSwitch";
+import { PlanToolbar } from "@/components/trip/PlanToolbar";
 import { VotePanel } from "@/components/trip/VotePanel";
 import { itineraryTotals } from "@/lib/trip-header";
 import type { Booking, TripAvailability, TripHeaderData, TripWithDays } from "@/types";
@@ -48,59 +45,39 @@ export function TripDashboard({
       {/* Wider screens have this beside the plan (TripShell). */}
       <VotePanel tripId={trip.id} sections={summary.sections} className="mb-5 flex md:hidden" />
 
-      <div className="xl:grid xl:grid-cols-[minmax(0,1fr)_17rem] xl:items-start xl:gap-7">
-        <div className="min-w-0">
-          {trip.startDate && trip.endDate ? (
-            <>
-              <h2 className="sr-only">Plan</h2>
-              {hasMap && <PlanSwitch tripId={trip.id} view="list" />}
-              <ItineraryList
-                days={trip.days}
-                bookings={bookings}
-                bookingsHref={sample ? null : `/trips/${trip.id}/bookings`}
-                initialDay={todayIndex(trip.days)}
-                currency={trip.currency}
-                destination={trip.destination}
-                canEdit={summary.role === "OWNER" || summary.role === "EDITOR"}
-              />
-            </>
+      {trip.startDate && trip.endDate ? (
+        <>
+          <h2 className="sr-only">Plan</h2>
+          {/* Not in the sample trip, which has no map and nothing to download. */}
+          {!sample && <PlanToolbar tripId={trip.id} view="list" hasMap={hasMap} />}
+          <ItineraryList
+            days={trip.days}
+            bookings={bookings}
+            bookingsHref={sample ? null : `/trips/${trip.id}/bookings`}
+            initialDay={todayIndex(trip.days)}
+            currency={trip.currency}
+            destination={trip.destination}
+            canEdit={summary.role === "OWNER" || summary.role === "EDITOR"}
+          />
+        </>
+      ) : (
+        <>
+          <h2 className="mb-4 font-display font-bold text-2xl">Find dates</h2>
+          {availability ? (
+            <AvailabilityPlanner
+              tripId={trip.id}
+              availability={availability}
+              members={trip.members}
+              currentUserId={currentUserId}
+              isOwner={summary.role === "OWNER"}
+            />
           ) : (
-            <>
-              <h2 className="mb-4 font-display font-bold text-2xl">Find dates</h2>
-              {availability ? (
-                <AvailabilityPlanner
-                  tripId={trip.id}
-                  availability={availability}
-                  members={trip.members}
-                  currentUserId={currentUserId}
-                  isOwner={summary.role === "OWNER"}
-                />
-              ) : (
-                <p className="rounded-2xl bg-stone-100 p-5 text-sm text-stone-600">
-                  The availability poll couldn't be loaded. Refresh to try again.
-                </p>
-              )}
-            </>
+            <p className="rounded-2xl bg-stone-100 p-5 text-sm text-stone-600">
+              The availability poll couldn't be loaded. Refresh to try again.
+            </p>
           )}
-        </div>
-
-        <div className="mt-6 flex flex-wrap items-start gap-x-6 gap-y-4 xl:sticky xl:top-6 xl:mt-0 xl:gap-3">
-          <div className="min-w-0 max-w-md flex-[1_1_18rem] xl:basis-full">
-            <BudgetPanel trip={summary} />
-          </div>
-          {/* Not in the sample trip, which has nothing to download. A plain
-                link: <Link> would prefetch the file. */}
-          {!sample && trip.startDate && (
-            <a
-              href={`/trips/${trip.id}/calendar`}
-              className="flex min-h-11 items-center justify-center gap-2 rounded-full bg-stone-100 px-5 xl:w-full text-sm font-semibold transition-colors hover:bg-stone-200"
-            >
-              <CalendarPlus size={17} aria-hidden />
-              Add to calendar
-            </a>
-          )}
-        </div>
-      </div>
+        </>
+      )}
     </TripShell>
   );
 }

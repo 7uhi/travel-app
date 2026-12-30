@@ -4,7 +4,7 @@ import { getTripHeader } from "@/actions/trip";
 import { getTripMap } from "@/actions/trip-map";
 import { LoadError } from "@/components/LoadError";
 import { TripMapView } from "@/components/map/TripMapView";
-import { PlanSwitch } from "@/components/trip/PlanSwitch";
+import { PlanToolbar } from "@/components/trip/PlanToolbar";
 import { TripShell } from "@/components/TripShell";
 import { dayDatesBetween } from "@/lib/dates";
 import { arePlaceSuggestionsEnabled } from "@/lib/places";
@@ -35,7 +35,7 @@ export default async function TripMapPage({
   return (
     <TripShell trip={trip} activeTab="plan">
       <h2 className="sr-only">Map</h2>
-      <PlanSwitch tripId={id} view="map" />
+      <PlanToolbar tripId={id} view="map" hasMap />
       <TripMapView
         tripId={id}
         destination={trip.destination}
