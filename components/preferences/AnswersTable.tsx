@@ -61,11 +61,12 @@ export function AnswersTable({ people }: { people: Column[] }) {
   ];
 
   return (
-    // Focusable, so a wide group can be scrolled with the keyboard.
-    <div role="region" aria-label="Everyone's answers" tabIndex={0} className="overflow-x-auto">
+    // Focusable, so a wide group can be scrolled with the keyboard. Relative, so
+    // the screen reader text in it scrolls too instead of widening the page.
+    <div role="region" aria-label="Everyone's answers" tabIndex={0} className="relative overflow-x-auto">
       <table
         className="w-full table-fixed text-left"
-        style={{ minWidth: `${8 + people.length * 10}rem` }}
+        style={{ minWidth: `${8 + people.length * 9}rem` }}
       >
         <thead>
           <tr className="border-b border-stone-200">

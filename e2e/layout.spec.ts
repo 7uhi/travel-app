@@ -57,6 +57,32 @@ test("a long unbroken trip title and destination stay on screen", async ({
   await expectNoSidewaysScroll(page);
 });
 
+test("a table of many people's answers scrolls inside the page", async ({ page, db, signIn }) => {
+  const people = await Promise.all(
+    ["Ana", "Ben", "Cleo", "Dan", "Eve", "Finn", "Gus"].map((name) => createUser(db, name)),
+  );
+  await db.travelProfile.updateMany({
+    where: { userId: { in: people.map(({ id }) => id) } },
+    data: { pace: "RELAXED" },
+  });
+  // Only one has a dietary note, so the others' cells say "No answer".
+  await db.travelProfile.update({
+    where: { userId: people[0].id },
+    data: { dietaryNotes: "No peanuts" },
+  });
+  const trip = await db.trip.create({
+    data: {
+      title: "Big group",
+      members: { create: people.map(({ id }, i) => ({ userId: id, role: i ? "EDITOR" : "OWNER" })) },
+    },
+  });
+  await signIn(people[0]);
+
+  await page.goto(`/trips/${trip.id}/preferences`);
+  await expect(page.getByRole("heading", { name: "Preferences" })).toBeVisible();
+  await expectNoSidewaysScroll(page);
+});
+
 test("a long packing template name stays on screen", async ({
   page,
   db,

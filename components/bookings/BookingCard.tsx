@@ -46,8 +46,9 @@ export function BookingCard({
           <p className="sr-only">{BOOKING_TYPES[booking.type].name}</p>
 
           {isJourney(booking.type) && booking.fromPlace && booking.toPlace ? (
-            // On a phone it also takes the room under the icon.
-            <div className="day-color-0 -ml-15 mt-7 max-w-md sm:ml-0 sm:mt-3 rounded-2xl bg-card p-4">
+            // Where the card is narrow, on a phone or two to a row, it also takes
+            // the room under the icon.
+            <div className="day-color-0 -ml-15 mt-7 max-w-md sm:max-lg:ml-0 sm:max-lg:mt-3 rounded-2xl bg-card p-4">
               <JourneyRoute
                 booking={booking}
                 departs={dayAndTime(booking.startDate, booking.startTime)}

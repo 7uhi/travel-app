@@ -8,7 +8,7 @@ import { canRecordRepayment, canRemoveRepayment } from "@/lib/permissions";
 import type { SettlementRecord, TripBalances, TripRole } from "@/types";
 
 const cardClass =
-  "rounded-2xl bg-stone-100 p-5";
+  "rounded-2xl bg-stone-100 p-5 lg:p-4";
 const headingClass =
   "mb-4 text-sm font-semibold text-ink";
 
@@ -82,9 +82,10 @@ export function BalancesPanel({
             {balances.suggestedPayments.map((payment) => (
               <li
                 key={`${payment.fromUserId}-${payment.toUserId}`}
-                className="flex items-center gap-2 text-sm"
+                className="flex items-center gap-2 text-sm lg:flex-wrap lg:justify-between lg:gap-y-1"
               >
-                <span className="min-w-0 flex-1 truncate">
+                {/* Beside the expenses, the names get a line to themselves. */}
+                <span className="min-w-0 flex-1 truncate lg:basis-full">
                   {nameOf.get(payment.fromUserId) ?? "Someone"}
                   <MoveRight
                     size={12}

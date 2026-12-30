@@ -151,7 +151,7 @@ export default async function TripPreferencesPage({
             // line up. With nobody else on the trip it would only repeat the
             // table below it.
             <div
-              className={`grid grid-cols-1 items-start gap-4 md:mb-8 md:grid-cols-[repeat(auto-fit,minmax(15rem,1fr))] md:gap-x-10 md:gap-y-6 md:rounded-2xl md:bg-stone-100 md:p-6 md:*:p-0 ${
+              className={`grid grid-cols-1 items-start gap-4 md:mb-8 md:grid-cols-[repeat(auto-fit,minmax(15rem,1fr))] md:gap-x-10 md:gap-y-6 lg:grid-cols-[repeat(auto-fit,minmax(12rem,1fr))] lg:gap-x-8 md:rounded-2xl md:bg-stone-100 md:p-6 md:*:p-0 ${
                 members.length === 1 && !destinationUndecided ? "md:hidden" : ""
               }`}
             >

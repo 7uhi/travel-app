@@ -18,12 +18,12 @@ export function HomeShell({
   title: string;
   /** The page's main button, beside its title. */
   action?: React.ReactNode;
-  /** Centers a page of text and settings, which gets hard to read any wider. */
+  /** Centers a page of text, answers, and settings, which gets hard to read any wider. */
   narrow?: boolean;
   children: React.ReactNode;
 }) {
   return (
-    <div className="mx-auto max-w-7xl px-4 pb-28 pt-6 sm:px-6 md:pb-14 md:pt-4">
+    <div className="mx-auto max-w-5xl px-4 pb-28 pt-6 sm:px-6 md:pb-14 md:pt-4">
       <TopNav activeTab={activeTab} />
 
       <main className={`md:mt-8 ${narrow ? "mx-auto max-w-2xl" : ""}`}>
