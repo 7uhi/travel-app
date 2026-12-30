@@ -51,6 +51,17 @@ describe("toDestinations", () => {
     ]);
   });
 
+  it("tells a city apart from the state it shares a name with", () => {
+    const newYork = { state: "New York", country: "United States", country_code: "us" };
+    expect(
+      values("new york", [], [
+        { ...newYork, result_type: "city", city: "New York" },
+        { ...newYork, result_type: "state" },
+        { result_type: "city", city: "Québec", state: "Quebec", country: "Canada", country_code: "ca" },
+      ]),
+    ).toEqual(["New York City", "New York, United States", "Québec City"]);
+  });
+
   it("leaves out districts, postcodes, and countries that don't match the text", () => {
     expect(
       values(
