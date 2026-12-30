@@ -73,11 +73,11 @@ export function MapCanvas({
         });
         created.touchZoomRotate.disableRotation();
         created.addControl(new maplibre.NavigationControl({ showCompass: false }), "top-right");
-        let drawn = false;
-        created.once("load", () => (drawn = true));
-        // A missing tile later on only leaves a gap.
+        let styled = false;
+        created.once("style.load", () => (styled = true));
+        // Without the style there's no map. A missing tile or icon only leaves a gap.
         created.on("error", () => {
-          if (!drawn && !created?.isStyleLoaded()) reportBroken();
+          if (!styled) reportBroken();
         });
         dark.addEventListener("change", restyle);
         setLoaded({ map: created, library: maplibre });

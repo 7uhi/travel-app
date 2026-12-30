@@ -66,6 +66,19 @@ test("the map finds the plan's places, by day, and says what it couldn't find", 
     if (/Content Security Policy/i.test(message.text())) policyErrors.push(message.text());
   });
 
+  // The map can do without its icons.
+  await page.route("**/no-such-icons*", (route) => route.abort());
+  await page.route("https://tiles.openfreemap.org/styles/*", (route) =>
+    route.fulfill({
+      json: {
+        version: 8,
+        sprite: "https://tiles.openfreemap.org/no-such-icons",
+        sources: {},
+        layers: [{ id: "land", type: "background", paint: { "background-color": "#e8e8e8" } }],
+      },
+    }),
+  );
+
   await signIn(owner);
   await page.goto(`/trips/${trip.id}`);
   await page.getByRole("navigation", { name: "Plan view" }).getByRole("link", { name: "Map" }).click();
