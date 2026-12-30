@@ -27,6 +27,8 @@ import type {
 const text = z.string().max(10_000);
 const id = z.string().min(1).max(200);
 const numeric = z.union([z.number(), z.nan()]);
+/** A longitude and latitude. */
+const spot = z.tuple([z.number().min(-180).max(180), z.number().min(-90).max(90)]);
 
 export const INVALID_INPUT = "That request wasn't in the expected format.";
 
@@ -53,6 +55,7 @@ export const activityInputSchema: z.ZodType<Omit<ActivityInput, "tripDayId">> =
     description: text.nullish(),
     time: text.nullish(),
     locationName: text.nullish(),
+    locationSpot: spot.nullish(),
     cost: numeric.nullish(),
   });
 
@@ -113,6 +116,7 @@ export const activityIdeaInputSchema: z.ZodType<ActivityIdeaInput> = z.object({
   title: text,
   description: text.nullish(),
   locationName: text.nullish(),
+  locationSpot: spot.nullish(),
   link: text.nullish(),
   estimatedCost: numeric.nullish(),
 });
@@ -133,6 +137,7 @@ export const bookingInputSchema: z.ZodType<BookingInput> = z.object({
   fromPlace: text.nullish(),
   toPlace: text.nullish(),
   locationName: text.nullish(),
+  locationSpot: spot.nullish(),
   link: text.nullish(),
   notes: text.nullish(),
   isPrivate: z.boolean(),

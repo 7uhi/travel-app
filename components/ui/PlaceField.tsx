@@ -13,6 +13,15 @@ const MIN_QUERY = 3;
 /** Space between the box and its list, and between the list and the screen's edge. */
 const GAP = 4;
 
+/** Names the hidden field with the spot of a picked place. */
+const spotName = (name: string) => `${name}Spot`;
+
+/** Where the place in a PlaceField is, or null unless it was just picked. */
+export function pickedSpot(form: FormData, name: string): [number, number] | null {
+  const spot = form.get(spotName(name));
+  return spot ? JSON.parse(String(spot)) : null;
+}
+
 /**
  * A text box for a place, with suggestions while typing when the server offers
  * them. Suggestions only fill the box in: any text can be saved, and if the
@@ -47,6 +56,7 @@ export function PlaceField({
   const input = useRef<HTMLInputElement>(null);
   const popover = useRef<HTMLDivElement>(null);
   const [value, setValue] = useState(defaultValue);
+  const [spot, setSpot] = useState<PlaceSuggestion["position"]>();
   const [suggestions, setSuggestions] = useState<PlaceSuggestion[]>([]);
   const [active, setActive] = useState(-1);
   const pending = useRef<{ timer: number; request: AbortController } | null>(null);
@@ -109,6 +119,7 @@ export function PlaceField({
 
   function handleChange(text: string) {
     setValue(text);
+    setSpot(undefined);
     setActive(-1);
     cancel();
     if (!suggest) return;
@@ -131,6 +142,7 @@ export function PlaceField({
 
   function pick(suggestion: PlaceSuggestion) {
     setValue(suggestion.value);
+    setSpot(suggestion.position);
     close();
   }
 
@@ -182,6 +194,7 @@ export function PlaceField({
           onBlur: close,
         })}
       />
+      {spot && <input type="hidden" name={spotName(name)} value={JSON.stringify(spot)} />}
       {open && (
         <div
           ref={popover}

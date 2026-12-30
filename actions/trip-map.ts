@@ -83,7 +83,9 @@ export async function locateTripPlaces(tripId: string): Promise<ActionResult<Tri
     const found = await Promise.allSettled(
       queries.map(async (query) => {
         const position = await locatePlace(query, trip.destination ?? "");
-        const ids = trip.rows.filter((row) => row.query === query).map((row) => row.id);
+        const ids = trip.rows
+          .filter((row) => row.waiting && row.query === query)
+          .map((row) => row.id);
         const data = {
           longitude: position?.[0] ?? null,
           latitude: position?.[1] ?? null,

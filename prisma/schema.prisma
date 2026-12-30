@@ -333,8 +333,9 @@ model Activity {
   description  String?
   time         DateTime?
   locationName String?
-  /// Where the map found the location, by looking up mapQuery; no spot with a
-  /// mapQuery means nothing was found (lib/trip-map.ts).
+  /// Where the location is: picked from the suggestions, or found by the map by
+  /// looking up mapQuery. No spot with a mapQuery means nothing was found
+  /// (lib/trip-map.ts).
   latitude     Float?
   longitude    Float?
   mapQuery     String?
@@ -357,6 +358,10 @@ model ActivityIdea {
   title         String
   description   String?
   locationName  String?
+  /// Its spot if picked from the suggestions, for the activity made from it.
+  latitude      Float?
+  longitude     Float?
+  mapQuery      String?
   // External reference (booking page, review site, …).
   link          String?
   estimatedCost Decimal?  @db.Decimal(12, 2)

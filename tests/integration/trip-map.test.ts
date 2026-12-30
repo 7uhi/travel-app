@@ -1,6 +1,9 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { getTripMap, locateTripPlaces } from "@/actions/trip-map";
+import { addActivityToDay, updateActivity } from "@/actions/trip";
+import { addIdea, promoteIdea } from "@/actions/activity-ideas";
+import { addBooking } from "@/actions/bookings";
 import { prisma } from "@/lib/prisma";
 import { USER_DAILY_LOOKUPS, takeLookup } from "@/lib/places";
 
@@ -105,6 +108,39 @@ describe("the trip map", () => {
     expect(await locateTripPlaces(trip.id)).toMatchObject({
       data: { places: [{ title: "Surprise hotel", position: [-9.21, 38.69] }] },
     });
+  });
+
+  it("keeps the spot of a place picked from the suggestions until its text changes", async () => {
+    const { trip, owner } = await seed();
+    actAs(owner.id);
+    const { id: dayId } = await prisma.tripDay.findFirstOrThrow({ where: { tripId: trip.id } });
+    const place = {
+      locationName: "Washington Monument",
+      locationSpot: [-77.0353, 38.8895] as [number, number],
+    };
+    const added = await addActivityToDay(dayId, { title: "Monument", ...place });
+    const idea = await addIdea(trip.id, { title: "Idea", ...place });
+    await addBooking(trip.id, { type: "STAY", title: "Hotel", isPrivate: false, ...place });
+    if (!added.success || !idea.success) throw new Error("not added");
+    expect(await promoteIdea(idea.data.id, dayId, { title: "Idea" })).toMatchObject({ success: true });
+
+    await prisma.trip.update({ where: { id: trip.id }, data: { destination: "Oslo, Norway" } });
+    const picked = { position: [-77.0353, 38.8895] };
+    expect(await locateTripPlaces(trip.id)).toMatchObject({
+      data: { waiting: 0, places: [picked, picked, picked] },
+    });
+    expect(fetchMock).not.toHaveBeenCalled();
+
+    const edit = { title: "Renamed", locationName: "Washington Monument" };
+    await updateActivity(added.data.id, edit);
+    expect(await getTripMap(trip.id)).toMatchObject({ data: { waiting: 0 } });
+    await updateActivity(added.data.id, { ...edit, locationName: "Somewhere else" });
+    expect(await getTripMap(trip.id)).toMatchObject({ data: { waiting: 1 } });
+
+    for (const locationSpot of [[200, 0], [0, 91], ["1", 2], [1]]) {
+      const bad = { title: "Bad", ...place, locationSpot: locationSpot as [number, number] };
+      expect(await addActivityToDay(dayId, bad)).toMatchObject({ success: false });
+    }
   });
 
   it("stops at the daily limit, without a key, and when Geoapify fails", async () => {

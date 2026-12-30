@@ -19,7 +19,7 @@ import {
   primaryButtonClass,
   secondaryButtonClass,
 } from "@/components/ui/form";
-import { PlaceField } from "@/components/ui/PlaceField";
+import { PlaceField, pickedSpot } from "@/components/ui/PlaceField";
 import { formatDayDate, formatTime } from "@/lib/format";
 import type { Activity, TripDayWithActivities } from "@/types";
 
@@ -69,6 +69,7 @@ export function ActivityDialog({
         description: text("description"),
         time: timeRaw ? `${day.date.slice(0, 10)}T${timeRaw}:00.000Z` : null,
         locationName: text("locationName"),
+        locationSpot: pickedSpot(formData, "locationName"),
         cost: num("cost"),
       };
 

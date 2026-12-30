@@ -11,6 +11,7 @@ import { prisma } from "@/lib/prisma";
 import { reportError } from "@/lib/report-error";
 import { bookingInputSchema, INVALID_INPUT, parseInput } from "@/lib/schemas";
 import { currentUserId } from "@/lib/session";
+import { pickedSpot } from "@/lib/trip-map";
 import type { Booking, BookingInput, TripRole } from "@/types";
 
 const MAX_TITLE_LENGTH = 80;
@@ -259,6 +260,7 @@ function parseBooking(input: BookingInput) {
       fromPlace,
       toPlace,
       locationName,
+      ...pickedSpot(locationName, data.locationSpot),
       link: link.link,
       notes,
     },

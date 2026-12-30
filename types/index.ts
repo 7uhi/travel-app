@@ -105,6 +105,13 @@ export interface PlaceSuggestion {
   title: string;
   /** The rest of the address; empty when there is none. */
   detail: string;
+  /** Its longitude and latitude, for a location. */
+  position?: [number, number];
+}
+
+/** Where a location is, sent when it was picked from the suggestions. */
+export interface PickedSpot {
+  locationSpot?: [number, number] | null;
 }
 
 /** Something on a trip that has a location, for the map. */
@@ -357,7 +364,7 @@ export interface TripDayInput {
   tripId: string;
 }
 
-export interface ActivityInput {
+export interface ActivityInput extends PickedSpot {
   title: string;
   description?: string | null;
   /** ISO datetime string */
@@ -463,7 +470,7 @@ export interface ActivityIdeaWithVotes {
   }[];
 }
 
-export interface ActivityIdeaInput {
+export interface ActivityIdeaInput extends PickedSpot {
   title: string;
   description?: string | null;
   locationName?: string | null;
@@ -477,7 +484,7 @@ export interface ActivityIdeaInput {
 
 export type BookingType = "FLIGHT" | "TRAIN" | "STAY" | "CAR" | "FOOD" | "OTHER";
 
-export interface BookingInput {
+export interface BookingInput extends PickedSpot {
   type: BookingType;
   title: string;
   confirmationCode?: string | null;
@@ -497,7 +504,7 @@ export interface BookingInput {
   isPrivate: boolean;
 }
 
-export type Booking = Required<BookingInput> & {
+export type Booking = Required<Omit<BookingInput, keyof PickedSpot>> & {
   id: string;
   tripId: string;
   createdBy: { id: string; name: string | null } | null;
