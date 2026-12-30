@@ -33,14 +33,15 @@ export function BookingCard({
 }) {
   const [editOpen, setEditOpen] = useState(false);
   const Icon = BOOKING_ICONS[booking.type];
+  const journey = isJourney(booking.type) && booking.fromPlace && booking.toPlace;
 
   return (
     <li className="rounded-2xl bg-stone-100 p-5">
-      <div className="flex items-start gap-4">
+      <div className="flex items-start gap-3.5">
         <span className="flex size-11 shrink-0 items-center justify-center rounded-xl bg-brand-soft text-brand-dark">
           <Icon size={20} aria-hidden />
         </span>
-        <div className="min-w-0 flex-1">
+        <div className="flex min-h-11 min-w-0 flex-1 flex-col justify-center">
           <div className="flex flex-wrap items-center gap-2">
             <h3 className="min-w-0 max-w-full font-medium">{booking.title}</h3>
             {booking.isPrivate && (
@@ -52,17 +53,7 @@ export function BookingCard({
           </div>
           <p className="sr-only">{BOOKING_TYPES[booking.type].name}</p>
 
-          {isJourney(booking.type) && booking.fromPlace && booking.toPlace ? (
-            // Where the card is narrow, on a phone or two to a row, it also takes
-            // the room under the icon.
-            <div className="day-color-0 -ml-15 mt-7 max-w-md sm:max-lg:ml-0 sm:max-lg:mt-3 rounded-2xl bg-card p-4">
-              <JourneyRoute
-                booking={booking}
-                departs={dayAndTime(booking.startDate, booking.startTime)}
-                arrives={dayAndTime(booking.endDate, booking.endTime)}
-              />
-            </div>
-          ) : (
+          {!journey && (
             <dl className="mt-1 text-sm text-stone-600">
               {bookingMoments(booking).map((moment) => (
                 <div key={moment.key} className="flex flex-wrap gap-x-1.5">
@@ -75,53 +66,6 @@ export function BookingCard({
               ))}
             </dl>
           )}
-
-          {booking.confirmationCode && <ConfirmationCode code={booking.confirmationCode} />}
-
-          <BookingCost
-            booking={booking}
-            currency={currency}
-            members={members}
-            currentUserId={currentUserId}
-            canEdit={canEdit}
-          />
-
-          {(booking.locationName || booking.link) && (
-            <p className="mt-2 flex flex-wrap items-center gap-x-4 gap-y-1 text-xs">
-              {booking.locationName && (
-                <a
-                  href={mapsSearchUrl(booking.locationName, destination)}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="flex min-w-0 max-w-full items-center gap-1 py-1 text-brand underline-offset-2 hover:underline"
-                >
-                  <MapPin size={12} className="shrink-0" aria-hidden />
-                  <span className="min-w-0">{booking.locationName}</span>
-                  <span className="sr-only">(open in Google Maps)</span>
-                </a>
-              )}
-              {booking.link && (
-                <a
-                  href={booking.link}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="flex min-w-0 max-w-full items-center gap-1 py-1 text-brand underline-offset-2 hover:underline"
-                >
-                  <ExternalLink size={12} className="shrink-0" aria-hidden />
-                  <span className="min-w-0">{linkLabel(booking.link)}</span>
-                </a>
-              )}
-            </p>
-          )}
-
-          {booking.notes && (
-            <p className="mt-2 whitespace-pre-line text-sm text-stone-600">{booking.notes}</p>
-          )}
-          {!booking.isPrivate && booking.createdBy && (
-            <p className="mt-2 text-xs text-stone-600">
-              Added by {booking.createdBy.name ?? "a member"}
-            </p>
-          )}
         </div>
 
         {(canEdit || booking.isPrivate) && (
@@ -129,10 +73,70 @@ export function BookingCard({
             type="button"
             onClick={() => setEditOpen(true)}
             aria-label={`Edit ${booking.title}`}
-            className="shrink-0 rounded-full p-1.5 text-stone-500 transition-colors hover:bg-stone-200 hover:text-ink"
+            className="-mr-2.5 mt-1 flex size-9 shrink-0 items-center justify-center rounded-full text-stone-500 transition-colors hover:bg-stone-200 hover:text-ink"
           >
             <Pencil size={15} />
           </button>
+        )}
+      </div>
+
+      {/* Below the icon and the edit button, so it has the card's full width. */}
+      <div className="mt-3">
+        {journey && (
+          <div className="day-color-0 rounded-2xl bg-card p-4">
+            <JourneyRoute
+              booking={booking}
+              departs={dayAndTime(booking.startDate, booking.startTime)}
+              arrives={dayAndTime(booking.endDate, booking.endTime)}
+            />
+          </div>
+        )}
+
+        {booking.confirmationCode && <ConfirmationCode code={booking.confirmationCode} />}
+
+        <BookingCost
+          booking={booking}
+          currency={currency}
+          members={members}
+          currentUserId={currentUserId}
+          canEdit={canEdit}
+        />
+
+        {(booking.locationName || booking.link) && (
+          <p className="mt-2 flex flex-wrap items-center gap-x-4 gap-y-1 text-xs">
+            {booking.locationName && (
+              <a
+                href={mapsSearchUrl(booking.locationName, destination)}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="flex min-w-0 max-w-full items-center gap-1 py-1 text-brand underline-offset-2 hover:underline"
+              >
+                <MapPin size={12} className="shrink-0" aria-hidden />
+                <span className="min-w-0">{booking.locationName}</span>
+                <span className="sr-only">(open in Google Maps)</span>
+              </a>
+            )}
+            {booking.link && (
+              <a
+                href={booking.link}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="flex min-w-0 max-w-full items-center gap-1 py-1 text-brand underline-offset-2 hover:underline"
+              >
+                <ExternalLink size={12} className="shrink-0" aria-hidden />
+                <span className="min-w-0">{linkLabel(booking.link)}</span>
+              </a>
+            )}
+          </p>
+        )}
+
+        {booking.notes && (
+          <p className="mt-2 whitespace-pre-line text-sm text-stone-600">{booking.notes}</p>
+        )}
+        {!booking.isPrivate && booking.createdBy && (
+          <p className="mt-2 text-xs text-stone-600">
+            Added by {booking.createdBy.name ?? "a member"}
+          </p>
         )}
       </div>
 
