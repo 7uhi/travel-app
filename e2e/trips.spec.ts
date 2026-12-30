@@ -20,6 +20,13 @@ test.describe("as the owner", () => {
 
   test("the trip list shows the seeded trip and opens it", async ({ page }) => {
     await page.goto("/trips");
+    // Trips come first; the travel profile has its own tab.
+    const nav = page.getByRole("navigation", { name: "Main" });
+    await expect(nav.getByRole("link", { name: "Trips" })).toHaveAttribute("aria-current", "page");
+    await nav.getByRole("link", { name: "Travel profile" }).click();
+    await expect(page.getByRole("heading", { level: 1, name: "Travel profile" })).toBeVisible();
+    await nav.getByRole("link", { name: "Trips" }).click();
+    await expect(page).toHaveURL("/trips");
 
     const card = page.getByRole("link", { name: new RegExp(TRIP.title) });
     await expect(card).toContainText(TRIP.destination);

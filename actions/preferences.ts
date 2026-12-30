@@ -265,6 +265,7 @@ export async function saveMyProfile(
 
     // Every trip the caller is on renders their profile somewhere.
     revalidatePath("/trips", "layout");
+    revalidatePath("/profile");
     return { success: true, data: { answeredAt: answeredAt.toISOString() } };
   } catch (error) {
     reportError("saveMyProfile", error);

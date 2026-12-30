@@ -3,36 +3,23 @@ import Link from "next/link";
 import { primaryButtonClass } from "@/components/ui/form";
 import { PROFILE_QUESTIONS } from "@/lib/preference-questions";
 import {
-  isBlankProfile,
   prefillAnswers,
   shortLabelFor,
   summarizeAnswer,
 } from "@/lib/preference-summary";
 import type { TravelProfileSummary } from "@/types";
 
-/**
- * The account-level travel profile, read back on /trips and /account. Every
- * answer links to its own question on the profile page.
- */
-export function TravelProfileCard({
-  profile,
-  returnTo = "/trips",
-  className = "mt-8",
-}: {
-  profile: TravelProfileSummary | null;
-  /** Where the profile page returns after saving: the page this card is on. */
-  returnTo?: string;
-  className?: string;
-}) {
-  const profileHref = `/onboarding?next=${encodeURIComponent(returnTo)}`;
+/** Where the profile is edited, coming back to /profile after saving. */
+export const EDIT_PROFILE_PATH = "/onboarding?next=/profile";
 
-  // A saved profile with nothing in it has nothing to read back; it gets the
-  // same invitation as no profile at all.
-  if (profile === null || isBlankProfile(profile)) {
+/**
+ * The account-level travel profile, read back on /profile. Every answer links
+ * to its own question. With no answers yet (null), an invitation to start.
+ */
+export function TravelProfileCard({ profile }: { profile: TravelProfileSummary | null }) {
+  if (profile === null) {
     return (
-      <div
-        className={`${className} flex flex-wrap items-center justify-between gap-4 rounded-2xl bg-brand-soft p-5`}
-      >
+      <div className="mt-6 flex flex-wrap items-center justify-between gap-4 rounded-2xl bg-brand-soft p-5">
         <div>
           <p className="font-display text-xl font-bold">
             Set up your travel profile
@@ -42,7 +29,7 @@ export function TravelProfileCard({
             join.
           </p>
         </div>
-        <Link href={profileHref} className={primaryButtonClass}>
+        <Link href={EDIT_PROFILE_PATH} className={primaryButtonClass}>
           Answer a few questions
         </Link>
       </div>
@@ -52,32 +39,14 @@ export function TravelProfileCard({
   const answers = prefillAnswers("profile", PROFILE_QUESTIONS, profile, null);
 
   return (
-    <section
-      aria-labelledby="travel-profile-heading"
-      className={`${className} rounded-2xl bg-stone-100 p-5`}
-    >
-      <div className="flex items-center justify-between gap-3">
-        <h2
-          id="travel-profile-heading"
-          className="font-display text-xl font-bold"
-        >
-          Your travel profile
-        </h2>
-        <Link
-          href={profileHref}
-          className="rounded-full bg-card px-4 py-2 text-sm font-semibold transition-colors hover:bg-stone-200"
-        >
-          Edit
-        </Link>
-      </div>
-
-      <ul className="mt-2 sm:columns-2 sm:gap-x-10">
+    <div className="mt-6 rounded-2xl bg-stone-100 p-5">
+      <ul className="sm:columns-2 sm:gap-x-10">
         {PROFILE_QUESTIONS.map((question) => {
           const summary = summarizeAnswer(question, answers[question.id]);
           return (
             <li key={question.id} className="break-inside-avoid">
               <Link
-                href={`${profileHref}&q=${encodeURIComponent(question.id)}`}
+                href={`${EDIT_PROFILE_PATH}&q=${encodeURIComponent(question.id)}`}
                 className="group flex min-h-11 items-baseline justify-between gap-4 border-b border-stone-200 py-2.5 text-sm"
               >
                 <span className="shrink-0 text-stone-600">
@@ -100,6 +69,6 @@ export function TravelProfileCard({
         Every trip starts from these. To change them for one trip, use that
         trip&apos;s Preferences tab.
       </p>
-    </section>
+    </div>
   );
 }

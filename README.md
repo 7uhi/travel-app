@@ -148,7 +148,8 @@ app/
   /onboarding      the account-level travel profile deck (first sign-in)
   /trips           your trips → /trips/[id] itinerary, with /ideas, /bookings,
                    /expenses, /packing, and /preferences (+ /onboarding, the trip deck)
-  /account         account deletion
+  /profile         the travel profile read back; each answer links to its question
+  /account         sign out, trip emails, account deletion
   /privacy, /terms legal pages
   /invite/[token]  accept an invite, then redirect to the trip
   /preview         demo dashboard (no DB required)
