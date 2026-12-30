@@ -23,7 +23,7 @@ export function TripEmailsSwitch({ on: initial }: { on: boolean }) {
   }
 
   return (
-    <section className="mt-8 rounded-2xl border border-stone-200 bg-white p-6">
+    <section className="mt-8 rounded-2xl bg-stone-100 p-6">
       <h2 className="text-lg font-semibold">Trip emails</h2>
       <label className="mt-3 flex cursor-pointer items-start gap-3 text-sm">
         <input
@@ -31,7 +31,7 @@ export function TripEmailsSwitch({ on: initial }: { on: boolean }) {
           checked={on}
           disabled={pending}
           onChange={(event) => change(event.target.checked)}
-          className="mt-0.5 size-4 shrink-0 accent-pine"
+          className="mt-0.5 size-4 shrink-0 accent-brand"
         />
         <span>
           <span className="font-medium">Email me about my trips</span>

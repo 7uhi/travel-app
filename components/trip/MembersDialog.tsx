@@ -93,7 +93,7 @@ export function MembersDialog({
       ) : members === null ? (
         <p className="py-6 text-center text-sm text-stone-600">Loading members…</p>
       ) : (
-        <ul className="divide-y divide-stone-100">
+        <ul className="divide-y divide-stone-200">
           {sorted.map((member) => {
             const name = member.name ?? member.email;
             const manageable = isOwner && !member.isYou;
@@ -128,7 +128,7 @@ export function MembersDialog({
                           ),
                         )
                       }
-                      className="shrink-0 rounded-xl border border-stone-300 bg-white px-2.5 py-1.5 text-base outline-none sm:text-sm transition-colors focus:border-pine focus-visible:ring-2 focus-visible:ring-pine/30 disabled:opacity-60"
+                      className="shrink-0 rounded-xl border border-stone-300 bg-white px-2.5 py-1.5 text-base outline-none sm:text-sm transition-colors focus:border-brand focus-visible:ring-2 focus-visible:ring-brand/30 disabled:opacity-60"
                     >
                       <option value="EDITOR">Editor</option>
                       <option value="VIEWER">Viewer</option>
@@ -137,7 +137,7 @@ export function MembersDialog({
                     <span
                       className={`shrink-0 rounded-full px-2.5 py-1 text-xs font-medium ${
                         member.role === "OWNER"
-                          ? "bg-pine-soft text-pine"
+                          ? "bg-brand-soft text-brand-dark"
                           : "bg-stone-100 text-stone-700"
                       }`}
                     >
@@ -180,7 +180,7 @@ export function MembersDialog({
                             className={`rounded-full px-3 py-1.5 text-xs font-medium text-white disabled:opacity-60 ${
                               confirm === "remove"
                                 ? "bg-red-700 hover:bg-red-800"
-                                : "bg-pine hover:bg-pine-dark"
+                                : "bg-ink hover:bg-ink-soft"
                             }`}
                           >
                             {pending
@@ -231,7 +231,7 @@ export function MembersDialog({
       )}
 
       {isOwner && (
-        <p className="mt-5 border-t border-stone-100 pt-4 text-xs text-stone-600">
+        <p className="mt-5 border-t border-stone-200 pt-4 text-xs text-stone-600">
           As the owner you can&apos;t leave the trip. To step back, make someone
           else the owner first.
         </p>

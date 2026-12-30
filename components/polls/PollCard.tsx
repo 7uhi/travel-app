@@ -15,7 +15,7 @@ import type { TripPoll } from "@/types";
 const MAX_VISIBLE_VOTERS = 5;
 
 const manageClass =
-  "rounded-full px-2.5 py-1.5 text-xs font-medium text-stone-600 transition-colors hover:bg-stone-100 hover:text-ink disabled:opacity-60";
+  "rounded-full px-2.5 py-1.5 text-xs font-medium text-stone-600 transition-colors hover:bg-stone-200 hover:text-ink disabled:opacity-60";
 
 /** One poll: every member votes by tapping options; owners and editors manage it. */
 export function PollCard({
@@ -70,7 +70,7 @@ export function PollCard({
   }
 
   return (
-    <li className="rounded-2xl border border-stone-200/80 bg-white p-5 shadow-[0_1px_2px_rgba(28,25,23,0.04)]">
+    <li className="rounded-2xl bg-stone-100 p-5">
       <h3 className="font-medium [overflow-wrap:anywhere]">{poll.question}</h3>
       <p className="mt-1 text-xs text-stone-600">
         {poll.open ? (
@@ -94,7 +94,7 @@ export function PollCard({
       </p>
 
       {!poll.open && (
-        <p className="mt-3 flex items-start gap-2 text-sm font-medium text-pine [overflow-wrap:anywhere]">
+        <p className="mt-3 flex items-start gap-2 text-sm font-medium text-brand [overflow-wrap:anywhere]">
           <Trophy size={16} aria-hidden className="mt-0.5 shrink-0" />
           {leaders.length === 0
             ? "Nobody voted"
@@ -113,11 +113,11 @@ export function PollCard({
             <>
               <span
                 aria-hidden
-                className="absolute inset-y-0 left-0 bg-pine-soft transition-[width]"
+                className="absolute inset-y-0 left-0 bg-brand-soft transition-[width]"
                 style={{ width: `${share}%` }}
               />
               <span className="relative flex min-w-0 flex-1 items-center gap-2 text-left">
-                {picked && <Check size={15} aria-hidden className="shrink-0 text-pine" />}
+                {picked && <Check size={15} aria-hidden className="shrink-0 text-brand" />}
                 <span className="min-w-0 [overflow-wrap:anywhere]">{option.label}</span>
                 {picked && !poll.open && <span className="sr-only">(your vote)</span>}
               </span>
@@ -145,7 +145,7 @@ export function PollCard({
             </>
           );
           const rowClass = `relative flex min-h-11 w-full items-center gap-3 overflow-hidden rounded-xl border px-3 py-2 text-sm ${
-            picked ? "border-pine" : "border-stone-200"
+            picked ? "border-brand" : "border-stone-200"
           }`;
           return (
             <li key={option.id}>
@@ -155,7 +155,7 @@ export function PollCard({
                   onClick={() => pick(option.id)}
                   disabled={pending}
                   aria-pressed={picked}
-                  className={`${rowClass} transition-colors hover:border-pine disabled:opacity-70`}
+                  className={`${rowClass} transition-colors hover:border-brand disabled:opacity-70`}
                 >
                   {row}
                 </button>

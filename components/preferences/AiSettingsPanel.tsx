@@ -47,9 +47,9 @@ export function AiSettingsPanel({
   return (
     <section
       aria-label="AI suggestion settings"
-      className="rounded-2xl border border-stone-200 bg-white p-5"
+      className="rounded-2xl bg-stone-100 p-5"
     >
-      <h3 className="flex items-center gap-2 font-display text-xl">
+      <h3 className="flex items-center gap-2 font-display font-bold text-xl">
         <Sparkles size={16} aria-hidden />
         AI suggestions
       </h3>
@@ -67,7 +67,7 @@ export function AiSettingsPanel({
         </p>
       )}
 
-      <div className="mt-3 rounded-xl bg-stone-50 p-3 text-xs text-stone-600">
+      <div className="mt-3 rounded-xl bg-white p-3 text-xs text-stone-600">
         <p className="font-medium text-ink">
           Sent to AWS when someone asks for ideas
         </p>
@@ -89,7 +89,7 @@ export function AiSettingsPanel({
           models.{" "}
           <Link
             href="/privacy#ai-suggestions"
-            className="text-pine underline-offset-2 hover:underline"
+            className="text-brand underline-offset-2 hover:underline"
           >
             Read the privacy policy
           </Link>
@@ -128,7 +128,7 @@ export function AiSettingsPanel({
               type="button"
               onClick={() => apply(true)}
               disabled={pending || !confirmed}
-              className="mt-3 rounded-full bg-pine px-4 py-2 text-sm font-medium text-white transition-colors hover:bg-pine-dark disabled:opacity-50"
+              className="mt-3 rounded-full bg-ink px-4 py-2 text-sm font-medium text-white transition-colors hover:bg-ink-soft disabled:opacity-50"
             >
               {pending ? "Saving…" : "Turn on for this trip"}
             </button>

@@ -124,7 +124,7 @@ export function TripActionsMenu({ trip }: { trip: TripHeaderData }) {
         aria-controls={panelId}
         aria-label="Trip options"
         aria-disabled={pending || undefined}
-        className="flex h-[30px] w-[30px] items-center justify-center rounded-full border border-white/30 bg-black/35 backdrop-blur transition-colors hover:bg-black/45 aria-disabled:opacity-60"
+        className="flex h-[30px] w-[30px] items-center justify-center rounded-full bg-black/25 transition-colors hover:bg-black/40 aria-disabled:opacity-60"
       >
         <MoreHorizontal size={16} aria-hidden />
       </button>
@@ -148,7 +148,7 @@ export function TripActionsMenu({ trip }: { trip: TripHeaderData }) {
           <MenuItem icon={Users} onClick={() => choose("members")}>
             {canManageMembers(trip.role) ? "Manage members" : "Members"}
           </MenuItem>
-          <div className="my-1.5 border-t border-stone-100" />
+          <div className="my-1.5 border-t border-stone-200" />
           <MenuItem
             icon={trip.archivedAt ? Eye : EyeOff}
             onClick={toggleArchived}
@@ -224,7 +224,7 @@ function MenuItem({
     <button
       type="button"
       onClick={onClick}
-      className={`flex w-full items-center gap-2.5 px-3.5 py-2 text-left text-sm transition-colors hover:bg-stone-100 focus-visible:bg-stone-100 focus-visible:outline-none ${
+      className={`flex w-full items-center gap-2.5 px-3.5 py-2 text-left text-sm transition-colors hover:bg-stone-200 focus-visible:bg-stone-200 focus-visible:outline-none ${
         danger ? "text-red-700" : "text-ink"
       }`}
     >

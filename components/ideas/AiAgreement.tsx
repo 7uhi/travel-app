@@ -90,13 +90,13 @@ export function AiAgreement({
           type="button"
           onClick={() => choose(true)}
           disabled={pending || !confirmed}
-          className="rounded-full bg-pine px-4 py-2 text-sm font-medium text-white transition-colors hover:bg-pine-dark disabled:opacity-50"
+          className="rounded-full bg-ink px-4 py-2 text-sm font-medium text-white transition-colors hover:bg-ink-soft disabled:opacity-50"
         >
           {pending ? "Saving…" : "Agree and use AI suggestions"}
         </button>
         <Link
           href="/privacy#ai-suggestions"
-          className="text-sm text-pine underline-offset-2 hover:underline"
+          className="text-sm text-brand underline-offset-2 hover:underline"
         >
           Read the privacy policy
         </Link>

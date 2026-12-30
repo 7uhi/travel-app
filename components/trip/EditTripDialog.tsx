@@ -118,7 +118,7 @@ export function EditTripDialog({
           <p className="text-sm text-stone-600">
             {destination === null
               ? "Members answer a few questions about where they're up for going, and the Preferences tab shows what the group agrees on."
-              : "The destination will be cleared and new answers to the trip deck will ask where people are up for going."}
+              : "The destination will be cleared, and the trip questions will ask people where they're up for going."}
           </p>
         )}
 

@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
-import { Sparkles, X } from "lucide-react";
+import { X } from "lucide-react";
 
 /**
  * Nudges a member who hasn't answered the preference deck yet. Covers the
@@ -33,17 +33,14 @@ export function PreferencesBanner({
   if (dismissed) return null;
 
   return (
-    <div className="mt-8 flex items-start gap-3 rounded-2xl border border-pine/20 bg-pine-soft px-4 py-3.5">
-      <span className="mt-0.5 shrink-0 text-pine">
-        <Sparkles size={16} />
-      </span>
+    <div className="mt-8 flex items-start gap-3 rounded-2xl bg-brand-soft p-5">
       <div className="min-w-0 flex-1">
-        <p className="text-sm font-medium text-ink">
+        <p className="font-display text-xl font-bold">
           {kind === "profile"
             ? "Set up your travel profile"
             : "Add your preferences for this trip"}
         </p>
-        <p className="mt-0.5 text-xs leading-relaxed text-stone-600">
+        <p className="mt-0.5 text-sm text-stone-700">
           {kind === "profile"
             ? "A few quick questions. Your answers carry over to every trip you join."
             : "Share your budget, interests and dealbreakers so the plan works for everyone."}
@@ -54,7 +51,7 @@ export function PreferencesBanner({
               ? `/onboarding?next=/trips/${tripId}`
               : `/trips/${tripId}/preferences/onboarding`
           }
-          className="mt-2.5 inline-block rounded-full bg-pine px-4 py-1.5 text-xs font-medium text-white transition-colors hover:bg-pine-dark"
+          className="mt-3 inline-block rounded-full bg-ink px-5 py-2 text-sm font-semibold text-white transition-colors hover:bg-ink-soft"
         >
           Answer a few questions
         </Link>

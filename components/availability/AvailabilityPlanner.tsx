@@ -92,7 +92,7 @@ export function AvailabilityPlanner({
 
   if (!windowStart || !windowEnd) {
     return (
-      <p className="rounded-2xl border border-stone-200/80 bg-white p-5 text-sm text-stone-500">
+      <p className="rounded-2xl bg-stone-100 p-5 text-sm text-stone-500">
         This trip has no dates and no availability window — it can't be
         scheduled from here.
       </p>
@@ -139,18 +139,18 @@ export function AvailabilityPlanner({
   return (
     <div className="space-y-4">
       {/* Calendar */}
-      <div className="rounded-2xl border border-stone-200/80 bg-white p-5 shadow-[0_1px_2px_rgba(28,25,23,0.04)]">
+      <div className="rounded-2xl bg-stone-100 p-5">
         <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
           <p
             aria-live="polite"
-            className="text-[11px] font-semibold uppercase tracking-[0.14em] text-stone-500"
+            className="text-sm font-semibold text-ink"
           >
             {rangeStart ? "Now tap your last free day" : "Tap your first free day"}
           </p>
           <div className="flex items-center gap-2 text-xs text-stone-500">
-            <span className="h-3 w-3 rounded bg-pine/20" />
-            <span className="h-3 w-3 rounded bg-pine/60" />
-            <span className="h-3 w-3 rounded bg-pine" />
+            <span className="h-3 w-3 rounded bg-brand/20" />
+            <span className="h-3 w-3 rounded bg-brand/60" />
+            <span className="h-3 w-3 rounded bg-brand" />
             <span>more of the group is free</span>
           </div>
         </div>
@@ -193,19 +193,18 @@ export function AvailabilityPlanner({
                       aria-pressed={selected}
                       aria-label={`${formatDayDate(iso)}, ${count} of ${members.length} free`}
                       title={`${count} of ${members.length} free`}
-                      // White only from a 75% fill, where it clears 4.5:1;
-                      // ink is a shade too light for the 60–75% fills, so
-                      // everything below gets black.
-                      className={`flex h-9 items-center justify-center rounded-lg text-xs tabular-nums transition-[box-shadow,background-color] hover:ring-1 hover:ring-pine/50 ${
-                        heat >= 0.75 ? "text-white" : "text-black"
-                      } ${selected ? "font-bold ring-2 ring-inset ring-clay" : ""} ${
-                        iso === rangeStart ? "outline-2 outline-offset-2 outline-clay" : ""
+                      // White only on a nearly full fill, where it clears
+                      // 4.5:1; everything lighter gets black.
+                      className={`flex h-9 items-center justify-center rounded-lg text-xs tabular-nums transition-[box-shadow,background-color] hover:ring-1 hover:ring-brand/50 ${
+                        heat > 0.92 ? "text-white" : "text-black"
+                      } ${selected ? "font-bold ring-2 ring-inset ring-ember" : ""} ${
+                        iso === rangeStart ? "outline-2 outline-offset-2 outline-ember" : ""
                       }`}
                       style={{
                         backgroundColor:
                           count > 0
-                            ? `color-mix(in srgb, var(--color-pine) ${Math.round(heat * 100)}%, var(--color-pine-soft))`
-                            : "var(--color-cream)",
+                            ? `color-mix(in srgb, var(--color-brand) ${Math.round(heat * 100)}%, var(--color-brand-soft))`
+                            : "white",
                       }}
                     >
                       {dayOfMonth(iso)}
@@ -240,7 +239,7 @@ export function AvailabilityPlanner({
                 type="button"
                 onClick={save}
                 disabled={saving}
-                className="rounded-full bg-pine px-5 py-2 text-sm font-medium text-white transition-colors hover:bg-pine-dark disabled:opacity-60"
+                className="rounded-full bg-ink px-5 py-2 text-sm font-medium text-white transition-colors hover:bg-ink-soft disabled:opacity-60"
               >
                 {saving ? "Saving…" : "Save availability"}
               </button>
@@ -253,8 +252,8 @@ export function AvailabilityPlanner({
 
       <div className="grid grid-cols-1 items-start gap-4 sm:grid-cols-2">
         {/* Suggested windows */}
-        <div className="rounded-2xl border border-stone-200/80 bg-white p-5 shadow-[0_1px_2px_rgba(28,25,23,0.04)]">
-          <p className="mb-4 text-[11px] font-semibold uppercase tracking-[0.14em] text-stone-500">
+        <div className="rounded-2xl bg-stone-100 p-5">
+          <p className="mb-4 text-sm font-semibold text-ink">
             Best windows
           </p>
           {suggestions.length === 0 ? (
@@ -296,7 +295,7 @@ export function AvailabilityPlanner({
                             endDate: s.endDate,
                           })
                         }
-                        className="rounded-full border border-pine px-3 py-1 text-xs font-medium text-pine transition-colors hover:bg-pine-soft"
+                        className="rounded-full border border-brand px-3 py-1 text-xs font-medium text-brand-dark transition-colors hover:bg-brand-soft"
                       >
                         Use these dates
                       </button>
@@ -313,10 +312,10 @@ export function AvailabilityPlanner({
               role="group"
               aria-labelledby={confirmTitleId}
               tabIndex={-1}
-              className="mt-4 rounded-xl bg-pine-soft p-3 text-sm outline-none focus-visible:ring-2 focus-visible:ring-pine"
+              className="mt-4 rounded-xl bg-brand-soft p-3 text-sm outline-none focus-visible:ring-2 focus-visible:ring-brand"
             >
               <p id={confirmTitleId} className="flex items-center gap-1.5 font-medium">
-                <CalendarCheck size={15} className="shrink-0 text-pine" />
+                <CalendarCheck size={15} className="shrink-0 text-brand" />
                 Set {formatDateRange(confirming.startDate, confirming.endDate)}?
               </p>
               <p className="mt-1 text-xs text-stone-600">
@@ -336,7 +335,7 @@ export function AvailabilityPlanner({
                   type="button"
                   onClick={confirmDates}
                   disabled={settingDates}
-                  className="rounded-full bg-pine px-4 py-1.5 text-xs font-medium text-white transition-colors hover:bg-pine-dark disabled:opacity-60"
+                  className="rounded-full bg-ink px-4 py-1.5 text-xs font-medium text-white transition-colors hover:bg-ink-soft disabled:opacity-60"
                 >
                   {settingDates ? "Setting…" : "Confirm dates"}
                 </button>
@@ -346,7 +345,7 @@ export function AvailabilityPlanner({
 
           {isOwner && !confirming && (
             <form
-              className="mt-4 border-t border-stone-100 pt-4"
+              className="mt-4 border-t border-stone-200 pt-4"
               action={(formData) =>
                 review({
                   startDate: String(formData.get("startDate") ?? ""),
@@ -375,7 +374,7 @@ export function AvailabilityPlanner({
                 />
                 <button
                   type="submit"
-                  className="rounded-full border border-pine px-3 py-1.5 text-xs font-medium text-pine transition-colors hover:bg-pine-soft"
+                  className="rounded-full border border-brand px-3 py-1.5 text-xs font-medium text-brand-dark transition-colors hover:bg-brand-soft"
                 >
                   Review
                 </button>
@@ -385,8 +384,8 @@ export function AvailabilityPlanner({
         </div>
 
         {/* Who's responded */}
-        <div className="rounded-2xl border border-stone-200/80 bg-white p-5 shadow-[0_1px_2px_rgba(28,25,23,0.04)]">
-          <p className="mb-4 text-[11px] font-semibold uppercase tracking-[0.14em] text-stone-500">
+        <div className="rounded-2xl bg-stone-100 p-5">
+          <p className="mb-4 text-sm font-semibold text-ink">
             Who's responded
           </p>
           <ul className="space-y-3">
@@ -411,7 +410,7 @@ export function AvailabilityPlanner({
                     )}
                   </span>
                   {dayCount > 0 ? (
-                    <span className="text-xs font-medium text-pine">
+                    <span className="text-xs font-medium text-brand">
                       {dayCount} {dayCount === 1 ? "day" : "days"}
                     </span>
                   ) : (

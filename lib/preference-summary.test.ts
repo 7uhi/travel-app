@@ -9,16 +9,20 @@ import {
 } from "@/lib/preference-questions";
 import {
   answerChanged,
-  counterpartQuestions,
+  cycleInterest,
   hasAnswer,
+  interestFeeling,
+  interestPair,
   isBlankProfile,
   prefillAnswers,
   shortLabelFor,
-  stepAfterAnswer,
   summarizeAnswer,
-  toggleMultiAnswer,
 } from "@/lib/preference-summary";
-import type { TravelProfileSummary, TripPreferenceSummary } from "@/types";
+import type {
+  PreferenceAnswers,
+  TravelProfileSummary,
+  TripPreferenceSummary,
+} from "@/types";
 
 /** Looks a question up by id, failing loudly if the bank no longer has it. */
 function q(id: string): PreferenceQuestion {
@@ -80,49 +84,44 @@ describe("answerChanged", () => {
   });
 });
 
-describe("counterpartQuestions", () => {
-  it("pairs the loves and would-skip questions within a deck", () => {
-    expect(
-      counterpartQuestions(PROFILE_QUESTIONS, q("interests-love")).map(
-        (x) => x.id,
-      ),
-    ).toEqual(["interests-skip"]);
-    expect(
-      counterpartQuestions(ITINERARY_QUESTIONS, q("trip-interests-down")).map(
-        (x) => x.id,
-      ),
-    ).toEqual(["trip-interests-up"]);
-  });
-
-  it("has nothing to pair for non-interest questions", () => {
-    expect(counterpartQuestions(PROFILE_QUESTIONS, q("pace"))).toEqual([]);
+describe("interestPair", () => {
+  it("finds the loves and would-skip questions of each bank", () => {
+    const ids = (bank: readonly PreferenceQuestion[]) => {
+      const { love, skip } = interestPair(bank);
+      return [love?.id, skip?.id];
+    };
+    expect(ids(PROFILE_QUESTIONS)).toEqual(["interests-love", "interests-skip"]);
+    expect(ids(ITINERARY_QUESTIONS)).toEqual([
+      "trip-interests-up",
+      "trip-interests-down",
+    ]);
   });
 });
 
-describe("toggleMultiAnswer", () => {
-  it("toggles a tile on and off", () => {
-    const love = q("interests-love");
-    const on = toggleMultiAnswer(PROFILE_QUESTIONS, {}, love, "FOOD");
-    expect(on["interests-love"]).toEqual(["FOOD"]);
-    const off = toggleMultiAnswer(PROFILE_QUESTIONS, on, love, "FOOD");
-    expect(off["interests-love"]).toEqual([]);
+describe("cycleInterest", () => {
+  const love = q("interests-love");
+  const skip = q("interests-skip");
+
+  it("goes from nothing to love, to skip, and back to nothing", () => {
+    let answers: PreferenceAnswers = {};
+    const feelings = [];
+    for (let tap = 0; tap < 3; tap++) {
+      answers = cycleInterest(love, skip, answers, "FOOD");
+      feelings.push(interestFeeling(love, skip, answers, "FOOD"));
+    }
+    expect(feelings).toEqual(["love", "skip", "none"]);
   });
 
-  it("moves a tag picked on the other side instead of saving a contradiction", () => {
+  it("moves only the tapped interest, and saves without a contradiction", () => {
     const answers = {
       "interests-love": ["FOOD", "HIKING"],
       "interests-skip": ["NIGHTLIFE"],
     };
-    const next = toggleMultiAnswer(
-      PROFILE_QUESTIONS,
-      answers,
-      q("interests-skip"),
-      "FOOD",
-    );
+    const next = cycleInterest(love, skip, answers, "FOOD");
     expect(next["interests-love"]).toEqual(["HIKING"]);
     expect(next["interests-skip"]).toEqual(["NIGHTLIFE", "FOOD"]);
+    expect(answers["interests-love"]).toEqual(["FOOD", "HIKING"]);
 
-    // And the saved weights agree with what the review list showed.
     const parsed = parseAnswers(PROFILE_QUESTIONS, next);
     if ("error" in parsed) throw new Error(parsed.error);
     expect(parsed.interests).toEqual([
@@ -130,22 +129,6 @@ describe("toggleMultiAnswer", () => {
       { tag: "HIKING", weight: 2 },
       { tag: "NIGHTLIFE", weight: -2 },
     ]);
-  });
-
-  it("leaves an untouched counterpart absent rather than writing it empty", () => {
-    const next = toggleMultiAnswer(
-      PROFILE_QUESTIONS,
-      {},
-      q("interests-love"),
-      "FOOD",
-    );
-    expect("interests-skip" in next).toBe(false);
-  });
-
-  it("does not mutate the answers it was given", () => {
-    const answers = { "interests-love": ["FOOD"] };
-    toggleMultiAnswer(PROFILE_QUESTIONS, answers, q("interests-skip"), "FOOD");
-    expect(answers["interests-love"]).toEqual(["FOOD"]);
   });
 });
 
@@ -155,12 +138,8 @@ describe("summarizeAnswer", () => {
     expect(summarizeAnswer(q("dietary"), "  ")).toBeNull();
   });
 
-  it("reads a single-select back as its option's emoji and label", () => {
-    const pace = q("pace");
-    const option = pace.options!.find((o) => o.value === "RELAXED")!;
-    expect(summarizeAnswer(pace, "RELAXED")).toBe(
-      `${option.emoji} ${option.label}`,
-    );
+  it("reads a single-select back as its option's label", () => {
+    expect(summarizeAnswer(q("pace"), "RELAXED")).toBe("Relaxed");
   });
 
   it("names every interest picked rather than a count", () => {
@@ -240,16 +219,5 @@ describe("isBlankProfile", () => {
         interests: [{ tag: "FOOD", weight: 2 }],
       }),
     ).toBe(false);
-  });
-});
-
-describe("stepAfterAnswer", () => {
-  it("moves to the next question on a normal run", () => {
-    expect(stepAfterAnswer(2, 8, false)).toBe(3);
-    expect(stepAfterAnswer(7, 8, false)).toBe(8);
-  });
-
-  it("returns to the review when editing a single answer", () => {
-    expect(stepAfterAnswer(2, 8, true)).toBe(8);
   });
 });

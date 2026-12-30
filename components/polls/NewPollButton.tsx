@@ -31,7 +31,7 @@ export function NewPollButton({ tripId }: { tripId: string }) {
       <button
         type="button"
         onClick={() => setOpen(true)}
-        className="flex items-center gap-2 rounded-full bg-pine px-4 py-2 text-sm font-medium text-white transition-colors hover:bg-pine-dark"
+        className="flex items-center gap-2 rounded-full bg-ink px-4 py-2 text-sm font-medium text-white transition-colors hover:bg-ink-soft"
       >
         <Plus size={16} />
         New poll
@@ -111,7 +111,7 @@ function NewPollDialog({ tripId, onClose }: { tripId: string; onClose: () => voi
                     type="button"
                     onClick={() => setOptions(options.filter((_, i) => i !== index))}
                     aria-label={`Remove option ${index + 1}`}
-                    className="shrink-0 rounded-full p-2 text-stone-500 transition-colors hover:bg-stone-100 hover:text-ink"
+                    className="shrink-0 rounded-full p-2 text-stone-500 transition-colors hover:bg-stone-200 hover:text-ink"
                   >
                     <X size={16} />
                   </button>
@@ -123,7 +123,7 @@ function NewPollDialog({ tripId, onClose }: { tripId: string; onClose: () => voi
             <button
               type="button"
               onClick={() => setOptions([...options, ""])}
-              className="mt-2 flex items-center gap-1.5 rounded-full py-1.5 text-sm font-medium text-pine transition-colors hover:text-pine-dark"
+              className="mt-2 flex items-center gap-1.5 rounded-full py-1.5 text-sm font-medium text-brand transition-colors hover:text-brand-dark"
             >
               <Plus size={15} />
               Add option
@@ -138,7 +138,7 @@ function NewPollDialog({ tripId, onClose }: { tripId: string; onClose: () => voi
             type="checkbox"
             checked={multiple}
             onChange={(event) => setMultiple(event.target.checked)}
-            className="size-4 accent-pine"
+            className="size-4 accent-brand"
           />
           Let people pick more than one
         </label>

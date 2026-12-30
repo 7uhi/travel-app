@@ -1,26 +1,10 @@
 import { expect, test } from "./fixtures";
 import { createUser } from "./seed";
-import {
-  INTEREST_LABELS,
-  PACE_LABELS,
-  findQuestion,
-} from "../lib/preference-questions";
+import { INTEREST_LABELS } from "../lib/preference-questions";
 
 /** Each test seeds its own users and trips, so projects and retries never share data. */
 
-function prompt(id: string): string {
-  const question = findQuestion(id);
-  if (!question) throw new Error(`No question "${id}"`);
-  return question.prompt;
-}
-
-function optionLabel(id: string, value: string): string {
-  const option = findQuestion(id)?.options?.find((o) => o.value === value);
-  if (!option) throw new Error(`No option "${value}" on "${id}"`);
-  return option.label;
-}
-
-test("a blank profile is invited to set up, and the deck starts at question one", async ({
+test("a blank profile is invited to set up, with the first question open", async ({
   page,
   db,
   signIn,
@@ -33,8 +17,28 @@ test("a blank profile is invited to set up, and the deck starts at question one"
   await expect(page.getByText("Set up your travel profile")).toBeVisible();
   await page.getByRole("link", { name: "Answer a few questions" }).click();
 
-  await expect(page.getByRole("heading", { name: prompt("pace") })).toBeVisible();
-  await expect(page.getByText("1 of 8")).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Travel profile" })).toBeVisible();
+  await expect(page.getByRole("button", { name: /^Pace/ })).toHaveAttribute(
+    "aria-expanded",
+    "true",
+  );
+  await page.getByRole("radio", { name: "Relaxed" }).check();
+  await page.getByRole("button", { name: /^Budget/ }).click();
+  await page.getByRole("radio", { name: "Luxury" }).check();
+  await page.getByLabel("Dietary needs").fill("Vegetarian, no peanuts");
+  await page.getByRole("button", { name: "Save", exact: true }).click();
+
+  await expect(page).toHaveURL(/\/trips$/);
+  await expect(page.getByRole("link", { name: /Pace.*Relaxed/ })).toBeVisible();
+  const saved = await db.travelProfile.findUniqueOrThrow({
+    where: { userId: user.id },
+  });
+  expect(saved).toMatchObject({
+    pace: "RELAXED",
+    budgetTier: "LUXURY",
+    dayRhythm: null,
+    dietaryNotes: "Vegetarian, no peanuts",
+  });
 });
 
 test("one answer can be changed straight from the profile card", async ({
@@ -45,38 +49,58 @@ test("one answer can be changed straight from the profile card", async ({
   const user = await createUser(db, "Pat Profile");
   await db.travelProfile.update({
     where: { userId: user.id },
-    data: { pace: "RELAXED", budgetTier: "MODERATE" },
+    data: { pace: "RELAXED", budgetTier: "MODERATE", dayRhythm: "NIGHT_OWL" },
   });
   await signIn(user);
 
   await page.goto("/trips");
-  await page.getByRole("link", { name: new RegExp(PACE_LABELS.RELAXED) }).click();
+  await page.getByRole("link", { name: /Pace.*Relaxed/ }).click();
 
-  // The deep link opens that one question, not the start of the deck.
-  await expect(page.getByRole("heading", { name: prompt("pace") })).toBeVisible();
-  await page.getByRole("radio", { name: optionLabel("pace", "PACKED") }).click();
+  // The link opens that question, with focus on it.
+  await expect(page.getByRole("button", { name: /^Pace/ })).toBeFocused();
+  await page.getByRole("radio", { name: "Packed" }).check();
 
-  // Answering returns to the review, with the edit marked, ready to save.
-  await expect(page.getByRole("heading", { name: "Your answers" })).toBeVisible();
-  await expect(page.getByText("Changed")).toHaveCount(1);
-  const shot = testInfo.outputPath("review-after-edit.png");
+  // An edit survives a reload until it's saved.
+  await page.reload();
+  await expect(page.getByRole("button", { name: /^Pace/ })).toContainText("Packed");
+
+  // Clearing an answer saves it as unanswered.
+  await page.getByRole("button", { name: /^Daily rhythm/ }).click();
+  await page.getByRole("button", { name: "Clear" }).click();
+
+  const shot = testInfo.outputPath("profile.png");
   await page.screenshot({ path: shot, fullPage: true });
-  await testInfo.attach("review-after-edit", { path: shot, contentType: "image/png" });
-  await page.getByRole("button", { name: "Save answers" }).click();
+  await testInfo.attach("profile", { path: shot, contentType: "image/png" });
+  await page.getByRole("button", { name: "Save", exact: true }).click();
 
   await expect(page).toHaveURL(/\/trips$/);
-  await expect(
-    page.getByRole("link", { name: new RegExp(PACE_LABELS.PACKED) }),
-  ).toBeVisible();
+  await expect(page.getByRole("link", { name: /Pace.*Packed/ })).toBeVisible();
   const saved = await db.travelProfile.findUniqueOrThrow({
     where: { userId: user.id },
   });
   expect(saved.pace).toBe("PACKED");
+  expect(saved.dayRhythm).toBeNull();
   // Untouched answers stay as they were.
   expect(saved.budgetTier).toBe("MODERATE");
 });
 
-test("an interest can't be both loved and skipped", async ({ page, db, signIn }) => {
+test("Cancel drops unsaved edits", async ({ page, db, signIn }) => {
+  const user = await createUser(db, "Cal Cancels");
+  await db.travelProfile.update({
+    where: { userId: user.id },
+    data: { pace: "RELAXED" },
+  });
+  await signIn(user);
+
+  await page.goto("/onboarding?next=/trips&q=pace");
+  await page.getByRole("radio", { name: "Packed" }).check();
+  await page.getByRole("button", { name: "Cancel" }).click();
+  await expect(page).toHaveURL(/\/trips$/);
+  await page.getByRole("link", { name: /Pace.*Relaxed/ }).click();
+  await expect(page.getByRole("button", { name: /^Pace/ })).toContainText("Relaxed");
+});
+
+test("tapping an interest moves it from love to skip", async ({ page, db, signIn }) => {
   const user = await createUser(db, "Lou Loves");
   await db.travelProfile.update({
     where: { userId: user.id },
@@ -85,14 +109,11 @@ test("an interest can't be both loved and skipped", async ({ page, db, signIn })
   await signIn(user);
 
   await page.goto("/onboarding?next=/trips&q=interests-skip");
-  const food = page.getByRole("checkbox", { name: INTEREST_LABELS.FOOD });
-  await expect(food).toHaveAccessibleDescription("In “Loves”");
-  await food.click();
-  await expect(food).toHaveAttribute("aria-checked", "true");
-  await page.getByRole("button", { name: "Done" }).click();
-
-  await expect(page.getByRole("heading", { name: "Your answers" })).toBeVisible();
-  await page.getByRole("button", { name: "Save answers" }).click();
+  await page.getByRole("button", { name: `${INTEREST_LABELS.FOOD}, love` }).click();
+  await expect(
+    page.getByRole("button", { name: `${INTEREST_LABELS.FOOD}, skip` }),
+  ).toBeVisible();
+  await page.getByRole("button", { name: "Save", exact: true }).click();
   await expect(page).toHaveURL(/\/trips$/);
 
   const interests = await db.travelInterest.findMany({
@@ -102,7 +123,7 @@ test("an interest can't be both loved and skipped", async ({ page, db, signIn })
   expect(interests).toEqual([{ tag: "FOOD", weight: -2 }]);
 });
 
-test("the trip deck keeps an inherited answer with Continue instead of clearing it", async ({
+test("trip answers start from the usual ones and keep them on save", async ({
   page,
   db,
   signIn,
@@ -122,22 +143,16 @@ test("the trip deck keeps an inherited answer with Continue instead of clearing 
   await signIn(user);
 
   await page.goto(`/trips/${trip.id}/preferences/onboarding`);
-  await expect(
-    page.getByRole("heading", { name: prompt("trip-budget-comfort") }),
-  ).toBeVisible();
-  await expect(page.getByText("Your usual answer.")).toBeVisible();
-  await expect(
-    page.getByRole("radio", { name: optionLabel("trip-budget-comfort", "COMFORT") }),
-  ).toHaveAttribute("aria-checked", "true");
+  const budget = page.getByRole("button", { name: /^Budget/ });
+  await expect(budget).toContainText("Comfortable");
+  await expect(budget).toContainText("Your usual");
 
-  await page.getByRole("button", { name: "Continue" }).click();
-  await expect(
-    page.getByRole("heading", { name: prompt("trip-interests-up") }),
-  ).toBeVisible();
+  await page.getByLabel("Don't want to miss").fill("A port tasting");
+  await page.getByRole("button", { name: "Save", exact: true }).click();
+  await expect(page).toHaveURL(`/trips/${trip.id}/preferences`);
 
-  // The kept answer reads back on the review, not as "Skipped".
-  await page.getByRole("button", { name: "All answers" }).click();
-  await expect(
-    page.getByRole("listitem").filter({ hasText: prompt("trip-budget-comfort") }),
-  ).toContainText(optionLabel("trip-budget-comfort", "COMFORT"));
+  const saved = await db.tripPreference.findFirstOrThrow({
+    where: { userId: user.id, tripId: trip.id },
+  });
+  expect(saved).toMatchObject({ budgetComfort: "COMFORT", mustDo: "A port tasting" });
 });

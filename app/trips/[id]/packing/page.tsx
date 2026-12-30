@@ -50,7 +50,7 @@ export default async function TripPackingPage({
       <TripHeader trip={trip} activeTab="packing" />
 
       <section className="mt-10">
-        <h2 className="mb-4 font-display text-2xl">Packing</h2>
+        <h2 className="mb-4 font-display font-bold text-2xl">Packing</h2>
         <PackingTabs
           tripId={trip.id}
           personalItems={personalRes.data}

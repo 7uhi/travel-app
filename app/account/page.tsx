@@ -50,9 +50,9 @@ export default async function AccountPage() {
         <ArrowLeft className="h-4 w-4" aria-hidden />
         Your trips
       </Link>
-      <h1 className="mt-4 font-display text-4xl tracking-tight">Your account</h1>
+      <h1 className="mt-4 font-display font-bold text-4xl tracking-tight">Your account</h1>
 
-      <section className="mt-8 rounded-2xl border border-stone-200 bg-white p-6">
+      <section className="mt-8 rounded-2xl bg-stone-100 p-6">
         <div className="flex items-center gap-4">
           <Avatar name={name ?? null} image={image} size={48} />
           <div className="min-w-0">
@@ -108,7 +108,7 @@ export default async function AccountPage() {
               {plan.blockers.map((blocker) => (
                 <li
                   key={blocker.tripId}
-                  className="rounded-xl bg-stone-50 px-4 py-3 text-sm text-stone-700"
+                  className="rounded-xl bg-stone-100 px-4 py-3 text-sm text-stone-700"
                 >
                   {blocker.message}{" "}
                   <Link
@@ -117,7 +117,7 @@ export default async function AccountPage() {
                         ? `/trips/${blocker.tripId}`
                         : `/trips/${blocker.tripId}/expenses`
                     }
-                    className="font-medium text-pine underline-offset-2 hover:underline"
+                    className="font-medium text-brand underline-offset-2 hover:underline"
                   >
                     Open trip
                   </Link>

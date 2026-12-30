@@ -52,7 +52,7 @@ export function ExpenseDetailsButton({
         type="button"
         onClick={() => setOpen(true)}
         aria-haspopup="dialog"
-        className="flex min-w-0 flex-1 items-center gap-3 rounded-xl px-2 py-1.5 text-left transition-colors hover:bg-stone-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-pine/30"
+        className="flex min-w-0 flex-1 items-center gap-3 rounded-xl px-2 py-1.5 text-left transition-colors hover:bg-stone-200/60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand/30"
       >
         {children}
         <span className="sr-only">, view details</span>
@@ -65,7 +65,7 @@ export function ExpenseDetailsButton({
       >
         <dl className="grid grid-cols-[auto_minmax(0,1fr)] items-center gap-x-6 gap-y-3 text-sm">
           <dt className="text-stone-600">Total</dt>
-          <dd className="text-right font-display text-2xl tabular-nums">
+          <dd className="text-right font-display font-bold text-2xl tabular-nums">
             {formatCents(expense.amountCents, currency)}
           </dd>
           <dt className="text-stone-600">Paid by</dt>
@@ -88,15 +88,15 @@ export function ExpenseDetailsButton({
           <dd className="text-right">{splitSummary}</dd>
         </dl>
 
-        <h3 className="mb-2 mt-6 text-[11px] font-semibold uppercase tracking-[0.14em] text-stone-600">
+        <h3 className="mb-2 mt-6 text-sm font-semibold text-ink">
           Shares
         </h3>
-        <ul className="divide-y divide-stone-100 overflow-hidden rounded-xl border border-stone-200">
+        <ul className="divide-y divide-stone-200 overflow-hidden rounded-xl border border-stone-200">
           {expense.splits.map((split) => (
             <li
               key={split.userId}
               className={`flex items-center gap-2.5 px-3 py-2.5 text-sm ${
-                split.userId === currentUserId ? "bg-pine-soft/60" : ""
+                split.userId === currentUserId ? "bg-brand-soft/60" : ""
               }`}
             >
               <Avatar name={split.user.name} image={split.user.image} size={22} />

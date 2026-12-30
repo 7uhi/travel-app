@@ -39,7 +39,7 @@ export function ItineraryList({
 
   if (days.length === 0) {
     return (
-      <div className="rounded-2xl border border-dashed border-stone-300 bg-white/60 p-8 text-center text-sm text-stone-500">
+      <div className="rounded-2xl border border-dashed border-stone-300 p-8 text-center text-sm text-stone-500">
         This trip has no days yet.
       </div>
     );
@@ -72,7 +72,7 @@ export function ItineraryList({
         <button
           type="button"
           onClick={toggleAll}
-          className="text-sm font-medium text-pine transition-colors hover:text-pine-dark"
+          className="text-sm font-medium text-brand transition-colors hover:text-brand-dark"
         >
           {allCollapsed ? "Expand all" : "Collapse all"}
         </button>
@@ -150,15 +150,15 @@ function DayCard({
   ].filter(Boolean);
 
   return (
-    <li className="overflow-hidden rounded-2xl border border-stone-200/80 bg-white shadow-[0_1px_2px_rgba(28,25,23,0.04)]">
+    <li className="overflow-hidden rounded-2xl bg-stone-100">
       <button
         type="button"
         onClick={onToggle}
         aria-expanded={!isCollapsed}
-        className="flex w-full items-center gap-4 px-5 py-4 text-left transition-colors hover:bg-stone-50"
+        className="flex w-full items-center gap-4 px-5 py-4 text-left transition-colors hover:bg-stone-200/60"
       >
-        <span className="flex h-11 w-11 shrink-0 flex-col items-center justify-center rounded-xl bg-pine-soft text-pine">
-          <span className="text-[9px] font-semibold uppercase tracking-widest">
+        <span className="flex h-11 w-11 shrink-0 flex-col items-center justify-center rounded-xl bg-brand-soft text-brand-dark">
+          <span className="text-[11px] font-semibold">
             Day
           </span>
           <span className="text-base font-semibold leading-none">
@@ -197,7 +197,7 @@ function DayCard({
               </div>
             )
           ) : (
-            <ul className="divide-y divide-stone-100 border-t border-stone-100">
+            <ul className="divide-y divide-stone-200 border-t border-stone-200">
               {rows.map(({ moment, activity }) =>
                 moment ? (
                   <BookingRow key={moment.key} tripId={day.tripId} moment={moment} />
@@ -219,7 +219,7 @@ function DayCard({
               <button
                 type="button"
                 onClick={onAdd}
-                className="flex w-full items-center justify-center gap-1.5 rounded-xl border border-dashed border-stone-300 px-4 py-2.5 text-sm font-medium text-stone-500 transition-colors hover:border-pine hover:text-pine"
+                className="flex w-full items-center justify-center gap-1.5 rounded-xl border border-dashed border-stone-300 px-4 py-2.5 text-sm font-medium text-stone-500 transition-colors hover:border-brand hover:text-brand"
               >
                 <Plus size={15} />
                 Add activity
@@ -243,10 +243,10 @@ function minutes(time: string | null): number {
 function BookingRow({ tripId, moment }: { tripId: string; moment: BookingMoment }) {
   const Icon = BOOKING_ICONS[moment.booking.type];
   return (
-    <li className="grid grid-cols-[3.5rem_minmax(0,1fr)] gap-x-3 bg-stone-50/60 px-5 py-3 sm:gap-x-4">
+    <li className="grid grid-cols-[3.5rem_minmax(0,1fr)] gap-x-3 px-5 py-3 sm:gap-x-4">
       <div className="pt-0.5">
         {moment.time ? (
-          <span className="inline-block rounded-md bg-stone-100 px-1.5 py-0.5 text-xs font-medium tabular-nums text-stone-600">
+          <span className="inline-block rounded-md bg-white px-1.5 py-0.5 text-xs font-medium tabular-nums text-stone-600">
             {moment.time}
           </span>
         ) : (
@@ -257,7 +257,7 @@ function BookingRow({ tripId, moment }: { tripId: string; moment: BookingMoment 
         <span className="text-stone-600">{moment.label}: </span>
         <Link
           href={`/trips/${tripId}/bookings`}
-          className="font-medium underline-offset-2 hover:text-pine hover:underline"
+          className="font-medium underline-offset-2 hover:text-brand hover:underline"
         >
           {moment.booking.title}
         </Link>
@@ -281,7 +281,7 @@ function ActivityRow({
     <li className="group grid grid-cols-[3.5rem_minmax(0,1fr)_auto] gap-x-3 gap-y-1 px-5 py-4 sm:grid-cols-[3.5rem_minmax(0,1fr)_auto_auto] sm:gap-x-4">
       <div className="pt-0.5">
         {activity.time ? (
-          <span className="inline-block rounded-md bg-stone-100 px-1.5 py-0.5 text-xs font-medium tabular-nums text-stone-600">
+          <span className="inline-block rounded-md bg-white px-1.5 py-0.5 text-xs font-medium tabular-nums text-stone-600">
             {formatTime(activity.time)}
           </span>
         ) : (
@@ -299,7 +299,7 @@ function ActivityRow({
             href={mapsSearchUrl(activity.locationName, destination)}
             target="_blank"
             rel="noopener noreferrer"
-            className="mt-0.5 flex w-fit max-w-full items-center gap-1 py-1 text-xs text-pine underline-offset-2 transition-colors hover:underline"
+            className="mt-0.5 flex w-fit max-w-full items-center gap-1 py-1 text-xs text-brand underline-offset-2 transition-colors hover:underline"
           >
             <MapPin size={12} className="shrink-0" aria-hidden />
             <span className="min-w-0">{activity.locationName}</span>
@@ -319,7 +319,7 @@ function ActivityRow({
           type="button"
           onClick={onEdit}
           aria-label={`Edit ${activity.title}`}
-          className="col-start-3 row-start-1 self-start rounded-full p-1.5 text-stone-500 sm:col-start-4 transition-colors hover:bg-stone-100 hover:text-ink sm:opacity-0 sm:transition-opacity sm:group-hover:opacity-100 sm:focus:opacity-100"
+          className="col-start-3 row-start-1 self-start rounded-full p-1.5 text-stone-500 sm:col-start-4 transition-colors hover:bg-stone-200 hover:text-ink sm:opacity-0 sm:transition-opacity sm:group-hover:opacity-100 sm:focus:opacity-100"
         >
           <Pencil size={14} />
         </button>
@@ -366,7 +366,7 @@ function ActivityDescription({ text }: { text: string }) {
           aria-expanded={expanded}
           aria-controls={id}
           onClick={() => setExpanded((v) => !v)}
-          className="mt-1 text-xs font-medium text-pine transition-colors hover:text-pine-dark"
+          className="mt-1 text-xs font-medium text-brand transition-colors hover:text-brand-dark"
         >
           {expanded ? "Show less" : "Show more"}
         </button>

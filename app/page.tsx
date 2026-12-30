@@ -61,10 +61,10 @@ export default async function Home({
   return (
     <main className="mx-auto flex min-h-dvh max-w-3xl flex-col justify-center px-6 py-16">
       <div className="text-center">
-        <span className="mx-auto flex h-12 w-12 items-center justify-center rounded-2xl bg-pine font-display text-2xl text-white">
+        <span className="mx-auto flex h-12 w-12 items-center justify-center rounded-2xl bg-brand font-display font-bold text-2xl text-white">
           R
         </span>
-        <h1 className="mt-6 font-display text-4xl tracking-tight sm:text-5xl">
+        <h1 className="mt-6 font-display font-bold text-4xl font-bold tracking-tight sm:text-5xl">
           Plan group trips without the group chat chaos
         </h1>
         <p className="mx-auto mt-4 max-w-xl text-base leading-relaxed text-stone-600">
@@ -83,7 +83,7 @@ export default async function Home({
             <div className="flex flex-wrap items-center justify-center gap-3">
               <Link
                 href="/trips"
-                className="rounded-full bg-pine px-5 py-2.5 text-sm font-medium text-white transition-colors hover:bg-pine-dark"
+                className="rounded-full bg-ink px-5 py-2.5 text-sm font-medium text-white transition-colors hover:bg-ink-soft"
               >
                 Your trips
               </Link>
@@ -113,7 +113,7 @@ export default async function Home({
             {accountDeleted === "1" && (
               <p
                 role="status"
-                className="mt-8 rounded-xl bg-pine-soft px-4 py-3 text-sm text-pine-dark"
+                className="mt-8 rounded-xl bg-brand-soft px-4 py-3 text-sm text-brand-dark"
               >
                 Your account has been deleted.
               </p>
@@ -127,7 +127,7 @@ export default async function Home({
             >
               <button
                 type="submit"
-                className="rounded-full bg-pine px-5 py-2.5 text-sm font-medium text-white transition-colors hover:bg-pine-dark"
+                className="rounded-full bg-ink px-5 py-2.5 text-sm font-medium text-white transition-colors hover:bg-ink-soft"
               >
                 Sign in with Google
               </button>
@@ -148,7 +148,7 @@ export default async function Home({
 
         <Link
           href="/preview"
-          className="mt-4 inline-block text-sm font-medium text-pine transition-colors hover:text-pine-dark"
+          className="mt-4 inline-block text-sm font-medium text-brand transition-colors hover:text-brand-dark"
         >
           See a sample trip →
         </Link>
@@ -158,9 +158,9 @@ export default async function Home({
         {FEATURES.map(({ icon: Icon, title, body }) => (
           <li
             key={title}
-            className="rounded-2xl border border-stone-200/80 bg-white p-5"
+            className="rounded-2xl bg-stone-100 p-5"
           >
-            <Icon size={18} className="text-pine" aria-hidden />
+            <Icon size={18} className="text-brand" aria-hidden />
             <h2 className="mt-3 font-medium">{title}</h2>
             <p className="mt-1 text-sm leading-relaxed text-stone-600">{body}</p>
           </li>

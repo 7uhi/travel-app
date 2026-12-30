@@ -38,11 +38,11 @@ export default async function InvitePage({
   if (!previewRes.success) {
     return (
       <main className="mx-auto flex min-h-dvh max-w-md flex-col items-center justify-center px-6 text-center">
-        <h1 className="font-display text-3xl">This invite won&apos;t open</h1>
+        <h1 className="font-display font-bold text-3xl">This invite won&apos;t open</h1>
         <p className="mt-3 text-sm text-stone-600">{previewRes.error}</p>
         <Link
           href="/trips"
-          className="mt-6 rounded-full bg-pine px-5 py-2.5 text-sm font-medium text-white transition-colors hover:bg-pine-dark"
+          className="mt-6 rounded-full bg-ink px-5 py-2.5 text-sm font-medium text-white transition-colors hover:bg-ink-soft"
         >
           Go to your trips
         </Link>
@@ -61,11 +61,11 @@ export default async function InvitePage({
 
   return (
     <main className="mx-auto flex min-h-dvh max-w-lg flex-col justify-center px-6 py-12">
-      <div className="rounded-3xl border border-stone-200/80 bg-white p-8 text-center shadow-[0_1px_2px_rgba(28,25,23,0.04)]">
-        <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-stone-600">
+      <div className="rounded-3xl bg-stone-100 p-8 text-center">
+        <p className="text-sm font-semibold text-ink">
           {invite.invitedBy ? `${invite.invitedBy} invited you` : "You're invited"}
         </p>
-        <h1 className="mt-3 font-display text-4xl tracking-tight">
+        <h1 className="mt-3 font-display font-bold text-4xl tracking-tight">
           {invite.tripTitle}
         </h1>
         <ul className="mt-4 flex flex-wrap justify-center gap-x-5 gap-y-2 text-sm text-stone-600">
@@ -107,7 +107,7 @@ export default async function InvitePage({
           {profile && (
             <Link
               href={`/onboarding?next=${encodeURIComponent(`/invite/${token}`)}`}
-              className="mt-3 inline-block font-medium text-pine underline-offset-2 hover:underline"
+              className="mt-3 inline-block font-medium text-brand underline-offset-2 hover:underline"
             >
               Review your travel profile first
             </Link>

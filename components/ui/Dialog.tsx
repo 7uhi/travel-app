@@ -116,7 +116,7 @@ export function Dialog({
         <div className="p-6">
           <div className="mb-5 flex items-start justify-between gap-4">
             <div className="min-w-0">
-              <h2 id={titleId} className="font-display text-2xl">
+              <h2 id={titleId} className="font-display font-bold text-2xl">
                 {title}
               </h2>
               {description && (
@@ -129,7 +129,7 @@ export function Dialog({
               type="button"
               onClick={onClose}
               aria-label="Close"
-              className="-mr-1.5 shrink-0 rounded-full p-1.5 text-stone-500 transition-colors hover:bg-stone-100 hover:text-ink"
+              className="-mr-1.5 shrink-0 rounded-full p-1.5 text-stone-500 transition-colors hover:bg-stone-200 hover:text-ink"
             >
               <X size={18} />
             </button>

@@ -73,7 +73,7 @@ export default async function TripExpensesPage({
             which pushed the page sideways on phones. */}
         <div className="min-w-0 lg:col-span-2">
           <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
-            <h2 className="font-display text-2xl">Expenses</h2>
+            <h2 className="font-display font-bold text-2xl">Expenses</h2>
             <div className="flex min-w-0 max-w-full flex-wrap items-center gap-3">
               {role === "OWNER" && (
                 <CurrencyPicker

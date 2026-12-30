@@ -4,7 +4,6 @@ import { Avatar } from "@/components/Avatar";
 import { resolveEffectiveProfile } from "@/lib/preferences";
 import {
   BUDGET_LABELS,
-  INTEREST_EMOJI,
   INTEREST_LABELS,
   PACE_LABELS,
   RHYTHM_LABELS,
@@ -56,7 +55,7 @@ export function MemberPreferenceCard({
   );
 
   return (
-    <div className="rounded-2xl border border-stone-200 bg-white p-5">
+    <div className="rounded-2xl bg-stone-100 p-5">
       <div className="flex items-center gap-3">
         <Avatar name={member.name} image={member.image} size={32} />
         <div className="min-w-0 flex-1">
@@ -74,7 +73,7 @@ export function MemberPreferenceCard({
         {isYou && (
           <Link
             href={`/trips/${tripId}/preferences/onboarding`}
-            className="shrink-0 rounded-full border border-stone-200 px-3 py-1 text-xs font-medium text-stone-600 transition-colors hover:border-pine/40 hover:text-pine"
+            className="shrink-0 rounded-full border border-stone-200 px-3 py-1 text-xs font-medium text-stone-600 transition-colors hover:border-brand/40 hover:text-brand"
           >
             {trip ? "Edit" : "Answer"}
           </Link>
@@ -93,12 +92,10 @@ export function MemberPreferenceCard({
 
           {loved.length > 0 && (
             <p className="mt-3 text-sm text-stone-600">
+              Loves:{" "}
               {loved
-                .map(
-                  (interest) =>
-                    `${INTEREST_EMOJI[interest.tag]} ${INTEREST_LABELS[interest.tag]}`,
-                )
-                .join(" · ")}
+                .map((interest) => INTEREST_LABELS[interest.tag])
+                .join(", ")}
             </p>
           )}
           {avoided.length > 0 && (
@@ -109,18 +106,20 @@ export function MemberPreferenceCard({
           )}
 
           {(profile.dietaryNotes || profile.accessibilityNotes) && (
-            <div className="mt-4 rounded-xl bg-stone-50 p-3">
-              <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-stone-500">
+            <div className="mt-4 rounded-xl bg-white p-3">
+              <p className="text-sm font-semibold text-ink">
                 Shared with everyone on this trip
               </p>
               {profile.dietaryNotes && (
                 <p className="mt-1.5 text-sm text-ink">
-                  🍽️ {profile.dietaryNotes}
+                  <span className="text-stone-500">Food:</span>{" "}
+                  {profile.dietaryNotes}
                 </p>
               )}
               {profile.accessibilityNotes && (
                 <p className="mt-1 text-sm text-ink">
-                  ♿ {profile.accessibilityNotes}
+                  <span className="text-stone-500">Getting around:</span>{" "}
+                  {profile.accessibilityNotes}
                 </p>
               )}
             </div>
@@ -149,7 +148,7 @@ export function MemberPreferenceCard({
 
 function Chip({ children }: { children: React.ReactNode }) {
   return (
-    <span className="rounded-full bg-pine-soft px-2.5 py-1 text-xs font-medium text-pine-dark">
+    <span className="rounded-full bg-brand-soft px-2.5 py-1 text-xs font-medium text-brand-dark">
       {children}
     </span>
   );

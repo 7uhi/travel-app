@@ -1,16 +1,30 @@
 @import "tailwindcss";
 
 @theme inline {
-  --font-display: var(--font-fraunces);
-  --font-sans: var(--font-inter);
+  --font-display: var(--font-gabarito);
+  --font-sans: var(--font-figtree);
 
-  /* Roam palette */
-  --color-cream: #f4f1e9;
-  --color-ink: #22281f;
-  --color-pine: #0f5d45;
-  --color-pine-dark: #0a4433;
-  --color-pine-soft: #e3eee7;
-  --color-clay: #c87f4a;
+  /* Roam palette: white pages, gray panels, ink buttons, and four accents
+     that stay readable as text on white and behind white text. */
+  --color-ink: #1c1f2b;
+  --color-ink-soft: #343949;
+  --color-brand: #1769e0;
+  --color-brand-dark: #0f4fae;
+  --color-brand-soft: #e4eefc;
+  --color-magenta: #c2257e;
+  --color-leaf: #0b7a57;
+  --color-ember: #b84a00;
+  --color-ember-soft: #fdeee3;
+
+  /* Tailwind's stone scale, cooled to match the ink. */
+  --color-stone-50: #f8f9fb;
+  --color-stone-100: #f1f2f6;
+  --color-stone-200: #dfe2ea;
+  --color-stone-300: #c8ccd8;
+  --color-stone-400: #8b91a3;
+  --color-stone-500: #5f6576;
+  --color-stone-600: #505566;
+  --color-stone-700: #3a3f4f;
 }
 
 /* Two form fields side by side, stacking when the container is too narrow. */
@@ -21,7 +35,7 @@
 }
 
 body {
-  background-color: var(--color-cream);
+  background-color: white;
   color: var(--color-ink);
   -webkit-font-smoothing: antialiased;
   /* A long name or URL wraps instead of widening its card and the page. */

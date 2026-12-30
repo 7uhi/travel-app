@@ -8,9 +8,9 @@ import { canRecordRepayment, canRemoveRepayment } from "@/lib/permissions";
 import type { SettlementRecord, TripBalances, TripRole } from "@/types";
 
 const cardClass =
-  "rounded-2xl border border-stone-200/80 bg-white p-5 shadow-[0_1px_2px_rgba(28,25,23,0.04)]";
+  "rounded-2xl bg-stone-100 p-5";
 const headingClass =
-  "mb-4 text-[11px] font-semibold uppercase tracking-[0.14em] text-stone-600";
+  "mb-4 text-sm font-semibold text-ink";
 
 /**
  * Net position per member, the simplified "who pays whom" list with a
@@ -56,7 +56,7 @@ export function BalancesPanel({
               ) : (
                 <span
                   className={`font-medium tabular-nums ${
-                    member.netCents > 0 ? "text-pine" : "text-red-700"
+                    member.netCents > 0 ? "text-brand" : "text-red-700"
                   }`}
                 >
                   <span className="sr-only">
@@ -118,7 +118,7 @@ export function BalancesPanel({
           </ul>
         )}
         {actor && members.length > 1 && (
-          <div className="mt-4 border-t border-stone-100 pt-3">
+          <div className="mt-4 border-t border-stone-200 pt-3">
             <RecordRepaymentButton
               tripId={tripId}
               currency={balances.currency}
@@ -135,7 +135,7 @@ export function BalancesPanel({
         {settlements.length === 0 ? (
           <p className="text-sm text-stone-600">No repayments recorded yet.</p>
         ) : (
-          <ul className="divide-y divide-stone-100">
+          <ul className="divide-y divide-stone-200">
             {settlements.map((s) => {
               const summary = `${s.fromUser.name ?? "Someone"} paid ${s.toUser.name ?? "someone"} ${formatCents(s.amountCents, balances.currency)}`;
               return (

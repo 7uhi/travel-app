@@ -1,5 +1,4 @@
 import {
-  INTEREST_EMOJI,
   INTEREST_LABELS,
   profileDefaultFor,
   type PreferenceQuestion,
@@ -12,19 +11,18 @@ import type {
 } from "@/types";
 
 /*
- * Pure helpers shared by the preference deck (a client component) and the
+ * Pure helpers shared by the preference form (a client component) and the
  * profile read-back (a server component): what counts as an answer, how an
- * answer reads back, and how the deck is seeded. Kept free of React so they're
+ * answer reads back, and how the form is seeded. Kept free of React so they're
  * unit-testable under vitest's lib/ include.
  */
 
 type Answer = string | string[] | undefined;
 
 /**
- * Whether a step counts as answered. Stricter than `id in answers`: emptying a
- * text box or deselecting every tile leaves a value behind that saves as
- * nothing, and a dot or row that claims otherwise sends someone hunting for a
- * gap that isn't there.
+ * Whether a question counts as answered. Stricter than `id in answers`:
+ * emptying a text box or clearing every tile leaves a value behind that saves
+ * as nothing, and should read back as nothing.
  */
 export function hasAnswer(value: Answer): value is string | string[] {
   if (value === undefined) return false;
@@ -44,9 +42,9 @@ export function sameAnswer(answer: Answer, fallback: Answer): boolean {
 }
 
 /**
- * Whether an answer differs from where it started, for the review list's
- * "Changed" marker. Every empty form ("", [], absent) counts as the same
- * blank, so skipping an unanswered question isn't flagged as a change.
+ * Whether an answer differs from where it started. Every empty form ("", [],
+ * absent) counts as the same blank, so clearing an unanswered question isn't a
+ * change.
  */
 export function answerChanged(before: Answer, after: Answer): boolean {
   const had = hasAnswer(before);
@@ -100,10 +98,10 @@ function isInterestQuestion(question: PreferenceQuestion): boolean {
 }
 
 /**
- * How an answer reads back in the review list and on the profile card, or
- * null when there's nothing to show. Interests list every pick (with emoji)
- * rather than collapsing to "5 picked" — knowing *which* five is the point of
- * reading it back; the UI clamps long lines instead.
+ * How an answer reads back on the form's rows and the profile card, or null
+ * when there's nothing to show. Interests list every pick rather than
+ * collapsing to "5 picked": knowing *which* five is the point of reading it
+ * back.
  */
 export function summarizeAnswer(
   question: PreferenceQuestion,
@@ -114,10 +112,7 @@ export function summarizeAnswer(
   if (Array.isArray(answer)) {
     if (isInterestQuestion(question)) {
       return answer
-        .map((tag) => {
-          const t = tag as InterestTag;
-          return `${INTEREST_EMOJI[t] ?? ""} ${INTEREST_LABELS[t] ?? tag}`.trim();
-        })
+        .map((tag) => INTEREST_LABELS[tag as InterestTag] ?? tag)
         .join(", ");
     }
     return answer
@@ -128,69 +123,73 @@ export function summarizeAnswer(
   if (question.kind === "text") return answer.trim();
 
   const option = question.options?.find((o) => o.value === answer);
-  return option ? `${option.emoji} ${option.label}` : answer;
+  return option?.label ?? answer;
 }
 
-/**
- * The questions in the same deck that write the same interest set with the
- * opposite sign — "loves" and "would skip". A tag can only sit at one weight,
- * so picking it on one side has to take it off the other.
- */
-export function counterpartQuestions(
-  questions: readonly PreferenceQuestion[],
-  question: PreferenceQuestion,
-): PreferenceQuestion[] {
-  const { target } = question;
-  if (target.kind !== "interests" && target.kind !== "tripInterests") return [];
-  return questions.filter(
-    (other) =>
-      other.id !== question.id &&
-      other.target.kind === target.kind &&
-      Math.sign(other.target.weight) === -Math.sign(target.weight),
-  );
-}
+/** How a member feels about one interest. Every tag has exactly one feeling. */
+export type InterestFeeling = "love" | "skip" | "none";
+
+const NEXT_FEELING: Record<InterestFeeling, InterestFeeling> = {
+  none: "love",
+  love: "skip",
+  skip: "none",
+};
 
 /**
- * Toggles one tile of a multi-select question. Turning on an interest also
- * removes it from the opposite-sign question: before, picking "Nightlife" as
- * both a love and a skip was accepted and the later question silently won on
- * save, so the review list showed one thing and the profile stored another.
- *
- * Only removes from a counterpart that already has an answer, so an untouched
- * question stays untouched (absent ≠ explicitly empty — see parseAnswers).
+ * The bank's "loves" and "would skip" questions. The page shows the two as one
+ * set of tiles, since a tag can only be saved at one weight.
  */
-export function toggleMultiAnswer(
-  questions: readonly PreferenceQuestion[],
+export function interestPair(questions: readonly PreferenceQuestion[]): {
+  love?: PreferenceQuestion;
+  skip?: PreferenceQuestion;
+} {
+  const withSign = (sign: number) =>
+    questions.find(
+      ({ target }) =>
+        (target.kind === "interests" || target.kind === "tripInterests") &&
+        Math.sign(target.weight) === sign,
+    );
+  return { love: withSign(1), skip: withSign(-1) };
+}
+
+export function interestFeeling(
+  love: PreferenceQuestion,
+  skip: PreferenceQuestion,
   answers: PreferenceAnswers,
-  question: PreferenceQuestion,
-  value: string,
-): PreferenceAnswers {
-  const current = answers[question.id];
-  const picked = Array.isArray(current) ? current : [];
-  const turningOn = !picked.includes(value);
-  const next: PreferenceAnswers = {
-    ...answers,
-    [question.id]: turningOn
-      ? [...picked, value]
-      : picked.filter((v) => v !== value),
-  };
-
-  if (turningOn) {
-    for (const other of counterpartQuestions(questions, question)) {
-      const theirs = next[other.id];
-      if (Array.isArray(theirs) && theirs.includes(value)) {
-        next[other.id] = theirs.filter((v) => v !== value);
-      }
-    }
-  }
-  return next;
+  tag: string,
+): InterestFeeling {
+  if (answers[love.id]?.includes(tag)) return "love";
+  if (answers[skip.id]?.includes(tag)) return "skip";
+  return "none";
 }
 
 /**
- * Seeds the deck so editing starts from the current state rather than a blank
+ * One tap on an interest tile: nothing, then love, then skip, then nothing.
+ * Always writes both lists, so a tag never sits in the two at once.
+ */
+export function cycleInterest(
+  love: PreferenceQuestion,
+  skip: PreferenceQuestion,
+  answers: PreferenceAnswers,
+  tag: string,
+): PreferenceAnswers {
+  const next = NEXT_FEELING[interestFeeling(love, skip, answers, tag)];
+  const without = (id: string) => {
+    const picked = answers[id];
+    return Array.isArray(picked) ? picked.filter((value) => value !== tag) : [];
+  };
+  return {
+    ...answers,
+    [love.id]: next === "love" ? [...without(love.id), tag] : without(love.id),
+    [skip.id]: next === "skip" ? [...without(skip.id), tag] : without(skip.id),
+  };
+}
+
+/**
+ * Seeds the form so editing starts from the current state rather than a blank
  * run. In trip mode a question the member hasn't answered for this trip falls
  * back to their profile answer, which is what makes the overlapping questions
- * one-tap confirmations instead of a re-interrogation.
+ * already answered instead of asked again.
  */
 export function prefillAnswers(
   mode: "profile" | "trip",
@@ -259,19 +258,4 @@ export function isBlankProfile(profile: TravelProfileSummary): boolean {
     !profile.accessibilityNotes &&
     profile.interests.length === 0
   );
-}
-
-/**
- * The step to show after the member answers the question at `step`. A normal
- * run moves on to the next question; an edit opened from the review list (or
- * deep-linked from the profile card) goes straight back to the review, so
- * changing one answer is: tap the row, tap the new answer, save.
- */
-export function stepAfterAnswer(
-  step: number,
-  questionCount: number,
-  editingOne: boolean,
-): number {
-  if (editingOne) return questionCount;
-  return Math.min(step + 1, questionCount);
 }

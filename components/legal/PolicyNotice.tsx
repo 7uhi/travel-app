@@ -16,7 +16,7 @@ export function PolicyNotice() {
       agree.{" "}
       <Link
         href="/privacy"
-        className="font-medium text-pine underline-offset-2 hover:underline"
+        className="font-medium text-brand underline-offset-2 hover:underline"
       >
         See what changed
       </Link>

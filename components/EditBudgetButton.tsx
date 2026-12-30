@@ -86,7 +86,7 @@ export function EditBudgetButton({
       <button
         type="button"
         onClick={() => setOpen(true)}
-        className="flex items-center gap-1.5 rounded-full border border-white/30 bg-black/35 px-3.5 py-1.5 text-xs font-medium backdrop-blur transition-colors hover:bg-black/45"
+        className="flex items-center gap-1.5 rounded-full bg-black/25 px-3.5 py-1.5 text-xs font-medium transition-colors hover:bg-black/40"
       >
         <Pencil size={12} />
         {totalBudget !== null

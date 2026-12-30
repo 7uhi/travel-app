@@ -90,7 +90,7 @@ export function TemplateList({
           return (
             <div
               key={template.id}
-              className="flex flex-col rounded-2xl border border-stone-200/80 bg-white p-5 shadow-[0_1px_2px_rgba(28,25,23,0.04)]"
+              className="flex flex-col rounded-2xl bg-stone-100 p-5"
             >
               <div className="mb-1 flex items-start justify-between gap-2">
                 <h3 className="min-w-0 text-sm font-semibold text-ink">
@@ -103,7 +103,7 @@ export function TemplateList({
                       onClick={() => setEditing(template)}
                       disabled={pending}
                       aria-label={`Edit template ${template.name}`}
-                      className="rounded-full p-1.5 text-stone-500 transition-colors hover:bg-stone-100 hover:text-ink disabled:opacity-50"
+                      className="rounded-full p-1.5 text-stone-500 transition-colors hover:bg-stone-200 hover:text-ink disabled:opacity-50"
                     >
                       <Pencil size={15} />
                     </button>
@@ -119,7 +119,7 @@ export function TemplateList({
                   </div>
                 )}
               </div>
-              <p className="mb-3 text-[11px] font-semibold uppercase tracking-[0.14em] text-stone-500">
+              <p className="mb-3 text-sm font-semibold text-ink">
                 {template.builtin ? "Built-in" : "Custom"} ·{" "}
                 {template.items.length} items
               </p>
@@ -128,7 +128,7 @@ export function TemplateList({
                 {visibleItems.map((item, i) => (
                   <li key={i} className="flex flex-wrap items-baseline gap-x-2 text-sm">
                     <span className="min-w-0 text-ink">{item.name}</span>
-                    <span className="shrink-0 text-[10px] uppercase tracking-wide text-stone-500">
+                    <span className="shrink-0 text-xs text-stone-500">
                       {CATEGORY_LABELS[item.category]}
                     </span>
                   </li>
@@ -143,7 +143,7 @@ export function TemplateList({
                           [template.id]: !isExpanded,
                         }))
                       }
-                      className="text-xs font-medium text-pine transition-colors hover:text-pine-dark"
+                      className="text-xs font-medium text-brand transition-colors hover:text-brand-dark"
                     >
                       {isExpanded
                         ? "See less"
@@ -158,7 +158,7 @@ export function TemplateList({
                   type="button"
                   onClick={() => importTemplate(template)}
                   disabled={pending}
-                  className="flex items-center justify-center gap-2 rounded-full border border-pine px-4 py-2 text-sm font-medium text-pine transition-colors hover:bg-pine-soft disabled:opacity-60"
+                  className="flex items-center justify-center gap-2 rounded-full border border-brand px-4 py-2 text-sm font-medium text-brand-dark transition-colors hover:bg-brand-soft disabled:opacity-60"
                 >
                   <Download size={15} />
                   Import to Personal

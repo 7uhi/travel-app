@@ -60,11 +60,11 @@ export default async function TripIdeasPage({
 
       <section className="mt-10">
         <div className="mb-4 flex items-center justify-between">
-          <h2 className="font-display text-2xl">Polls</h2>
+          <h2 className="font-display font-bold text-2xl">Polls</h2>
           {canEdit && <NewPollButton tripId={trip.id} />}
         </div>
         {pollsRes.data.length === 0 ? (
-          <div className="rounded-2xl border border-dashed border-stone-300 bg-white/60 p-8 text-center text-sm text-stone-500">
+          <div className="rounded-2xl border border-dashed border-stone-300 p-8 text-center text-sm text-stone-500">
             {canEdit
               ? "No polls yet. Ask the group something, like where to stay."
               : "No polls yet. When someone starts one, you can vote on it here."}
@@ -86,7 +86,7 @@ export default async function TripIdeasPage({
 
       <section className="mt-10">
         <div className="mb-4 flex items-center justify-between">
-          <h2 className="font-display text-2xl">Activity ideas</h2>
+          <h2 className="font-display font-bold text-2xl">Activity ideas</h2>
           {canEdit && (
             <AddIdeaButton
               tripId={trip.id}
@@ -108,9 +108,9 @@ export default async function TripIdeasPage({
             ) : (
               <section
                 aria-label="AI suggestions notice"
-                className="mt-6 rounded-2xl border border-dashed border-stone-300 bg-white/60 p-5"
+                className="mt-6 rounded-2xl border border-dashed border-stone-300 p-5"
               >
-                <h3 className="font-display text-lg">AI suggestions are on</h3>
+                <h3 className="font-display font-bold text-lg">AI suggestions are on</h3>
                 <AiAgreement tripId={trip.id} setting={ai} />
               </section>
             )}
@@ -118,7 +118,7 @@ export default async function TripIdeasPage({
         ) : (
           isAiSuggestionsEnabled() &&
           trip.role === "OWNER" && (
-            <p className="mb-4 rounded-xl bg-stone-50 p-3 text-xs text-stone-600">
+            <p className="mb-4 rounded-xl bg-stone-100 p-3 text-xs text-stone-600">
               AI suggestions are off for this trip. The owner can turn them
               on from Preferences after reviewing what would be shared.
             </p>
@@ -126,7 +126,7 @@ export default async function TripIdeasPage({
         )}
 
         {ideas.length === 0 ? (
-          <div className="rounded-2xl border border-dashed border-stone-300 bg-white/60 p-8 text-center text-sm text-stone-500">
+          <div className="rounded-2xl border border-dashed border-stone-300 p-8 text-center text-sm text-stone-500">
             {canEdit
               ? "No ideas yet. Add one and let the group vote."
               : "No ideas yet. When someone adds one, you can vote on it here."}

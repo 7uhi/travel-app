@@ -90,7 +90,7 @@ export function ResetTripPreferencesButton({
         type="button"
         onClick={reset}
         disabled={pending}
-        className="rounded-full bg-pine px-3.5 py-1.5 text-xs font-medium text-white transition-colors hover:bg-pine-dark disabled:opacity-60"
+        className="rounded-full bg-ink px-3.5 py-1.5 text-xs font-medium text-white transition-colors hover:bg-ink-soft disabled:opacity-60"
       >
         {pending ? "Clearing…" : "Clear"}
       </button>

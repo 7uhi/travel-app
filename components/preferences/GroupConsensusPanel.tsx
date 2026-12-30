@@ -1,7 +1,6 @@
 import { SetDestinationButton } from "@/components/trip/SetDestinationButton";
 import {
   BUDGET_LABELS,
-  INTEREST_EMOJI,
   INTEREST_LABELS,
   LODGING_LABELS,
   PACE_LABELS,
@@ -59,8 +58,8 @@ export function GroupConsensusPanel({
   const liked = group.interests.filter((i) => !i.vetoed && i.score > 0);
 
   return (
-    <div className="rounded-2xl border border-stone-200 bg-white p-5">
-      <h3 className="font-display text-xl">What the group agrees on</h3>
+    <div className="rounded-2xl bg-stone-100 p-5">
+      <h3 className="font-display font-bold text-xl">What the group agrees on</h3>
       <p className="mt-1 text-xs text-stone-500">
         {group.answeredCount} of {memberCount} answered
       </p>
@@ -79,7 +78,6 @@ export function GroupConsensusPanel({
                   className="flex items-center justify-between gap-3 text-sm"
                 >
                   <span className="text-ink">
-                    {INTEREST_EMOJI[interest.tag]}{" "}
                     {INTEREST_LABELS[interest.tag]}
                   </span>
                   <span className="shrink-0 text-xs text-stone-500">
@@ -104,7 +102,7 @@ export function GroupConsensusPanel({
               "Mid-range budget"), so these read as plain lines rather than
               label/value rows that would say it twice. */}
           {(group.pace || group.budgetTier || group.lodgingStyle) && (
-            <ul className="mt-4 space-y-1.5 border-t border-stone-100 pt-4 text-sm text-ink">
+            <ul className="mt-4 space-y-1.5 border-t border-stone-200 pt-4 text-sm text-ink">
               {group.pace && <li>{PACE_LABELS[group.pace]}</li>}
               {group.budgetTier && (
                 <li>
@@ -124,18 +122,19 @@ export function GroupConsensusPanel({
           )}
 
           {(group.dietary.length > 0 || group.accessibility.length > 0) && (
-            <div className="mt-4 rounded-xl bg-stone-50 p-3">
-              <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-stone-500">
+            <div className="mt-4 rounded-xl bg-white p-3">
+              <p className="text-sm font-semibold text-ink">
                 Must be respected
               </p>
               {group.dietary.map((note) => (
                 <p key={note.userId} className="mt-1.5 text-sm text-ink">
-                  🍽️ {note.note}
+                  <span className="text-stone-500">Food:</span> {note.note}
                 </p>
               ))}
               {group.accessibility.map((note) => (
                 <p key={note.userId} className="mt-1.5 text-sm text-ink">
-                  ♿ {note.note}
+                  <span className="text-stone-500">Getting around:</span>{" "}
+                  {note.note}
                 </p>
               ))}
             </div>
@@ -144,8 +143,8 @@ export function GroupConsensusPanel({
       )}
 
       {destinationUndecided && (
-        <div className="mt-4 border-t border-stone-100 pt-4">
-          <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-stone-500">
+        <div className="mt-4 border-t border-stone-200 pt-4">
+          <p className="text-sm font-semibold text-ink">
             Where to go
           </p>
           {groupTrip.answeredCount === 0 ? (
@@ -201,7 +200,7 @@ export function GroupConsensusPanel({
             </>
           )}
           {setDestinationFor && (
-            <div className="mt-4 flex flex-wrap items-center justify-between gap-3 rounded-xl bg-stone-50 p-3">
+            <div className="mt-4 flex flex-wrap items-center justify-between gap-3 rounded-xl bg-white p-3">
               <p className="text-xs text-stone-600">
                 Agreed on a place? Set it so the plan can start.
               </p>

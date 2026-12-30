@@ -24,7 +24,7 @@ export default async function UnsubscribePage({
 
   return (
     <main className="mx-auto max-w-md px-4 py-20 text-center sm:px-6">
-      <h1 className="font-display text-4xl tracking-tight">
+      <h1 className="font-display font-bold text-4xl tracking-tight">
         {done ? "You're unsubscribed" : "Stop trip emails?"}
       </h1>
       {done ? (
@@ -58,7 +58,7 @@ function AccountLink() {
   return (
     <Link
       href="/account"
-      className="font-medium text-pine underline-offset-2 hover:underline"
+      className="font-medium text-brand underline-offset-2 hover:underline"
     >
       account page
     </Link>
