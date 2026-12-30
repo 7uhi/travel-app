@@ -3,6 +3,7 @@ import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 
 import { auth, signIn } from "@/auth";
+import { LogoIcon } from "@/components/Logo";
 import { ForgetTrips } from "@/components/offline/SavedTrips";
 import { EmailSignIn } from "@/components/signin/EmailSignIn";
 import { signInReturnPath } from "@/lib/navigation";
@@ -38,12 +39,7 @@ export default async function SignInPage({
     <main className="mx-auto flex min-h-dvh max-w-lg flex-col justify-center px-6 py-12">
       <ForgetTrips />
       <div className="rounded-3xl bg-stone-100 p-8 text-center">
-        <span
-          aria-hidden
-          className="mx-auto flex h-12 w-12 items-center justify-center rounded-2xl bg-brand font-display font-bold text-2xl text-page"
-        >
-          R
-        </span>
+        <LogoIcon className="mx-auto size-14" />
         <h1 className="mt-6 font-display font-bold text-3xl tracking-tight">
           {invited ? "You're invited to a trip" : "Sign in to Roam"}
         </h1>

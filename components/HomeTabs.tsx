@@ -1,6 +1,8 @@
 import Link from "next/link";
 import { CircleUserRound, Compass, Map, type LucideIcon } from "lucide-react";
 
+import { Wordmark } from "@/components/Logo";
+
 export type HomeTab = "trips" | "profile" | "account";
 
 export const HOME_TABS: { tab: HomeTab; name: string; href: string; icon: LucideIcon }[] = [
@@ -22,15 +24,9 @@ export function TopNav({
     <nav aria-label="Main" className="hidden items-center gap-1 md:flex">
       <Link
         href="/trips"
-        className="mr-4 flex min-h-11 items-center gap-2.5 rounded-xl font-display text-2xl font-bold"
+        className="mr-5 flex min-h-11 items-center rounded-xl"
       >
-        <span
-          aria-hidden
-          className="flex size-9 items-center justify-center rounded-[0.65rem] bg-brand text-xl text-page"
-        >
-          R
-        </span>
-        Roam
+        <Wordmark className="h-8" />
       </Link>
       <ul className="flex flex-1 gap-1">
         {HOME_TABS.map(({ tab, name, href, icon: Icon }) => (
