@@ -4,7 +4,7 @@ import { Prisma } from "../generated/prisma/client";
 import { revalidatePath } from "next/cache";
 
 import { fail, type ActionResult } from "@/lib/action-result";
-import { sortBookings } from "@/lib/bookings";
+import { isJourney, sortBookings } from "@/lib/bookings";
 import { parseUtcDate } from "@/lib/dates";
 import { parseLink } from "@/lib/links";
 import { prisma } from "@/lib/prisma";
@@ -16,6 +16,7 @@ import type { Booking, BookingInput, TripRole } from "@/types";
 const MAX_TITLE_LENGTH = 80;
 const MAX_CODE_LENGTH = 40;
 const MAX_LOCATION_LENGTH = 80;
+const MAX_ENDPOINT_LENGTH = 40;
 const MAX_NOTES_LENGTH = 500;
 /** Counts what one member can see: the shared bookings and their own. */
 const MAX_BOOKINGS = 200;
@@ -214,11 +215,20 @@ function parseBooking(input: BookingInput) {
   const title = clean(data.title);
   const confirmationCode = clean(data.confirmationCode);
   const locationName = clean(data.locationName);
+  const endpoint = (value: string | null | undefined) => {
+    const place = isJourney(data.type) ? clean(value) : null;
+    // "lis" is how people type an airport code, not how they want to read it.
+    return data.type === "FLIGHT" && /^[a-z]{3}$/i.test(place ?? "") ? place!.toUpperCase() : place;
+  };
+  const fromPlace = endpoint(data.fromPlace);
+  const toPlace = endpoint(data.toPlace);
   const notes = clean(data.notes);
   if (!title) return { error: "Give the booking a title." };
   for (const [label, value, max] of [
     ["Title", title, MAX_TITLE_LENGTH],
     ["Confirmation number", confirmationCode, MAX_CODE_LENGTH],
+    ["From", fromPlace, MAX_ENDPOINT_LENGTH],
+    ["To", toPlace, MAX_ENDPOINT_LENGTH],
     ["Location", locationName, MAX_LOCATION_LENGTH],
     ["Notes", notes, MAX_NOTES_LENGTH],
   ] as const) {
@@ -250,6 +260,8 @@ function parseBooking(input: BookingInput) {
       startTime: start.time,
       endDate: end.date,
       endTime: end.time,
+      fromPlace,
+      toPlace,
       locationName,
       link: link.link,
       notes,
@@ -282,6 +294,8 @@ function serializeBooking(
     startTime: booking.startTime,
     endDate: day(booking.endDate),
     endTime: booking.endTime,
+    fromPlace: booking.fromPlace,
+    toPlace: booking.toPlace,
     locationName: booking.locationName,
     link: booking.link,
     notes: booking.notes,

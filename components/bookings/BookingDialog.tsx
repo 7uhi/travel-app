@@ -15,7 +15,7 @@ import {
 } from "@/components/ui/form";
 import { PlaceField } from "@/components/ui/PlaceField";
 import { SegmentedControl } from "@/components/ui/SegmentedControl";
-import { BOOKING_TYPES } from "@/lib/bookings";
+import { BOOKING_TYPES, isJourney } from "@/lib/bookings";
 import type { Booking, BookingInput, BookingType } from "@/types";
 
 /**
@@ -74,6 +74,8 @@ export function BookingDialog({
       startTime: text("startTime"),
       endDate: text("endDate"),
       endTime: text("endTime"),
+      fromPlace: text("fromPlace"),
+      toPlace: text("toPlace"),
       locationName: text("locationName"),
       link: text("link"),
       notes: text("notes"),
@@ -111,6 +113,13 @@ export function BookingDialog({
           />
         </Field>
 
+        {isJourney(type) && (
+          <div className="field-row">
+            <Endpoint label="From" name="fromPlace" type={type} value={booking?.fromPlace} />
+            <Endpoint label="To" name="toPlace" type={type} value={booking?.toPlace} />
+          </div>
+        )}
+
         <When label={words.start} name="start" date={booking?.startDate} time={booking?.startTime} />
         <When label={words.end} name="end" date={booking?.endDate} time={booking?.endTime} />
 
@@ -125,15 +134,18 @@ export function BookingDialog({
           />
         </Field>
 
-        <PlaceField
-          kind="location"
-          label="Location"
-          name="locationName"
-          placeholder="Place or address"
-          defaultValue={booking?.locationName ?? ""}
-          maxLength={80}
-          destination={destination}
-        />
+        {/* From and To say it for a journey, but keep what's already filled in. */}
+        {(!isJourney(type) || booking?.locationName) && (
+          <PlaceField
+            kind="location"
+            label="Location"
+            name="locationName"
+            placeholder="Place or address"
+            defaultValue={booking?.locationName ?? ""}
+            maxLength={80}
+            destination={destination}
+          />
+        )}
 
         <Field label="Link">
           <input
@@ -205,6 +217,33 @@ export function BookingDialog({
         </div>
       </form>
     </Dialog>
+  );
+}
+
+/** Where a flight or train starts or ends. */
+function Endpoint({
+  label,
+  name,
+  type,
+  value,
+}: {
+  label: "From" | "To";
+  name: string;
+  type: BookingType;
+  value?: string | null;
+}) {
+  const [from, to] = type === "FLIGHT" ? ["EWR", "LIS"] : ["Lisbon", "Porto"];
+  return (
+    <Field label={label}>
+      <input
+        name={name}
+        maxLength={40}
+        autoComplete="off"
+        defaultValue={value ?? ""}
+        placeholder={label === "From" ? from : to}
+        className={inputClass}
+      />
+    </Field>
   );
 }
 

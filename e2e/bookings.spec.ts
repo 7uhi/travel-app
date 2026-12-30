@@ -57,7 +57,9 @@ test("bookings show on their tab and on the itinerary, private ones only to thei
   await expect(dialog).toBeHidden();
 
   await add.click();
-  await dialog.getByLabel("Title").fill("Flight to Lisbon");
+  await dialog.getByLabel("Title").fill("TP 202");
+  await dialog.getByLabel("From").fill("ewr");
+  await dialog.getByLabel("To", { exact: true }).fill("LIS");
   await dialog.getByLabel("Departs", { exact: true }).fill("2030-06-01");
   await dialog.getByLabel("Departs time").fill("09:40");
   await dialog.getByLabel("Arrives", { exact: true }).fill("2030-05-01");
@@ -70,20 +72,21 @@ test("bookings show on their tab and on the itinerary, private ones only to thei
   await dialog.getByRole("button", { name: "Add booking" }).click();
   await expect(dialog).toBeHidden();
 
-  await expect(page.getByRole("heading", { level: 3 })).toHaveText(["Flight to Lisbon", "Casa Azul"]);
+  await expect(page.getByRole("heading", { level: 3 })).toHaveText(["TP 202", "Casa Azul"]);
   await expect(page.getByText("Only you", { exact: true })).toBeVisible();
   await expect(page.getByText("AZ-991")).toBeVisible();
+  await expect(page.getByText("EWR")).toBeVisible();
+  const overflow = await page.evaluate(
+    () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
+  );
+  expect(overflow).toBeLessThanOrEqual(0);
   await attach("bookings");
 
   await page.goto(`/trips/${trip.id}`);
-  await expect(page.getByText("1 activity · 3 bookings")).toBeVisible();
-  await expect(
-    page.getByRole("paragraph").filter({ hasText: /^(Departs|Arrives|Check in): / }),
-  ).toHaveText([
-    "Departs: Flight to Lisbon",
-    "Arrives: Flight to Lisbon",
-    "Check in: Casa Azul",
-  ]);
+  const flight = page.getByRole("group", { name: "TP 202, EWR to LIS" });
+  await expect(flight).toContainText("09:40");
+  await expect(flight).toContainText("12:55");
+  await expect(page.getByText("15:00, Casa Azul")).toBeVisible();
   await attach("itinerary");
 
   await page.goto("about:blank");
@@ -101,5 +104,5 @@ test("bookings show on their tab and on the itinerary, private ones only to thei
   await page.getByRole("button", { name: "Edit Casa Azul" }).click();
   page.once("dialog", (confirm) => confirm.accept());
   await page.getByRole("dialog", { name: "Edit booking" }).getByRole("button", { name: "Delete" }).click();
-  await expect(page.getByRole("heading", { level: 3 })).toHaveText(["Flight to Lisbon"]);
+  await expect(page.getByRole("heading", { level: 3 })).toHaveText(["TP 202"]);
 });

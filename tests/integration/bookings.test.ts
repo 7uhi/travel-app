@@ -99,6 +99,24 @@ describe("shared bookings", () => {
   });
 });
 
+describe("where a flight goes", () => {
+  it("is kept for flights and trains only, with airport codes in capitals", async () => {
+    const { trip, editor } = await seedTripWithRoles();
+    const places = { fromPlace: " ewr ", toPlace: "Lisbon Portela" };
+    const id = await seedBooking(editor.id, trip.id, { type: "FLIGHT", ...places });
+    const stored = () =>
+      prisma.booking.findUnique({ where: { id }, select: { fromPlace: true, toPlace: true } });
+    expect(await stored()).toEqual({ fromPlace: "EWR", toPlace: "Lisbon Portela" });
+
+    expect(await updateBooking(id, input({ type: "FLIGHT", toPlace: "x".repeat(41) }))).toEqual({
+      success: false,
+      error: "To must be 40 characters or fewer.",
+    });
+    await updateBooking(id, input({ type: "STAY", ...places }));
+    expect(await stored()).toEqual({ fromPlace: null, toPlace: null });
+  });
+});
+
 describe("private bookings", () => {
   it("are hidden from everyone else, the owner included", async () => {
     const { trip, owner, viewer } = await seedTripWithRoles();

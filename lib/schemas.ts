@@ -130,6 +130,8 @@ export const bookingInputSchema: z.ZodType<BookingInput> = z.object({
   startTime: text.nullish(),
   endDate: text.nullish(),
   endTime: text.nullish(),
+  fromPlace: text.nullish(),
+  toPlace: text.nullish(),
   locationName: text.nullish(),
   link: text.nullish(),
   notes: text.nullish(),

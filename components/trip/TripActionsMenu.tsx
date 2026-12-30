@@ -30,7 +30,7 @@ import type { TripHeaderData } from "@/types";
 type DialogKind = "edit" | "dates" | "members" | "leave" | "delete";
 
 /**
- * The hero's "…" menu: everything you can do to the trip itself, filtered to
+ * The trip header's "…" menu: everything you can do to the trip itself, filtered to
  * what the viewer's role allows (each action re-checks on the server). A
  * plain disclosure rather than an ARIA menu — a short list of buttons that
  * takes focus when it opens, and closes on Escape (handing focus back to the
@@ -124,9 +124,9 @@ export function TripActionsMenu({ trip }: { trip: TripHeaderData }) {
         aria-controls={panelId}
         aria-label="Trip options"
         aria-disabled={pending || undefined}
-        className="flex h-[30px] w-[30px] items-center justify-center rounded-full bg-black/25 transition-colors hover:bg-black/40 aria-disabled:opacity-60"
+        className="flex size-10 items-center justify-center rounded-full bg-stone-100 transition-colors hover:bg-stone-200 aria-disabled:opacity-60"
       >
-        <MoreHorizontal size={16} aria-hidden />
+        <MoreHorizontal size={20} aria-hidden />
       </button>
 
       {open && (

@@ -82,7 +82,7 @@ test("an activity needs only a title, and its cost shows the trip's currency", a
   });
   await signIn(owner);
   await page.goto(`/trips/${trip.id}`);
-  await page.getByRole("button", { name: "Add activity" }).click();
+  await page.getByRole("button", { name: /^Add to / }).first().click();
   const dialog = page.getByRole("dialog");
 
   await expect(dialog.getByText("€", { exact: true })).toBeVisible();
@@ -93,4 +93,38 @@ test("an activity needs only a title, and its cost shows the trip's currency", a
 
   await expect(page.getByText("Port tasting")).toBeVisible();
   await expect(page.getByText("€12.50").first()).toBeVisible();
+});
+
+test("a phone shows one day at a time, a computer all of them", async ({
+  page,
+  db,
+  signIn,
+  isMobile,
+}) => {
+  const owner = await createUser(db, "Dora Days");
+  const day = (n: number, title: string) => {
+    const date = new Date(Date.UTC(2030, 5, n));
+    return { date, activities: { create: { title } } };
+  };
+  const trip = await db.trip.create({
+    data: {
+      title: "Two days",
+      startDate: new Date("2030-06-01T00:00:00.000Z"),
+      endDate: new Date("2030-06-02T00:00:00.000Z"),
+      days: { create: [day(1, "Tram 28"), day(2, "Belém Tower")] },
+      members: { create: { userId: owner.id, role: "OWNER" } },
+    },
+  });
+  await signIn(owner);
+  await page.goto(`/trips/${trip.id}`);
+
+  await expect(page.getByText("Tram 28")).toBeVisible();
+  await expect(page.getByText("Belém Tower")).toBeVisible({ visible: !isMobile });
+  if (!isMobile) return;
+
+  const sunday = page.getByRole("button", { name: "Sunday, Jun 2", exact: true });
+  await sunday.click();
+  await expect(sunday).toHaveAttribute("aria-pressed", "true");
+  await expect(page.getByText("Belém Tower")).toBeVisible();
+  await expect(page.getByText("Tram 28")).toBeHidden();
 });

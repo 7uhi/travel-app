@@ -33,7 +33,7 @@ test("the location box suggests places, by keyboard and by pointer", async ({
   });
   await signIn(owner);
   await page.goto(`/trips/${trip.id}`);
-  await page.getByRole("button", { name: "Add activity" }).click();
+  await page.getByRole("button", { name: /^Add to / }).first().click();
   const dialog = page.getByRole("dialog");
   const location = dialog.getByLabel("Location");
   const options = dialog.getByRole("option");

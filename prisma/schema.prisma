@@ -502,6 +502,9 @@ model Booking {
   startTime        String?
   endDate          DateTime?   @db.Date
   endTime          String?
+  /// Where a flight or train leaves from and goes to: an airport code or a name.
+  fromPlace        String?
+  toPlace          String?
   locationName     String?
   link             String?
   notes            String?

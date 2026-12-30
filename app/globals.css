@@ -27,6 +27,25 @@
   --color-stone-700: #3a3f4f;
 }
 
+/* A trip's days take turns with the four accents: --day is the solid color,
+   --day-tint the pale one that --day stays readable on. */
+.day-color-0 {
+  --day: #1769e0;
+  --day-tint: #e8f0fd;
+}
+.day-color-1 {
+  --day: #c2257e;
+  --day-tint: #fdeaf4;
+}
+.day-color-2 {
+  --day: #0b7a57;
+  --day-tint: #e3f5ee;
+}
+.day-color-3 {
+  --day: #b84a00;
+  --day-tint: #fdeee3;
+}
+
 /* Two form fields side by side, stacking when the container is too narrow. */
 @utility field-row {
   display: grid;

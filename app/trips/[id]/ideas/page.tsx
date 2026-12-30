@@ -6,7 +6,7 @@ import { getPolls } from "@/actions/polls";
 import { getTripDays, getTripHeader } from "@/actions/trip";
 import { auth } from "@/auth";
 import { LoadError } from "@/components/LoadError";
-import { TripHeader } from "@/components/TripHeader";
+import { TripShell } from "@/components/TripShell";
 import { AddIdeaButton } from "@/components/ideas/AddIdeaButton";
 import { AiAgreement } from "@/components/ideas/AiAgreement";
 import { AiSuggestions } from "@/components/ideas/AiSuggestions";
@@ -55,10 +55,8 @@ export default async function TripIdeasPage({
   const days = daysRes.data.map((d) => ({ id: d.id, date: d.date }));
 
   return (
-    <main className="mx-auto max-w-6xl px-4 py-8 sm:px-6">
-      <TripHeader trip={trip} activeTab="ideas" />
-
-      <section className="mt-10">
+    <TripShell trip={trip} activeTab="ideas">
+      <section>
         <div className="mb-4 flex items-center justify-between">
           <h2 className="font-display font-bold text-2xl">Polls</h2>
           {canEdit && <NewPollButton tripId={trip.id} />}
@@ -147,6 +145,6 @@ export default async function TripIdeasPage({
           </ul>
         )}
       </section>
-    </main>
+    </TripShell>
   );
 }

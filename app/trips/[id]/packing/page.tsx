@@ -6,7 +6,7 @@ import { getPackingTemplates } from "@/actions/packing-templates";
 import { getTripHeader } from "@/actions/trip";
 import { auth } from "@/auth";
 import { LoadError } from "@/components/LoadError";
-import { TripHeader } from "@/components/TripHeader";
+import { TripShell } from "@/components/TripShell";
 import { PackingTabs } from "@/components/packing/PackingTabs";
 
 export const metadata = { title: "Packing" };
@@ -46,10 +46,8 @@ export default async function TripPackingPage({
   }));
 
   return (
-    <main className="mx-auto max-w-6xl px-4 py-8 sm:px-6">
-      <TripHeader trip={trip} activeTab="packing" />
-
-      <section className="mt-10">
+    <TripShell trip={trip} activeTab="packing">
+      <section>
         <h2 className="mb-4 font-display font-bold text-2xl">Packing</h2>
         <PackingTabs
           tripId={trip.id}
@@ -61,6 +59,6 @@ export default async function TripPackingPage({
           currentUserId={currentUserId}
         />
       </section>
-    </main>
+    </TripShell>
   );
 }

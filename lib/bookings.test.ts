@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 
 import type { Booking } from "@/types";
 
-import { bookingMoments, sortBookings } from "./bookings";
+import { bookingMoments, bookingStops, sortBookings } from "./bookings";
 import { linkLabel, parseLink } from "./links";
 
 const booking = (data: Partial<Booking> = {}): Booking => ({
@@ -15,6 +15,8 @@ const booking = (data: Partial<Booking> = {}): Booking => ({
   startTime: null,
   endDate: null,
   endTime: null,
+  fromPlace: null,
+  toPlace: null,
   locationName: null,
   link: null,
   notes: null,
@@ -44,6 +46,44 @@ describe("bookingMoments", () => {
     const day = { startDate: "2030-06-01", endDate: "2030-06-01" };
     expect(summary(day)).toHaveLength(1);
     expect(summary({ ...day, endTime: "11:00" })).toHaveLength(2);
+  });
+});
+
+describe("bookingStops", () => {
+  const days = ["2030-06-01", "2030-06-02"];
+  const flight = (data: Partial<Booking>) =>
+    booking({
+      type: "FLIGHT",
+      fromPlace: "EWR",
+      toPlace: "LIS",
+      startDate: "2030-06-01",
+      startTime: "23:15",
+      endDate: "2030-06-01",
+      endTime: "23:55",
+      ...data,
+    });
+  const summary = (item: Booking) =>
+    [...bookingStops([item], days)].map(([, stops]) =>
+      stops.map((stop) => (stop.kind === "journey" ? `card ${stop.time}` : stop.moment.label)),
+    );
+
+  it("puts a flight with both places on one card", () => {
+    expect(summary(flight({}))).toEqual([["card 23:15"], []]);
+  });
+
+  it("shows an overnight flight on the first of its days in the trip", () => {
+    expect(summary(flight({ endDate: "2030-06-02", endTime: "11:20" }))).toEqual([
+      ["card 23:15"],
+      ["Arrives"],
+    ]);
+    expect(
+      summary(flight({ startDate: "2030-05-31", endDate: "2030-06-01", endTime: "11:20" })),
+    ).toEqual([["card 11:20"], []]);
+  });
+
+  it("lists both ends when a place is missing, and leaves out other days", () => {
+    expect(summary(flight({ toPlace: null }))).toEqual([["Departs", "Arrives"], []]);
+    expect(summary(flight({ startDate: "2031-01-01", endDate: null }))).toEqual([[], []]);
   });
 });
 

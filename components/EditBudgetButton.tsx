@@ -17,12 +17,10 @@ import {
   isWholeUnit,
   parseAmountInput,
 } from "@/lib/currencies";
-import { formatCurrency } from "@/lib/format";
 
 /**
- * Owner-only hero chip: shows the trip budget and opens a small dialog to
- * set, change, or remove it, in the trip's currency (whole numbers for
- * zero-decimal ones). Non-owners see the static chip in TripHeader.
+ * Owner-only: opens a small dialog to set, change, or remove the trip budget,
+ * in the trip's currency (whole numbers for zero-decimal ones).
  */
 export function EditBudgetButton({
   tripId,
@@ -86,12 +84,10 @@ export function EditBudgetButton({
       <button
         type="button"
         onClick={() => setOpen(true)}
-        className="flex items-center gap-1.5 rounded-full bg-black/25 px-3.5 py-1.5 text-xs font-medium transition-colors hover:bg-black/40"
+        className="-mr-2 flex min-h-9 items-center gap-1.5 rounded-full px-2 text-sm font-semibold text-brand-dark transition-colors hover:bg-white"
       >
-        <Pencil size={12} />
-        {totalBudget !== null
-          ? `Budget · ${formatCurrency(totalBudget, currency)}`
-          : "Set budget"}
+        <Pencil size={14} aria-hidden />
+        {totalBudget !== null ? "Change budget" : "Set budget"}
       </button>
 
       <Dialog open={open} onClose={close} title="Trip budget" size="sm">

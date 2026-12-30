@@ -465,6 +465,9 @@ export interface BookingInput {
   startTime?: string | null;
   endDate?: string | null;
   endTime?: string | null;
+  /** Flights and trains only. */
+  fromPlace?: string | null;
+  toPlace?: string | null;
   locationName?: string | null;
   link?: string | null;
   notes?: string | null;
@@ -652,8 +655,8 @@ export type PreferenceAnswers = Record<string, string | string[]>;
 
 /**
  * Everything a trip page's header shows, returned by getTripHeader. Every
- * section loads the same contract so the hero and stat cards mean the same
- * thing on every tab; only the itinerary tab also loads the full day plan.
+ * section loads the same contract so the header and section list mean the same
+ * thing on every page; only the plan also loads the full day plan.
  */
 export interface TripHeaderData extends Omit<Trip, "createdAt" | "updatedAt"> {
   /** The viewer's role on the trip. */
@@ -673,6 +676,29 @@ export interface TripHeaderData extends Omit<Trip, "createdAt" | "updatedAt"> {
    * for header data built without expense access (the static /preview demo).
    */
   spentCents: number | null;
+  members: TripFace[];
+  /** What each section holds; null for the static /preview demo. */
+  sections: TripSections | null;
+}
+
+export interface TripFace {
+  id: string;
+  name: string | null;
+  image: string | null;
+}
+
+/** The figures beside each section's name, as this viewer sees them. */
+export interface TripSections {
+  bookings: { flights: number; stays: number; other: number };
+  /** Open polls this person hasn't voted on, the soonest deadline first. */
+  pollsToVote: { question: string; closesAt: string | null }[];
+  ideaCount: number;
+  /** Positive when the group owes this person, negative when they owe. */
+  balanceCents: number;
+  /** The shared list and this person's own. */
+  packing: { packed: number; total: number };
+  /** Members who answered their travel profile or this trip's questions. */
+  answeredCount: number;
 }
 
 /** A row on the signed-in user's trip list, with their own hidden state. */

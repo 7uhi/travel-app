@@ -133,6 +133,8 @@ describe("bookings in the calendar", () => {
       startTime: "15:00",
       endDate: "2026-09-30",
       endTime: null,
+      fromPlace: null,
+      toPlace: null,
       locationName: "Rua Augusta 1",
       link: null,
       notes: null,
@@ -151,6 +153,11 @@ describe("bookings in the calendar", () => {
     ]);
     expect(eventLines(ics, 2)).toContain("DTSTART;VALUE=DATE:20260930");
     expect(ics).not.toContain("SECRET1");
+
+    const flight: Booking = { ...stay, type: "FLIGHT", locationName: null, fromPlace: "EWR", toPlace: "LIS" };
+    const flightIcs = tripToIcs(trip(), [flight], NOW)!;
+    expect(eventLines(flightIcs, 1)).toContain("LOCATION:EWR");
+    expect(eventLines(flightIcs, 2)).toContain("LOCATION:LIS");
   });
 });
 

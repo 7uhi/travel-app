@@ -37,6 +37,51 @@ describe("getTripHeader", () => {
     });
   });
 
+  it("counts only what the viewer can see and still has to vote on", async () => {
+    const { trip, owner, viewer, editor } = await seedSharedDinner();
+    const tripId = trip.id;
+    await prisma.booking.createMany({
+      data: [
+        { tripId, type: "FLIGHT", title: "Shared" },
+        { tripId, type: "STAY", title: "Private", ownerId: owner.id },
+      ],
+    });
+    await prisma.packingItem.createMany({
+      data: [
+        { tripId, name: "Tent", packed: true },
+        { tripId, name: "Diary", ownerId: owner.id },
+      ],
+    });
+    const poll = (question: string, closesAt: Date | null, votes: { userId: string }[] = []) =>
+      prisma.tripPoll.create({
+        data: {
+          tripId,
+          question,
+          closesAt,
+          options: { create: { label: "Yes", position: 0, votes: { create: votes } } },
+        },
+      });
+    await poll("No deadline", null);
+    await poll("Soon", new Date(Date.now() + 60_000), [{ userId: editor.id }]);
+    await poll("Closed", new Date(Date.now() - 60_000));
+    await poll("Voted", null, [{ userId: viewer.id }]);
+    await prisma.tripPreference.create({ data: { tripId, userId: viewer.id } });
+    actAs(viewer.id);
+
+    expect(await getTripHeader(tripId)).toMatchObject({
+      success: true,
+      data: {
+        sections: {
+          bookings: { flights: 1, stays: 0, other: 0 },
+          pollsToVote: [{ question: "Soon" }, { question: "No deadline", closesAt: null }],
+          balanceCents: -1000,
+          packing: { packed: 1, total: 1 },
+          answeredCount: 1,
+        },
+      },
+    });
+  });
+
   it("hides the trip from non-members", async () => {
     const { trip, outsider } = await seedTripWithRoles();
     actAs(outsider.id);

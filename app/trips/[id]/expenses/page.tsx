@@ -9,7 +9,7 @@ import { getTripMembers } from "@/actions/members";
 import { getTripHeader } from "@/actions/trip";
 import { auth } from "@/auth";
 import { LoadError } from "@/components/LoadError";
-import { TripHeader } from "@/components/TripHeader";
+import { TripShell } from "@/components/TripShell";
 import { AddExpenseButton } from "@/components/expenses/AddExpenseButton";
 import { BalancesPanel } from "@/components/expenses/BalancesPanel";
 import { CurrencyPicker } from "@/components/expenses/CurrencyPicker";
@@ -64,14 +64,12 @@ export default async function TripExpensesPage({
   });
 
   return (
-    <main className="mx-auto max-w-6xl px-4 py-8 sm:px-6">
-      <TripHeader trip={trip} activeTab="expenses" />
-
-      <section className="mt-10 grid grid-cols-1 items-start gap-8 lg:grid-cols-3">
+    <TripShell trip={trip} activeTab="expenses">
+      <section className="grid grid-cols-1 items-start gap-8 xl:grid-cols-3">
         {/* min-w-0 on both columns: a grid item is otherwise as wide as its
             longest unbreakable line — a truncated expense title or name —
             which pushed the page sideways on phones. */}
-        <div className="min-w-0 lg:col-span-2">
+        <div className="min-w-0 xl:col-span-2">
           <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
             <h2 className="font-display font-bold text-2xl">Expenses</h2>
             <div className="flex min-w-0 max-w-full flex-wrap items-center gap-3">
@@ -102,7 +100,7 @@ export default async function TripExpensesPage({
           />
         </div>
 
-        <aside className="min-w-0 lg:sticky lg:top-8">
+        <aside className="min-w-0 xl:sticky xl:top-8">
           <BalancesPanel
             tripId={trip.id}
             balances={balancesRes.data}
@@ -113,6 +111,6 @@ export default async function TripExpensesPage({
           />
         </aside>
       </section>
-    </main>
+    </TripShell>
   );
 }

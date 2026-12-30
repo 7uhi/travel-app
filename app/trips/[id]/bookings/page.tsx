@@ -4,7 +4,7 @@ import { getBookings } from "@/actions/bookings";
 import { getTripHeader } from "@/actions/trip";
 import { auth } from "@/auth";
 import { LoadError } from "@/components/LoadError";
-import { TripHeader } from "@/components/TripHeader";
+import { TripShell } from "@/components/TripShell";
 import { AddBookingButton } from "@/components/bookings/AddBookingButton";
 import { BookingCard } from "@/components/bookings/BookingCard";
 
@@ -30,10 +30,8 @@ export default async function TripBookingsPage({
   const canEdit = trip.role === "OWNER" || trip.role === "EDITOR";
 
   return (
-    <main className="mx-auto max-w-6xl px-4 py-8 sm:px-6">
-      <TripHeader trip={trip} activeTab="bookings" />
-
-      <section className="mt-10">
+    <TripShell trip={trip} activeTab="bookings">
+      <section>
         <div className="mb-4 flex items-center justify-between">
           <h2 className="font-display font-bold text-2xl">Bookings</h2>
           <AddBookingButton tripId={trip.id} destination={trip.destination} canEdit={canEdit} />
@@ -59,6 +57,6 @@ export default async function TripBookingsPage({
           </ul>
         )}
       </section>
-    </main>
+    </TripShell>
   );
 }
