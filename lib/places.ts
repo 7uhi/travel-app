@@ -125,9 +125,10 @@ const biasTo = (position: Position | null): Record<string, string> =>
 const CANDIDATES = 20;
 
 /**
- * Up to four places matching `text`, those the trip can reach first. Only when
- * none of them has that name does it look everywhere, as for an airport on the
- * way. That takes a second lookup, so `mayLookFurther` can refuse it.
+ * Up to four places matching `text`, those the trip can reach first. When
+ * those are few it asks again with the country's name, and only when none has
+ * the typed name does it look everywhere, as for an airport on the way. Each
+ * of the two takes another lookup, so `mayLookFurther` can refuse it.
  * Throws when Geoapify can't be reached.
  */
 export async function findPlaces(
@@ -138,29 +139,63 @@ export async function findPlaces(
 ): Promise<PlaceSuggestion[]> {
   const trip = await lookUpDestination(destination);
   const near = trip && positionOf(trip);
-  const search = async (filter: Record<string, string>) =>
-    byRelevance(
-      text,
-      await lookUp(
-        "autocomplete",
-        { text, limit: String(CANDIDATES), ...filter, ...biasTo(near) },
-        { signal },
-      ),
+  const search = (query: string, filter: Record<string, string> = {}) =>
+    lookUp(
+      "autocomplete",
+      { text: query, limit: String(CANDIDATES), ...filter, ...biasTo(near) },
+      { signal },
     );
+  /** The first answer is enough, so a second one may fail. */
+  const searchMore = (...query: Parameters<typeof search>) =>
+    search(...query).catch((error) => {
+      if (signal?.aborted) throw error;
+      return [];
+    });
+  const topFour = (places: GeoapifyResult[]) =>
+    toSuggestions(withoutRepeats(places)).slice(0, LIMIT);
+  const isNamed = (place: GeoapifyResult) => nameMatch(text, place) < NO_MATCH;
 
   const area = trip && areaOf(trip);
-  if (!area) return toSuggestions(await search({})).slice(0, LIMIT);
+  if (!area) return topFour(byRelevance(text, await search(text)));
 
-  const nearby = await search({ filter: area });
-  const named = nearby.some((place) => nameMatch(text, place) < NO_MATCH);
-  if (named || !mayLookFurther()) return toSuggestions(nearby).slice(0, LIMIT);
+  let nearby = await search(text, { filter: area });
+  // Geoapify can leave out a famous place, such as Nara Park or Dotonbori,
+  // until the text says where it is.
+  if (nearby.length < LIMIT && trip.country && mayLookFurther()) {
+    nearby = [...nearby, ...(await searchMore(`${text}, ${trip.country}`, { filter: area }))];
+  }
+  nearby = byRelevance(text, nearby);
+  if (nearby.some(isNamed) || !mayLookFurther()) return topFour(nearby);
 
-  // The nearby ones can still be right, spelled another way, so keep two.
-  const anywhere = await search({}).catch((error) => {
-    if (nearby.length === 0 || signal?.aborted) throw error;
-    return [];
-  });
-  return toSuggestions([...nearby.slice(0, LIMIT / 2), ...anywhere]).slice(0, LIMIT);
+  const anywhere = byRelevance(text, await searchMore(text));
+  if (nearby.length === 0) return topFour(anywhere);
+  // The nearby ones can still be right, spelled another way, so two stay on top.
+  return topFour([
+    ...nearby.slice(0, LIMIT / 2),
+    ...anywhere.filter(isNamed),
+    ...nearby.slice(LIMIT / 2),
+  ]);
+}
+
+/** Geoapify can list one place several times, its address written differently. */
+function withoutRepeats(places: GeoapifyResult[]): GeoapifyResult[] {
+  const kept: GeoapifyResult[] = [];
+  for (const place of places) {
+    const position = positionOf(place);
+    const repeats = kept.some((other) => {
+      const otherPosition = positionOf(other);
+      return (
+        place.name &&
+        other.name &&
+        simplified(place.name) === simplified(other.name) &&
+        position &&
+        otherPosition &&
+        distanceKm(position, otherPosition) < 1
+      );
+    });
+    if (!repeats) kept.push(place);
+  }
+  return kept;
 }
 
 /** The part of the world a trip there covers, as a Geoapify filter. */
@@ -195,10 +230,17 @@ const simplified = (text: string) =>
 /** Hotels, shops and car parks named after the sight next to them. */
 const NAMED_AFTER_SIGHTS = /^(accommodation|commercial|service|office|parking|rental)\b/;
 
-/** Best name first, then sights before what is named after them, then Geoapify's order. */
+/**
+ * Best name first, then sights before what is named after them. Of names that
+ * only start with the text, the shorter comes first: "Osaka Castle" before
+ * "Osaka Castle Access Map". The rest stays in Geoapify's order.
+ */
 function byRelevance(text: string, places: GeoapifyResult[]): GeoapifyResult[] {
-  const score = (place: GeoapifyResult) =>
-    nameMatch(text, place) * 2 + Number(NAMED_AFTER_SIGHTS.test(place.category ?? ""));
+  const score = (place: GeoapifyResult) => {
+    const match = nameMatch(text, place);
+    const words = match === 1 ? simplified(place.name || place.address_line1 || "").split(" ").length : 0;
+    return match * 1000 + (NAMED_AFTER_SIGHTS.test(place.category ?? "") ? 500 : 0) + words;
+  };
   return places.toSorted((a, b) => score(a) - score(b));
 }
 
