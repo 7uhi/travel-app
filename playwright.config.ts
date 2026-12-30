@@ -62,9 +62,11 @@ export default defineConfig({
         // Locally the build runs inside this command, so this reaches the
         // statically rendered /privacy and /terms; CI sets it for its build step.
         CONTACT_EMAIL: process.env.CONTACT_EMAIL ?? "privacy@example.com",
-        // Turns place suggestions on; e2e/fixtures.ts answers the lookups, so
-        // nothing reaches Geoapify.
+        // Turns place suggestions and the trip map on. e2e/fixtures.ts answers
+        // the suggestions and e2e/mailbox.mjs the map's lookups, so nothing
+        // reaches Geoapify.
         GEOAPIFY_API_KEY: "e2e",
+        GEOAPIFY_BASE_URL: MAILBOX_URL,
         // Offers the trip-email setting. Nothing is sent: the daily run refuses
         // every call without a CRON_SECRET.
         EMAIL_REMINDERS: "everyone",

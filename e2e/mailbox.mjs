@@ -1,10 +1,17 @@
 /*
- * Stands in for Resend while the browser tests run (playwright.config.ts): it
- * keeps what the app sends, and GET /emails?to=<address> reads it back.
+ * Stands in for outside services while the browser tests run
+ * (playwright.config.ts). For Resend it keeps what the app sends, and
+ * GET /emails?to=<address> reads it back. For Geoapify it knows a few places.
  */
 import { createServer } from "node:http";
 
 const emails = [];
+
+const PLACES = {
+  "Pena Palace, Sintra": { lat: 38.7876, lon: -9.3906 },
+  "Belém Tower, Lisbon, Portugal": { lat: 38.6916, lon: -9.216 },
+  "Casa Azul, Lisbon": { lat: 38.7139, lon: -9.1334 },
+};
 
 createServer(async (request, response) => {
   const url = new URL(request.url, "http://localhost");
@@ -13,6 +20,12 @@ createServer(async (request, response) => {
     for await (const chunk of request) body += chunk;
     emails.push(JSON.parse(body));
     response.end('{"id":"e2e"}');
+    return;
+  }
+  if (url.pathname === "/v1/geocode/search") {
+    const place = PLACES[url.searchParams.get("text")];
+    response.setHeader("Content-Type", "application/json");
+    response.end(JSON.stringify({ results: place ? [place] : [] }));
     return;
   }
   const to = url.searchParams.get("to");

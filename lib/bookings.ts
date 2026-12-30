@@ -1,4 +1,9 @@
+import type { Prisma } from "../generated/prisma/client";
 import type { Booking, BookingType } from "@/types";
+
+/** The bookings a trip member may see: shared ones, and their own private ones. */
+export const visibleBookings = (userId: string) =>
+  ({ OR: [{ ownerId: null }, { ownerId: userId }] }) satisfies Prisma.BookingWhereInput;
 
 interface TypeText {
   name: string;

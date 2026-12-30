@@ -2,6 +2,7 @@ import { PrismaPg } from "@prisma/adapter-pg";
 import { test as base } from "@playwright/test";
 import { PrismaClient } from "../generated/prisma/client";
 
+import { MAP_TILES_ORIGIN } from "../lib/maps";
 import { DATABASE_URL, authStatePath } from "./env";
 import type { SeededUser } from "./seed";
 import { sessionCookie, type SessionUser } from "./session";
@@ -25,6 +26,18 @@ export const test = base.extend<
     await context.route("**/api/places", (route) =>
       route.fulfill({ json: { suggestions: [] } }),
     );
+    // A plain background instead of the real map, except when asked for.
+    if (!process.env.E2E_REAL_MAP) {
+      await context.route(`${MAP_TILES_ORIGIN}/**`, (route) =>
+        route.fulfill({
+          json: {
+            version: 8,
+            sources: {},
+            layers: [{ id: "land", type: "background", paint: { "background-color": "#e8e8e8" } }],
+          },
+        }),
+      );
+    }
     await use(context);
   },
   signIn: async ({ context }, use) => {

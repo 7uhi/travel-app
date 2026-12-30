@@ -7,6 +7,7 @@ import { getTripById, getTripHeader } from "@/actions/trip";
 import { auth } from "@/auth";
 import { LoadError } from "@/components/LoadError";
 import { TripDashboard } from "@/components/TripDashboard";
+import { arePlaceSuggestionsEnabled } from "@/lib/places";
 
 export default async function TripPage({
   params,
@@ -63,6 +64,7 @@ export default async function TripPage({
       // The plan is still worth showing if these fail to load.
       bookings={bookingsRes.success ? bookingsRes.data : []}
       preferencesNudge={preferencesNudge}
+      hasMap={arePlaceSuggestionsEnabled()}
     />
   );
 }

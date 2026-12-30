@@ -1,15 +1,18 @@
 import type { PlaceSuggestion } from "@/types";
 
 /**
- * Place suggestions for the location and destination fields, from Geoapify. Only the server
- * talks to it, so the key stays private and Geoapify never sees who is typing.
- * Off without GEOAPIFY_API_KEY: the fields are then plain text boxes.
+ * Place suggestions for the location and destination fields, and spots for the
+ * trip map, from Geoapify. Only the server talks to it, so the key stays
+ * private and Geoapify never sees who is asking.
+ * Off without GEOAPIFY_API_KEY: the fields are then plain text boxes, and
+ * trips have no map.
  *
  * The free plan allows 3,000 lookups a day and asks for the credit links shown
- * under the suggestions (components/ui/PlaceField.tsx).
+ * under the suggestions (components/ui/PlaceField.tsx) and on the map.
+ * GEOAPIFY_BASE_URL points the browser tests at a stand-in.
  */
 
-const API = "https://api.geoapify.com/v1/geocode";
+const API = `${process.env.GEOAPIFY_BASE_URL ?? "https://api.geoapify.com"}/v1/geocode`;
 const TIMEOUT_MS = 4_000;
 /** Few enough to take in at a glance, and to fit beside the box on a phone. */
 const LIMIT = 4;
@@ -61,6 +64,7 @@ interface GeoapifyResult {
   address_line2?: string;
   lat?: number;
   lon?: number;
+  rank?: { confidence?: number; match_type?: string };
 }
 
 async function lookUp(
@@ -117,6 +121,27 @@ export async function findPlaces(
     { signal },
   );
   return toSuggestions(results);
+}
+
+/** Below this, Geoapify advises treating the answer as wrong. */
+const MIN_CONFIDENCE = 0.2;
+
+/**
+ * The longitude and latitude of a place typed as free text, or null when
+ * nothing matches well. Throws when Geoapify can't be reached.
+ */
+export async function locatePlace(
+  text: string,
+  destination: string,
+): Promise<[number, number] | null> {
+  const bias = await destinationBias(destination);
+  const [match] = await lookUp("search", { text, limit: "1", ...bias });
+  if (match?.lat === undefined || match.lon === undefined) return null;
+  const { confidence = 1, match_type = "" } = match.rank ?? {};
+  // It knew the city or country but not the place, so the spot is just the
+  // middle of town. Asking for the city itself is a full match.
+  const onlyNearby = /^match_by_(postcode|city|country)/.test(match_type);
+  return onlyNearby || confidence < MIN_CONFIDENCE ? null : [match.lon, match.lat];
 }
 
 /** Requests one destination search makes. */

@@ -12,6 +12,7 @@ const PAGES = [
   "/trips",
   "/profile",
   tripPath,
+  `${tripPath}/map`,
   `${tripPath}/ideas`,
   `${tripPath}/bookings`,
   `${tripPath}/expenses`,
