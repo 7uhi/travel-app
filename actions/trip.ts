@@ -15,6 +15,7 @@ import { reportError } from "@/lib/report-error";
 import { ACCOUNT_DELETED, lockActiveUser } from "@/lib/account";
 import { fail, type ActionResult } from "@/lib/action-result";
 import {
+  convertedRefusal,
   currencyUnitCents,
   isSupportedCurrency,
   isWholeUnit,
@@ -291,7 +292,9 @@ export async function getTripById(
  * which the UI sends once the owner has confirmed an example of the relabel.
  *
  * Switching to a zero-decimal currency is refused while any expense, share,
- * repayment, or budget amount has cents: $45.50 can't become ¥45.50. The trip
+ * repayment, or budget amount has cents: $45.50 can't become ¥45.50. Any
+ * switch is refused while an expense was converted from another currency,
+ * because relabeling would leave its amount wrong. The trip
  * row is locked across the check and the write, and expense writes lock it
  * too (lockTripCurrency in actions/expense.ts), so an amount saved at the
  * same moment can't slip past the check.
@@ -331,6 +334,7 @@ export async function updateTripCurrency(
             select: {
               description: true,
               amountCents: true,
+              paidCurrency: true,
               splits: { select: { amountCents: true } },
             },
           },
@@ -348,6 +352,11 @@ export async function updateTripCurrency(
       if (!trip) return "Trip not found.";
       if (trip.currency === currency) return null;
 
+      const converted = trip.expenses.find((expense) => expense.paidCurrency);
+      if (converted?.paidCurrency) {
+        const { description, paidCurrency } = converted;
+        return convertedRefusal(currency, trip.currency, { description, paidCurrency });
+      }
       const { example, fractional } = summarizeTripAmounts({
         totalBudget: trip.totalBudget?.toNumber() ?? null,
         expenses: trip.expenses,

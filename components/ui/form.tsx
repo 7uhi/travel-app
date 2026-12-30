@@ -1,6 +1,8 @@
 /** Shared form building blocks so every dialog labels and reports errors the same way. */
 
-import { amountInputProps, currencySymbol } from "@/lib/currencies";
+import { ChevronDown } from "lucide-react";
+
+import { amountInputProps, CURRENCIES, currencySymbol } from "@/lib/currencies";
 
 export const inputClass =
   "block min-h-11 w-full min-w-0 max-w-full rounded-xl border border-stone-300 bg-card px-3 py-2 text-base outline-none sm:min-h-10 sm:text-sm [&:is(select)]:h-11 sm:[&:is(select)]:h-10 transition-colors focus:border-brand focus-visible:ring-2 focus-visible:ring-brand/30";
@@ -14,11 +16,15 @@ export const primaryButtonClass =
 export const secondaryButtonClass =
   "rounded-full px-4 py-2 text-sm font-medium text-stone-600 transition-colors hover:text-ink";
 
-/** A number input that shows the currency's symbol ("$", "A$", "CHF") inside the box. */
+/**
+ * A number input that shows the currency's symbol ("$", "A$", "CHF") inside the
+ * box. With `onCurrencyChange`, the box ends in a menu to pick another one.
+ */
 export function MoneyInput({
   currency,
+  onCurrencyChange,
   ...props
-}: { currency: string } & Omit<
+}: { currency: string; onCurrencyChange?: (currency: string) => void } & Omit<
   React.ComponentProps<"input">,
   "type" | "className"
 >) {
@@ -32,6 +38,25 @@ export function MoneyInput({
         {...props}
         className="min-w-0 flex-1 self-stretch rounded-r-xl bg-transparent py-2 pl-1.5 pr-3 text-base outline-none sm:text-sm"
       />
+      {onCurrencyChange && (
+        // The menu lists full names, so it lies over the short code, unseen.
+        <span className="relative flex shrink-0 items-center gap-1 self-stretch rounded-r-xl border-l border-stone-300 px-2.5 text-sm font-medium text-stone-600 has-[:focus-visible]:bg-stone-100">
+          <span aria-hidden>{currency}</span>
+          <ChevronDown size={14} aria-hidden />
+          <select
+            aria-label="Currency"
+            value={currency}
+            onChange={(event) => onCurrencyChange(event.target.value)}
+            className="absolute inset-0 w-full cursor-pointer bg-card text-base text-ink opacity-0"
+          >
+            {CURRENCIES.map(({ code, label }) => (
+              <option key={code} value={code}>
+                {code} — {label}
+              </option>
+            ))}
+          </select>
+        </span>
+      )}
     </span>
   );
 }

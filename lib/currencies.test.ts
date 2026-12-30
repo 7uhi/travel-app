@@ -3,15 +3,17 @@ import { describe, expect, it } from "vitest";
 import {
   amountInputProps,
   amountInputValue,
+  convertCents,
   CURRENCIES,
   currencySymbol,
   currencyUnitCents,
+  describeRate,
   isWholeUnit,
   isZeroDecimal,
   parseAmountInput,
   summarizeTripAmounts,
-  zeroDecimalRefusal,
   type TripAmountsInput,
+  zeroDecimalRefusal,
 } from "@/lib/currencies";
 import { formatCents, formatCurrency } from "@/lib/format";
 
@@ -199,5 +201,20 @@ describe("zeroDecimalRefusal", () => {
     ).toBe(
       "JPY has no decimal places, but “Dinner” is $45.50. Change amounts with cents to whole numbers before switching to JPY.",
     );
+  });
+});
+
+describe("convertCents", () => {
+  it("rounds to whole units of the other currency", () => {
+    expect(convertCents(500_000, 0.0061474, "USD")).toBe(3074);
+    expect(convertCents(1_250, 162.67, "JPY")).toBe(203_300);
+    expect(convertCents(100, 0.000038482, "USD")).toBe(0);
+  });
+});
+
+describe("describeRate", () => {
+  it("puts the larger number on the right", () => {
+    expect(describeRate("JPY", "USD", 0.0061474)).toBe("1 USD = 162.67 JPY");
+    expect(describeRate("GBP", "USD", 1.2756)).toBe("1 GBP = 1.2756 USD");
   });
 });

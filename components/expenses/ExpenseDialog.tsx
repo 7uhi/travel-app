@@ -1,12 +1,15 @@
 "use client";
 
-import { useState, useTransition } from "react";
+import { useId, useState, useTransition } from "react";
 
+import { useExchangeRate } from "@/components/expenses/useExchangeRate";
 import { Dialog } from "@/components/ui/Dialog";
 import {
   Field,
   FormError,
   MoneyInput,
+  RequiredMark,
+  fieldLabelClass,
   inputClass,
   primaryButtonClass,
   secondaryButtonClass,
@@ -16,11 +19,13 @@ import type { ActionResult } from "@/lib/action-result";
 import {
   amountInputProps,
   amountInputValue,
+  convertCents,
   currencyUnitCents,
+  describeRate,
   isWholeUnit,
   parseAmountInput,
 } from "@/lib/currencies";
-import { formatCents } from "@/lib/format";
+import { formatCents, formatMonthDay } from "@/lib/format";
 import { isEqualSplit, prorate, splitEqual } from "@/lib/split";
 import type {
   ExpenseCategory,
@@ -47,7 +52,11 @@ export interface Member {
 
 interface InitialState {
   description: string;
+  /** What it was paid in, as are the amounts below. */
+  currency: string;
   amount: string;
+  /** What that came to in the trip's currency, when it was paid in another. */
+  tripAmount: string | null;
   date: string;
   category: ExpenseCategory;
   paidById: string;
@@ -65,12 +74,15 @@ interface InitialState {
 function initialStateFrom(
   expense: ExpenseWithDetails,
   members: Member[],
-  currency: string,
+  tripCurrency: string,
 ): InitialState {
-  const isEqual = isEqualSplit(
-    expense.splits.map((s) => s.amountCents),
-    currencyUnitCents(currency),
-  );
+  const { currency, amountCents } = expense.paid ?? {
+    currency: tripCurrency,
+    amountCents: expense.amountCents,
+  };
+  const shareOf = (split: ExpenseWithDetails["splits"][number]) =>
+    split.paidCents ?? split.amountCents;
+  const isEqual = isEqualSplit(expense.splits.map(shareOf), currencyUnitCents(currency));
 
   const participants = new Set(expense.splits.map((s) => s.userId));
   const excluded: Record<string, boolean> = {};
@@ -80,12 +92,14 @@ function initialStateFrom(
 
   const exactAmounts: Record<string, string> = {};
   for (const s of expense.splits) {
-    exactAmounts[s.userId] = amountInputValue(s.amountCents, currency);
+    exactAmounts[s.userId] = amountInputValue(shareOf(s), currency);
   }
 
   return {
     description: expense.description,
-    amount: amountInputValue(expense.amountCents, currency),
+    currency,
+    amount: amountInputValue(amountCents, currency),
+    tripAmount: expense.paid ? amountInputValue(expense.amountCents, tripCurrency) : null,
     date: expense.date.slice(0, 10),
     category: expense.category,
     paidById: expense.paidBy.id,
@@ -95,12 +109,18 @@ function initialStateFrom(
   };
 }
 
-/** Shared add/edit expense dialog with equal / exact / percentage splits. */
+/**
+ * Shared add/edit expense dialog with equal / exact / percentage splits.
+ *
+ * An expense can be paid in any currency. Its split is entered in that one
+ * too, and a second total says what it came to in the trip's: that day's rate
+ * fills it in, and whoever has the card statement can type the real figure.
+ */
 export function ExpenseDialog({
   title,
   submitLabel,
   pendingLabel,
-  currency,
+  currency: tripCurrency,
   members,
   currentUserId,
   expense,
@@ -110,6 +130,7 @@ export function ExpenseDialog({
   title: string;
   submitLabel: string;
   pendingLabel: string;
+  /** The trip's. */
   currency: string;
   members: Member[];
   currentUserId: string;
@@ -118,11 +139,19 @@ export function ExpenseDialog({
   onClose: () => void;
   onSubmit: (data: ExpenseInput) => Promise<ActionResult<unknown>>;
 }) {
-  const initial = expense ? initialStateFrom(expense, members, currency) : null;
+  const initial = expense ? initialStateFrom(expense, members, tripCurrency) : null;
+  const amountId = useId();
+  // What it was paid in: every amount below is in this one.
+  const [currency, setCurrency] = useState(initial?.currency ?? tripCurrency);
   const unit = currencyUnitCents(currency);
 
   const [mode, setMode] = useState<Mode>(initial?.mode ?? "EQUAL");
   const [amount, setAmount] = useState(initial?.amount ?? "");
+  const [date, setDate] = useState(
+    initial?.date ?? new Date().toISOString().slice(0, 10),
+  );
+  // Null follows the exchange rate.
+  const [typedTotal, setTypedTotal] = useState(initial?.tripAmount ?? null);
   const [excluded, setExcluded] = useState<Record<string, boolean>>(
     initial?.excluded ?? {},
   );
@@ -142,6 +171,13 @@ export function ExpenseDialog({
   const [pending, startTransition] = useTransition();
 
   const amountCents = parseAmountInput(amount);
+  const converted = currency !== tripCurrency;
+  const exchange = useExchangeRate(currency, tripCurrency, date);
+  const suggestedCents =
+    exchange.status === "found" ? convertCents(amountCents, exchange.rate, tripCurrency) : 0;
+  const tripTotal =
+    typedTotal ?? (suggestedCents > 0 ? amountInputValue(suggestedCents, tripCurrency) : "");
+  const tripAmountCents = parseAmountInput(tripTotal);
 
   function close() {
     if (pending) return;
@@ -205,8 +241,10 @@ export function ExpenseDialog({
       const result = await onSubmit({
         description: String(formData.get("description") ?? ""),
         amountCents,
+        currency,
+        tripAmountCents: converted ? tripAmountCents : null,
         category: String(formData.get("category") ?? "OTHER") as ExpenseCategory,
-        date: String(formData.get("date") ?? ""),
+        date,
         paidById: String(formData.get("paidById") ?? currentUserId),
         split: buildSplit(),
       });
@@ -242,8 +280,11 @@ export function ExpenseDialog({
   const itemTargetCents = amountCents - extrasCents;
   const exactBalanced = itemTargetCents > 0 && exactAssigned === itemTargetCents;
   const percentBalanced = Math.abs(percentTotal - 100) <= 0.01;
+  const totalReady =
+    !converted || (tripAmountCents > 0 && isWholeUnit(tripAmountCents, tripCurrency));
   const splitReady =
     wholeUnits &&
+    totalReady &&
     (mode === "EQUAL"
       ? members.some((m) => !excluded[m.id])
       : mode === "EXACT"
@@ -266,29 +307,68 @@ export function ExpenseDialog({
         </Field>
 
         <div className="field-row">
-          <Field label="Amount" required>
+          {/* Rows of their own on phones, to fit a large number and its currency. */}
+          <div className="min-w-0 max-sm:col-span-full">
+            <label htmlFor={amountId} className={fieldLabelClass}>
+              Amount
+              <RequiredMark />
+            </label>
             <MoneyInput
+              id={amountId}
               currency={currency}
+              onCurrencyChange={(next) => {
+                setCurrency(next);
+                setTypedTotal(null);
+              }}
               name="amount"
               min={unit / 100}
               required
               placeholder={unit === 1 ? "0.00" : "0"}
               value={amount}
-              onChange={(e) => setAmount(e.target.value)}
+              onChange={(e) => {
+                setAmount(e.target.value);
+                setTypedTotal(null);
+              }}
             />
-          </Field>
-          <Field label="Date" required>
-            <input
-              name="date"
-              type="date"
-              required
-              defaultValue={
-                initial?.date ?? new Date().toISOString().slice(0, 10)
-              }
-              className={inputClass}
-            />
-          </Field>
+          </div>
+          <div className="min-w-0 max-sm:col-span-full">
+            <Field label="Date" required>
+              <input
+                name="date"
+                type="date"
+                required
+                value={date}
+                onChange={(e) => {
+                  setDate(e.target.value);
+                  setTypedTotal(null);
+                }}
+                className={inputClass}
+              />
+            </Field>
+          </div>
         </div>
+
+        {converted && (
+          <Field
+            label={`Total in ${tripCurrency}`}
+            required
+            hint={
+              exchange.status === "found"
+                ? `${describeRate(currency, tripCurrency, exchange.rate)} on ${formatMonthDay(exchange.day)}. If your card charged something else, type that.`
+                : exchange.status === "loading"
+                  ? "Getting the exchange rate…"
+                  : `Couldn't get the exchange rate. Type what it came to in ${tripCurrency}.`
+            }
+          >
+            <MoneyInput
+              currency={tripCurrency}
+              min={currencyUnitCents(tripCurrency) / 100}
+              required
+              value={tripTotal}
+              onChange={(e) => setTypedTotal(e.target.value)}
+            />
+          </Field>
+        )}
 
         <div className="field-row">
           <Field label="Category">

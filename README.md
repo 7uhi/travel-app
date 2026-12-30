@@ -232,8 +232,13 @@ components/                                UI (server + client components)
   can open an expense to see who paid and each person's share. A repayment
   can't exceed what the balances support, records who entered it, and can be
   removed by the people involved, its recorder, or the owner.
-- **One currency per trip, never converted.** It's picked when the trip is
-  created. Each currency has a *unit* in those hundredths
+- **One currency per trip.** It's picked when the trip is created, and every
+  total, share, and balance is in it. An expense can be paid in another one:
+  `amountCents` then holds what it came to in the trip's currency, and
+  `paidCents`/`paidCurrency` what was paid. That day's rate from
+  [Frankfurter](https://frankfurter.dev) (`lib/exchange-rates.ts`, no key)
+  only suggests the converted total, which people can overwrite with what their
+  card charged. Since the total is saved, balances never move with the rate. Each currency has a *unit* in those hundredths
   (`lib/currencies.ts`, derived from `Intl`): 1 for cent currencies, 100 for
   zero-decimal ones like JPY, KRW, and VND. Expense amounts, shares,
   repayments, and the budget must be whole units, and splits hand out whole
@@ -243,7 +248,8 @@ components/                                UI (server + client components)
   currency *relabels* amounts instead of converting them: that's silent only
   while the trip holds no amounts; otherwise the owner confirms an example and
   `updateTripCurrency` requires `relabel: true`. Switching to a zero-decimal
-  currency is refused while any amount has cents.
+  currency is refused while any amount has cents, and any switch while an
+  expense was converted from another currency.
 - **Preferences, in two layers, asked at two moments.** `TravelProfile` is one
   row per *user* — durable taste (pace, budget tier, rhythm, lodging) that
   outlives any single trip. It's collected by the account-level deck at

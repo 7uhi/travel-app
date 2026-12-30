@@ -4,7 +4,7 @@ import { useState } from "react";
 
 import { Avatar } from "@/components/Avatar";
 import { Dialog } from "@/components/ui/Dialog";
-import { currencyUnitCents } from "@/lib/currencies";
+import { currencyUnitCents, describeRate } from "@/lib/currencies";
 import { formatCents, formatDayDate } from "@/lib/format";
 import { isEqualSplit } from "@/lib/split";
 import type { ExpenseWithDetails } from "@/types";
@@ -68,6 +68,21 @@ export function ExpenseDetailsButton({
           <dd className="text-right font-display font-bold text-2xl tabular-nums">
             {formatCents(expense.amountCents, currency)}
           </dd>
+          {expense.paid && (
+            <>
+              <dt className="text-stone-600">Paid</dt>
+              <dd className="text-right tabular-nums">
+                {formatCents(expense.paid.amountCents, expense.paid.currency)}
+                <span className="block text-xs text-stone-600">
+                  {describeRate(
+                    expense.paid.currency,
+                    currency,
+                    expense.amountCents / expense.paid.amountCents,
+                  )}
+                </span>
+              </dd>
+            </>
+          )}
           <dt className="text-stone-600">Paid by</dt>
           <dd className="flex min-w-0 items-center justify-end gap-2">
             <Avatar

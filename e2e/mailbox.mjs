@@ -1,7 +1,8 @@
 /*
  * Stands in for outside services while the browser tests run
  * (playwright.config.ts). For Resend it keeps what the app sends, and
- * GET /emails?to=<address> reads it back. For Geoapify it knows a few places.
+ * GET /emails?to=<address> reads it back. For Geoapify it knows a few places,
+ * and for Frankfurter one exchange rate.
  */
 import { createServer } from "node:http";
 
@@ -26,6 +27,14 @@ createServer(async (request, response) => {
     const place = PLACES[url.searchParams.get("text")];
     response.setHeader("Content-Type", "application/json");
     response.end(JSON.stringify({ results: place ? [place] : [] }));
+    return;
+  }
+  if (url.pathname === "/v2/rates") {
+    const { base, quotes, date } = Object.fromEntries(url.searchParams);
+    // Only yen to dollars, so tests can also see a rate that isn't there.
+    const known = base === "JPY" && quotes === "USD";
+    response.setHeader("Content-Type", "application/json");
+    response.end(JSON.stringify(known ? [{ date: date ?? "2030-01-01", base, quote: quotes, rate: 0.0062 }] : []));
     return;
   }
   const to = url.searchParams.get("to");

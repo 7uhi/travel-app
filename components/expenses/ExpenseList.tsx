@@ -142,8 +142,13 @@ function ExpenseRow({
           </span>
         </span>
 
-        <span className="shrink-0 text-sm font-medium tabular-nums">
+        <span className="shrink-0 text-right text-sm font-medium tabular-nums">
           {formatCents(expense.amountCents, currency)}
+          {expense.paid && (
+            <span className="block text-xs font-normal text-stone-600">
+              {formatCents(expense.paid.amountCents, expense.paid.currency)}
+            </span>
+          )}
         </span>
       </ExpenseDetailsButton>
       {canModify && currentUserId && (
