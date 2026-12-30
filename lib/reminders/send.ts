@@ -1,10 +1,11 @@
 import type { Prisma } from "@/generated/prisma/client";
+import { unreadComments } from "@/lib/comments";
 import { sendEmail, type EmailContent } from "@/lib/email";
 import { leadingOptions } from "@/lib/polls";
 import { prisma } from "@/lib/prisma";
 import type { ReminderConfig } from "@/lib/reminders/config";
 import { renderEmail } from "@/lib/reminders/email";
-import { planTrip, urgency, type EmailItem } from "@/lib/reminders/plan";
+import { NEWS_DAYS, planTrip, urgency, type EmailItem } from "@/lib/reminders/plan";
 import { unsubscribeQuery } from "@/lib/reminders/unsubscribe";
 import { reportError } from "@/lib/report-error";
 
@@ -99,6 +100,10 @@ async function findRecipients(
     },
   } satisfies Prisma.TripMemberWhereInput;
 
+  const recent = {
+    createdAt: { gt: new Date(now.getTime() - NEWS_DAYS * 86_400_000) },
+  } satisfies Prisma.CommentWhereInput;
+
   const users = await prisma.user.findMany({
     where: {
       ...mayEmail(today),
@@ -126,6 +131,22 @@ async function findRecipients(
               datesSetAt: true,
               destinationSetAt: true,
               _count: { select: { members: true } },
+              conversations: {
+                where: { comments: { some: recent } },
+                select: {
+                  id: true,
+                  activities: { select: { title: true }, take: 1 },
+                  ideas: { select: { title: true }, take: 1 },
+                  comments: {
+                    where: recent,
+                    select: {
+                      authorId: true,
+                      createdAt: true,
+                      author: { select: { name: true } },
+                    },
+                  },
+                },
+              },
               polls: {
                 orderBy: { createdAt: "asc" },
                 select: {
@@ -149,6 +170,10 @@ async function findRecipients(
       },
       availability: { distinct: ["tripId"], select: { tripId: true } },
       tripPreferences: { select: { tripId: true } },
+      conversationReads: {
+        where: { conversation: { comments: { some: recent } } },
+        select: { conversationId: true, readAt: true },
+      },
       tripEmailItems: { select: { tripId: true, key: true, sentAt: true } },
     },
   });
@@ -172,6 +197,22 @@ async function findRecipients(
               voted: options.some((o) => o.votes.some((v) => v.userId === user.id)),
               leaders: leadingOptions(options).map((o) => o.label),
             })),
+            unreadComments: trip.conversations
+              .flatMap(({ id, activities, ideas, comments }) => {
+                const about = activities[0] ?? ideas[0];
+                const readAt = user.conversationReads.find((r) => r.conversationId === id)?.readAt;
+                return unreadComments(comments, {
+                  userId: user.id,
+                  joinedAt: createdAt,
+                  readAt,
+                }).map((comment) => ({
+                  createdAt: comment.createdAt,
+                  author: comment.author?.name ?? "Someone",
+                  about: about?.title ?? "the trip",
+                  onIdea: activities.length === 0,
+                }));
+              })
+              .sort((a, b) => a.createdAt.getTime() - b.createdAt.getTime()),
             sent: user.tripEmailItems.filter((item) => item.tripId === trip.id),
           },
           now,

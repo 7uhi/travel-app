@@ -52,8 +52,8 @@ export default function PrivacyPage() {
         </li>
         <li>
           <strong>Trips:</strong> titles, destinations, dates, itineraries,
-          activities, ideas, polls and votes, the days you&apos;re free, and your
-          answers to each trip&apos;s questions.
+          activities, ideas, comments, polls and votes, the days you&apos;re free,
+          and your answers to each trip&apos;s questions.
         </li>
         <li>
           <strong>Bookings:</strong> flights, stays, and other reservations you
@@ -110,8 +110,8 @@ export default function PrivacyPage() {
         </li>
         <li>
           Everything you add to the trip, including your availability, your
-          answers to the trip&apos;s questions, ideas you suggest, polls
-          you start, how you vote, bookings you share, and expenses and
+          answers to the trip&apos;s questions, ideas you suggest, comments you
+          write, polls you start, how you vote, bookings you share, and expenses and
           repayments involving you.
         </li>
       </ul>
@@ -138,9 +138,10 @@ export default function PrivacyPage() {
         <li>To show your information to the members of your trips, as above.</li>
         <li>
           To email you about your trips: a reminder when your group needs your
-          answers or your vote, news when dates or a destination are picked or a
-          poll closes, and a note before a trip starts. That&apos;s one email a day at most. Every email has a
-          link to stop them, and you can also turn them off on your account page.
+          answers or your vote, news when dates or a destination are picked,
+          a poll closes, or someone comments, and a note before a trip starts.
+          That&apos;s one email a day at most. Every email has a link to stop
+          them, and you can also turn them off on your account page.
         </li>
         <li>To keep Roam secure, prevent abuse, and fix problems.</li>
         <li>To reply when you contact us.</li>
@@ -175,8 +176,8 @@ export default function PrivacyPage() {
       </ul>
       <p>
         <strong>What is never sent.</strong> Dietary and accessibility notes,
-        email addresses, invite links, bookings, expenses, packing lists, who voted for
-        what, and anything from your other trips. Titles, must-dos, and
+        email addresses, invite links, bookings, expenses, packing lists,
+        comments, who voted for what, and anything from your other trips. Titles, must-dos, and
         dealbreakers are whatever people typed, so please leave names and health
         details out of them.
       </p>
@@ -241,7 +242,8 @@ export default function PrivacyPage() {
         <li>
           <strong>Resend</strong> delivers our emails. It receives your email
           address and what the email says, such as a sign-in code, your first name,
-          or a trip&apos;s name, destination, and dates, and keeps them for 30 days.
+          or a trip&apos;s name, destination, and dates, or who commented on which
+          activity, and keeps them for 30 days.
         </li>
         <li>
           <strong>Amazon Web Services</strong> runs the AI model behind activity
@@ -273,7 +275,8 @@ export default function PrivacyPage() {
         </li>
         <li>
           Shared trip records, such as expenses, repayments, shared
-          bookings, ideas you suggested, and polls you started, stay on their trips so the other members&apos; plans and
+          bookings, ideas you suggested, comments you wrote, and polls you
+          started, stay on their trips so the other members&apos; plans and
           balances still add up. They show you as &ldquo;{DELETED_USER_NAME}
           &rdquo; instead of your name.
         </li>

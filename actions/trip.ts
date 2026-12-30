@@ -11,6 +11,7 @@ import type {
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 
+import { deleteEmptyConversations } from "@/lib/comments";
 import { reportError } from "@/lib/report-error";
 import { ACCOUNT_DELETED, lockActiveUser } from "@/lib/account";
 import { fail, type ActionResult } from "@/lib/action-result";
@@ -565,7 +566,10 @@ export async function deleteActivity(
     const gate = await activityEditGate(activityId, userId);
     if ("error" in gate) return fail(gate.error);
 
-    await prisma.activity.delete({ where: { id: activityId } });
+    await prisma.$transaction(async (tx) => {
+      await tx.activity.delete({ where: { id: activityId } });
+      await deleteEmptyConversations(tx, gate.tripId);
+    });
 
     revalidatePath(`/trips/${gate.tripId}`);
     return { success: true, data: { id: activityId } };

@@ -2,6 +2,7 @@ import { notFound } from "next/navigation";
 
 import { getIdeas } from "@/actions/activity-ideas";
 import { getTripAiSetting } from "@/actions/ai-settings";
+import { getCommentCounts } from "@/actions/comments";
 import { getPolls } from "@/actions/polls";
 import { getTripDays, getTripHeader } from "@/actions/trip";
 import { auth } from "@/auth";
@@ -23,11 +24,12 @@ export default async function TripIdeasPage({
   params: Promise<{ id: string }>;
 }) {
   const { id } = await params;
-  const [tripRes, ideasRes, daysRes, pollsRes] = await Promise.all([
+  const [tripRes, ideasRes, daysRes, pollsRes, commentsRes] = await Promise.all([
     getTripHeader(id),
     getIdeas(id),
     getTripDays(id),
     getPolls(id),
+    getCommentCounts(id),
   ]);
 
   if (!tripRes.success) {
@@ -48,6 +50,8 @@ export default async function TripIdeasPage({
     aiSetting?.success && aiSetting.data.suggestionsEnabled
       ? aiSetting.data
       : null;
+  // The ideas are still worth showing if this fails to load.
+  const comments = commentsRes.success ? commentsRes.data : {};
   const session = await auth();
   const currentUserId = session?.user?.id ?? null;
   const canEdit = trip.role === "OWNER" || trip.role === "EDITOR";
@@ -140,6 +144,7 @@ export default async function TripIdeasPage({
                 currency={trip.currency}
                 destination={trip.destination}
                 days={days}
+                comments={comments[idea.id]}
               />
             ))}
           </ul>

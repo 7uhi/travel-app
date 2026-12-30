@@ -830,3 +830,30 @@ export interface AccountDeletionPlan {
   /** Trips with other members: the person leaves them, history stays. */
   tripsToLeave: { id: string; title: string }[];
 }
+
+/* ------------------------------------------------------------------ */
+/* Comments                                                             */
+/* ------------------------------------------------------------------ */
+
+/** What a conversation is about. */
+export type CommentTarget = { activityId: string } | { ideaId: string };
+
+export interface TripComment {
+  id: string;
+  text: string;
+  createdAt: string;
+  /** Null once their account row is gone. */
+  author: { id: string; name: string | null; image: string | null } | null;
+  /** The viewer hadn't seen it before now. */
+  isNew: boolean;
+  canDelete: boolean;
+}
+
+export interface CommentCount {
+  total: number;
+  /** By other people, since the viewer last looked. */
+  unread: number;
+}
+
+/** By activity or idea id; the ones without comments are missing. */
+export type CommentCounts = Record<string, CommentCount>;

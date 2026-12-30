@@ -41,6 +41,8 @@ model User {
   activityVotes   ActivityVote[]
   pollsCreated    TripPoll[]        @relation("PollsCreated")
   pollVotes       PollVote[]
+  comments          Comment[]
+  conversationReads ConversationRead[]
   bookingsCreated Booking[]         @relation("BookingsCreated")
   privateBookings Booking[]         @relation("PrivateBookings")
   travelProfile   TravelProfile?
@@ -147,6 +149,7 @@ model Trip {
   packingItems PackingItem[]
   packingTemplates PackingTemplate[]
   ideas        ActivityIdea[]
+  conversations Conversation[]
   polls        TripPoll[]
   bookings     Booking[]
   preferences  TripPreference[]
@@ -359,7 +362,11 @@ model Activity {
   tripDayId String
   tripDay   TripDay @relation(fields: [tripDayId], references: [id], onDelete: Cascade)
 
+  conversationId String?
+  conversation   Conversation? @relation(fields: [conversationId], references: [id], onDelete: SetNull)
+
   @@index([tripDayId])
+  @@index([conversationId])
 }
 
 /* ------------------------------------------------------------------ */
@@ -392,7 +399,60 @@ model ActivityIdea {
 
   votes ActivityVote[]
 
+  conversationId String?
+  conversation   Conversation? @relation(fields: [conversationId], references: [id], onDelete: SetNull)
+
   @@index([tripId])
+  @@index([conversationId])
+}
+
+/// The comments on an activity or idea. An idea shares its conversation with
+/// the activities made from it, so it's a row of its own. It is made with the
+/// first comment, or when an idea joins the plan, and deleted with the last
+/// thing it's about.
+model Conversation {
+  id String @id @default(cuid())
+
+  tripId String
+  trip   Trip   @relation(fields: [tripId], references: [id], onDelete: Cascade)
+
+  activities Activity[]
+  ideas      ActivityIdea[]
+  comments   Comment[]
+  reads      ConversationRead[]
+
+  @@index([tripId])
+}
+
+model Comment {
+  id        String   @id @default(cuid())
+  text      String
+  createdAt DateTime @default(now())
+
+  conversationId String
+  conversation   Conversation @relation(fields: [conversationId], references: [id], onDelete: Cascade)
+
+  // SetNull so the conversation survives its author's row.
+  authorId String?
+  author   User?   @relation(fields: [authorId], references: [id], onDelete: SetNull)
+
+  @@index([conversationId, createdAt])
+  @@index([authorId])
+}
+
+/// How far a member has read a conversation.
+model ConversationRead {
+  /// When the newest comment they've seen was written.
+  readAt DateTime
+
+  conversationId String
+  conversation   Conversation @relation(fields: [conversationId], references: [id], onDelete: Cascade)
+
+  userId String
+  user   User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@id([conversationId, userId])
+  @@index([userId])
 }
 
 // Row present = user is interested. One vote per member per idea.

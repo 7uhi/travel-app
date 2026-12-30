@@ -125,6 +125,7 @@ actions/                                   Server actions — the "backend"
   members.ts     member list, leaving, removal, roles, ownership transfer
   availability.ts  date poll: free days, confirming the trip's dates
   activity-ideas.ts  ideas, votes, moving an idea onto the itinerary
+  comments.ts    comments on activities and ideas
   poll-guest.ts  voting through a poll's link, without an account
   polls.ts       polls: questions with options, a deadline, and votes
   bookings.ts    flights, stays, and other reservations
@@ -186,6 +187,11 @@ components/                                UI (server + client components)
   and means the end of that day where its author is. With `closesWhenAllVoted`
   the last missing vote sets `closesAt` instead, as does the removal of the last
   member who hadn't voted (`closePollsAllVoted` in `lib/membership.ts`).
+- **Comments.** Everyone on a trip, viewers included, can comment on activities
+  and ideas (`actions/comments.ts`); people delete their own and the owner
+  deletes any. A `Conversation` holds the comments, so an idea added to the plan
+  shares its comments with the new activity. `ConversationRead` is how far each
+  person has read; opening the comments moves it.
 - **Voting without an account.** Owners and editors can turn on a link for a
   single poll (`TripPoll.shareToken`, `/vote/<token>`, `actions/poll-guest.ts`).
   A guest gives a name and sees the options and counts, never who voted or the
@@ -374,7 +380,7 @@ leaving a trip, applied to every trip at once:
 Once a day `vercel.json`'s cron calls `/api/cron/reminders`, which sends each
 person at most one email (50 people a day at most) holding everything they should hear: a trip that
 starts within three days, dates, a destination, or a poll the group just
-settled, a poll about to close without their vote (once), and answers their
+settled, comments they haven't read, a poll about to close without their vote (once), and answers their
 group is waiting for (at most three times, a week apart).
 
 - **Off by default.** Sending needs `RESEND_API_KEY`, `EMAIL_FROM` (on a domain
