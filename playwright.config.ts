@@ -29,6 +29,9 @@ export default defineConfig({
     baseURL: BASE_URL,
     trace: "retain-on-failure",
     screenshot: "only-on-failure",
+    // A worker's requests can get past the tests' own answers (page.route).
+    // Only e2e/offline.spec.ts lets it run.
+    serviceWorkers: "block",
   },
   projects: [
     { name: "desktop", use: { ...devices["Desktop Chrome"] } },

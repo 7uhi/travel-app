@@ -283,6 +283,11 @@ export default function PrivacyPage() {
         </li>
       </ul>
       <p>
+        When you open a trip, your browser saves its plan and bookings on that
+        device, so you can read them without internet. Signing out there deletes
+        them.
+      </p>
+      <p>
         When a trip owner deletes a trip, everything in it is deleted. Our
         record of AI requests stays, without the link to that trip, so that
         deleting a trip doesn&apos;t reset the limits. Copies in

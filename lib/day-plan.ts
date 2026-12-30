@@ -22,3 +22,12 @@ export function minutes(time: string | null): number {
   const [hours, mins] = time.split(":").map(Number);
   return hours * 60 + mins;
 }
+
+/** Today's place among the days, for a trip that's underway; otherwise the first day. */
+export function todayIndex(days: { date: string }[]): number {
+  const today = new Date().toISOString().slice(0, 10);
+  return Math.max(
+    0,
+    days.findIndex((day) => day.date.slice(0, 10) === today),
+  );
+}

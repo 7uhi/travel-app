@@ -27,18 +27,25 @@ export function BookingCost({
   members,
   currentUserId,
   canEdit,
+  readOnly,
 }: {
   booking: Booking;
   currency: string;
   members: Member[];
   currentUserId: string | null;
   canEdit: boolean;
+  /** Without internet, when Expenses can't be opened either. */
+  readOnly: boolean;
 }) {
   const [open, setOpen] = useState(false);
   const router = useRouter();
   const { cost, expenseCents } = booking;
   const costCents = cost === null ? null : Math.round(cost * 100);
   const canLog = canEdit && !booking.isPrivate && expenseCents === null && currentUserId;
+  const inExpenses =
+    expenseCents === costCents || expenseCents === null
+      ? "In Expenses"
+      : `${formatCents(expenseCents, currency)} in Expenses`;
   if (costCents === null && expenseCents === null && !canLog) return null;
 
   // Costs are estimates and can have cents in any currency; expenses can't.
@@ -53,12 +60,13 @@ export function BookingCost({
           <span className="font-medium tabular-nums">{formatCurrency(cost, currency)}</span>
         </span>
       )}
-      {expenseCents !== null && (
+      {expenseCents !== null && readOnly && <span className="text-stone-600">{inExpenses}</span>}
+      {expenseCents !== null && !readOnly && (
         <Link
           href={`/trips/${booking.tripId}/expenses`}
           className="py-1 text-brand underline-offset-2 hover:underline"
         >
-          {expenseCents === costCents ? "In Expenses" : `${formatCents(expenseCents, currency)} in Expenses`}
+          {inExpenses}
         </Link>
       )}
       {canLog && (

@@ -6,6 +6,7 @@ import { PlanToolbar } from "@/components/trip/PlanToolbar";
 import { VotePanel } from "@/components/trip/VotePanel";
 import type { SkipNotes } from "@/lib/preference-summary";
 import { bookingStops } from "@/lib/bookings";
+import { todayIndex } from "@/lib/day-plan";
 import { itineraryTotals } from "@/lib/trip-header";
 import type { Booking, TripAvailability, TripHeaderData, TripWithDays } from "@/types";
 
@@ -102,15 +103,6 @@ function filledDayIds(days: TripWithDays["days"], bookings: Booking[]): string[]
   return days
     .filter((day) => day.activities.length > 0 || stops.get(isoDay(day))!.length > 0)
     .map((day) => day.id);
-}
-
-/** Today's place among the days, for a trip that's underway; otherwise the first day. */
-function todayIndex(days: { date: string }[]): number {
-  const today = new Date().toISOString().slice(0, 10);
-  return Math.max(
-    0,
-    days.findIndex((day) => day.date.slice(0, 10) === today),
-  );
 }
 
 /** Header data for a trip that only exists as a full itinerary (the demo). */
