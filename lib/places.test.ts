@@ -181,17 +181,40 @@ describe("findPlaces", () => {
       "Osaka Castle Parking",
     ]);
     // Half typed, the sight still comes before what is named after it.
-    expect((await titles("osaka cas")).slice(0, 2).toSorted()).toEqual(["Osaka Castle Park", "Ōsaka Castle"]);
+    expect((await titles("osaka cas")).slice(0, 2)).toEqual(["Ōsaka Castle", "Osaka Castle Park"]);
   });
 
   it("looks further when nothing nearby has that name, and keeps the closest", async () => {
     answer(
       osaka,
       [{ name: "Narita Street" }, { name: "Narita Shop" }, { name: "Narita House" }],
-      [{ name: "Narita Airport" }],
+      [{ name: "Narita Airport" }, { name: "Tamaraw Falls" }],
     );
-    expect(await titles("narita airport")).toEqual(["Narita Street", "Narita Shop", "Narita Airport"]);
+    expect(await titles("narita airport")).toEqual([
+      "Narita Street",
+      "Narita Shop",
+      "Narita Airport",
+      "Narita House",
+    ]);
     expect(await findPlaces("narita airport", "Osaka, Japan", undefined, () => false)).toHaveLength(3);
+  });
+
+  it("asks again with the country when a famous place could be missing", async () => {
+    fetchMock.mockImplementation(async (url) => {
+      const { pathname, searchParams } = new URL(String(url));
+      if (pathname.endsWith("/search")) return Response.json({ results: [{ ...osaka, country: "Japan" }] });
+      const hotel = { name: "Nara Park Hotel", category: "accommodation.hotel", lat: 34.684, lon: 135.77 };
+      const park = { name: "Nara Park", address_line2: "Nara", lat: 34.683, lon: 135.854 };
+      const results =
+        searchParams.get("text") === "nara park, Japan"
+          ? [park, { ...hotel, address_line2: "Nara, NR" }, { ...park, address_line2: "Nara, NR" }]
+          : [hotel];
+      return Response.json({ results });
+    });
+    expect(await titles("nara park")).toEqual(["Nara Park", "Nara Park Hotel"]);
+    expect(urls()).toHaveLength(3);
+    const cheap = await findPlaces("nara park", "Osaka, Japan", undefined, () => false);
+    expect(cheap.map((s) => s.title)).toEqual(["Nara Park Hotel"]);
   });
 
   it("covers the whole country when the trip goes to a country or region", async () => {
