@@ -1,3 +1,4 @@
+import { typeOfPlace } from "@/lib/activity-types";
 import type { PlaceSuggestion } from "@/types";
 
 /**
@@ -433,7 +434,13 @@ export function toSuggestions(results: GeoapifyResult[]): PlaceSuggestion[] {
         : title;
     const value =
       full.length <= MAX_PLACE_LENGTH ? full : title.slice(0, MAX_PLACE_LENGTH);
-    suggestions.push({ value, title, detail, position: positionOf(result) ?? undefined });
+    suggestions.push({
+      value,
+      title,
+      detail,
+      position: positionOf(result) ?? undefined,
+      type: typeOfPlace(result.category) ?? undefined,
+    });
   }
   return suggestions;
 }

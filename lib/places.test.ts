@@ -191,6 +191,8 @@ describe("findPlaces", () => {
       "Osaka Castle Hotel",
       "Osaka Castle Parking",
     ]);
+    const types = (await findPlaces("osaka castle", "Osaka, Japan")).map((s) => s.type);
+    expect(types).toEqual(["HISTORY", "NATURE", undefined, undefined]);
     // Half typed, the sight still comes before what is named after it.
     expect((await titles("osaka cas")).slice(0, 2)).toEqual(["Ōsaka Castle", "Osaka Castle Park"]);
   });

@@ -1,0 +1,5 @@
+-- CreateEnum
+CREATE TYPE "ActivityType" AS ENUM ('FOOD', 'NIGHTLIFE', 'ART_MUSEUMS', 'HISTORY', 'NATURE', 'HIKING', 'BEACH', 'WATER_SPORTS', 'ADVENTURE', 'SHOPPING', 'WELLNESS', 'LOCAL_LIFE', 'OTHER');
+
+-- AlterTable
+ALTER TABLE "Activity" ADD COLUMN     "type" "ActivityType";

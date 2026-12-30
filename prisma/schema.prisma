@@ -350,6 +350,9 @@ model Activity {
   longitude    Float?
   mapQuery     String?
   cost         Decimal?  @db.Decimal(12, 2)
+  /// Null until someone picks one, or picks a place that has one; then it's
+  /// guessed (lib/activity-types.ts).
+  type         ActivityType?
   createdAt    DateTime  @default(now())
   updatedAt    DateTime  @updatedAt
 
@@ -647,6 +650,23 @@ enum LodgingStyle {
   HOTEL
   BOUTIQUE
   CAMPING
+}
+
+/// InterestTag's values, and OTHER for something none of them fits.
+enum ActivityType {
+  FOOD
+  NIGHTLIFE
+  ART_MUSEUMS
+  HISTORY
+  NATURE
+  HIKING
+  BEACH
+  WATER_SPORTS
+  ADVENTURE
+  SHOPPING
+  WELLNESS
+  LOCAL_LIFE
+  OTHER
 }
 
 enum InterestTag {

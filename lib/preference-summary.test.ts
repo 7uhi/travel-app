@@ -17,6 +17,7 @@ import {
   isBlankProfile,
   prefillAnswers,
   shortLabelFor,
+  skipNotes,
   summarizeAnswer,
 } from "@/lib/preference-summary";
 import type { PreferenceConflict } from "@/lib/preferences";
@@ -256,5 +257,48 @@ describe("describeConflict", () => {
     expect(say({ kind: "region", summary: "want different regions: Asia vs Europe" })).toBe(
       "Ana and Ben want different regions: Asia vs Europe",
     );
+  });
+});
+
+describe("skipNotes", () => {
+  const member = (
+    userId: string,
+    name: string | null,
+    interests: TravelProfileSummary["interests"],
+    trip: TripPreferenceSummary | null = null,
+  ) => ({ userId, name, profile: { ...BLANK_PROFILE, userId, interests }, trip });
+
+  it("names who would skip a thing, and who loves it", () => {
+    const members = [
+      member("u1", "Maya", [{ tag: "HISTORY", weight: -2 }]),
+      member("u2", "Ken", [{ tag: "HISTORY", weight: 2 }]),
+    ];
+    expect(skipNotes(members, null)).toEqual({
+      HISTORY: {
+        short: "Maya would skip historic sites",
+        full: "Maya would skip this. Ken loves it.",
+      },
+    });
+    expect(skipNotes(members, "u1").HISTORY?.full).toBe("You would skip this. Ken loves it.");
+  });
+
+  it("says nothing of love when there is none", () => {
+    const members = [member("u1", null, [{ tag: "BEACH", weight: -2 }]), member("u2", "Ken", [])];
+    expect(skipNotes(members, "u2").BEACH?.full).toBe("Someone would skip this.");
+  });
+
+  it("leaves out food, things nobody skips, and people who haven't answered", () => {
+    expect(
+      skipNotes(
+        [
+          member("u1", "Maya", [
+            { tag: "FOOD", weight: -2 },
+            { tag: "HIKING", weight: 2 },
+          ]),
+          { userId: "u2", name: "Ken", profile: null, trip: null },
+        ],
+        null,
+      ),
+    ).toEqual({});
   });
 });

@@ -41,6 +41,7 @@ export function PlaceField({
   maxLength,
   required = false,
   destination = null,
+  onChange,
 }: {
   /** "destination" offers cities, regions, and countries; "location" anything. */
   kind: PlaceKind;
@@ -52,6 +53,8 @@ export function PlaceField({
   required?: boolean;
   /** For locations: places near the trip's destination come first. */
   destination?: string | null;
+  /** The text, and the suggestion it came from if one was just picked. */
+  onChange?: (value: string, picked: PlaceSuggestion | null) => void;
 }) {
   const suggest = usePlaceSuggestions();
   const input = useRef<HTMLInputElement>(null);
@@ -122,6 +125,7 @@ export function PlaceField({
 
   function handleChange(text: string) {
     setValue(text);
+    onChange?.(text, null);
     setSpot(undefined);
     setActive(-1);
     cancel();
@@ -148,6 +152,7 @@ export function PlaceField({
 
   function pick(suggestion: PlaceSuggestion) {
     setValue(suggestion.value);
+    onChange?.(suggestion.value, suggestion);
     setSpot(suggestion.position);
     close();
   }

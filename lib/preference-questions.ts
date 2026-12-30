@@ -314,7 +314,7 @@ export const PROFILE_QUESTIONS: readonly PreferenceQuestion[] = [
   {
     id: "interests-skip",
     prompt: "What would you rather skip?",
-    hint: "If anyone skips something, it stays off the group's plans.",
+    hint: "Roam points it out when someone plans it.",
     kind: "multi-select",
     target: { kind: "interests", weight: -2 },
     options: INTEREST_OPTIONS,
@@ -369,7 +369,7 @@ const TRIP_INTERESTS_UP: PreferenceQuestion = {
 const TRIP_INTERESTS_DOWN: PreferenceQuestion = {
   id: "trip-interests-down",
   prompt: "Anything you'd skip on this trip?",
-  hint: "If anyone skips something, it stays off the group's plans.",
+  hint: "Roam points it out when someone plans it.",
   kind: "multi-select",
   target: { kind: "tripInterests", weight: -2 },
   options: INTEREST_OPTIONS,

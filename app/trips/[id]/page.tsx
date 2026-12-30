@@ -2,12 +2,13 @@ import { notFound } from "next/navigation";
 
 import { getTripAvailability } from "@/actions/availability";
 import { getBookings } from "@/actions/bookings";
-import { getMyPreferenceStatus } from "@/actions/preferences";
+import { getMyPreferenceStatus, getTripPreferences } from "@/actions/preferences";
 import { getTripById, getTripHeader } from "@/actions/trip";
 import { auth } from "@/auth";
 import { LoadError } from "@/components/LoadError";
 import { TripDashboard } from "@/components/TripDashboard";
 import { arePlaceSuggestionsEnabled } from "@/lib/places";
+import { skipNotes } from "@/lib/preference-summary";
 
 export default async function TripPage({
   params,
@@ -16,10 +17,11 @@ export default async function TripPage({
 }) {
   const { id } = await params;
   // The itinerary tab is the one section that shows the full day plan.
-  const [headerRes, result, bookingsRes] = await Promise.all([
+  const [headerRes, result, bookingsRes, preferencesRes] = await Promise.all([
     getTripHeader(id),
     getTripById(id),
     getBookings(id),
+    getTripPreferences(id),
   ]);
 
   if (!headerRes.success) {
@@ -63,6 +65,7 @@ export default async function TripPage({
       currentUserId={currentUserId}
       // The plan is still worth showing if these fail to load.
       bookings={bookingsRes.success ? bookingsRes.data : []}
+      skipNotes={preferencesRes.success ? skipNotes(preferencesRes.data, currentUserId) : undefined}
       preferencesNudge={preferencesNudge}
       hasMap={arePlaceSuggestionsEnabled()}
     />

@@ -1,11 +1,14 @@
 import {
   INTEREST_LABELS,
+  INTEREST_TAGS,
   profileDefaultFor,
   type PreferenceQuestion,
 } from "@/lib/preference-questions";
-import type { PreferenceConflict } from "@/lib/preferences";
+import { resolveEffectiveProfile, type PreferenceConflict } from "@/lib/preferences";
 import type {
+  ActivityType,
   InterestTag,
+  MemberPreferences,
   PreferenceAnswers,
   TravelProfileSummary,
   TripPreferenceSummary,
@@ -279,6 +282,50 @@ function sideText(
     // "You" takes the plural verb too.
     plural: people.length > 1 || people[0] === "You",
   };
+}
+
+export interface SkipNote {
+  /** "Maya would skip historic sites" */
+  short: string;
+  /** "Maya would skip this. Ken loves it." */
+  full: string;
+}
+
+/** What to say beside a planned activity of each type that someone would skip. */
+export type SkipNotes = Partial<Record<ActivityType, SkipNote>>;
+
+/** Food is left out: everyone has to eat, so it would be under every meal. */
+export function skipNotes(
+  members: Pick<MemberPreferences, "userId" | "name" | "profile" | "trip">[],
+  youId: string | null,
+): SkipNotes {
+  const names = new Map(members.map((m) => [m.userId, m.name ?? "Someone"]));
+  const interests = members.map((m) => ({
+    userId: m.userId,
+    weights: resolveEffectiveProfile(m.profile, m.trip)?.interests ?? [],
+  }));
+  const notes: SkipNotes = {};
+  for (const tag of INTEREST_TAGS) {
+    if (tag === "FOOD") continue;
+    const who = (sign: 1 | -1) =>
+      interests
+        .filter(({ weights }) => weights.some((w) => w.tag === tag && w.weight * sign > 0))
+        .map(({ userId }) => userId);
+    const [keen, against] = [who(1), who(-1)];
+    if (against.length === 0) continue;
+    const skippers = sideText(against, names, youId).text;
+    const fans = keen.length > 0 && sideText(keen, names, youId);
+    notes[tag] = {
+      short: `${skippers} would skip ${INTEREST_LABELS[tag].toLowerCase()}`,
+      full: [
+        `${skippers} would skip this.`,
+        fans && `${fans.text} ${fans.plural ? "love" : "loves"} it.`,
+      ]
+        .filter(Boolean)
+        .join(" "),
+    };
+  }
+  return notes;
 }
 
 /** Who wants what, as in "Maya loves it. You would skip it." */

@@ -39,7 +39,7 @@ test("the location box suggests places, by keyboard and by pointer", async ({
   await page.getByRole("button", { name: /^Add to / }).first().click();
   const dialog = page.getByRole("dialog");
   const location = dialog.getByLabel("Location");
-  const options = dialog.getByRole("option");
+  const options = dialog.getByRole("listbox", { name: "Suggested places" }).getByRole("option");
 
   await location.pressSequentially("pen");
   await expect(dialog.getByText("Searching…")).toBeAttached();

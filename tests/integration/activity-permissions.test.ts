@@ -24,6 +24,21 @@ describe("addActivityToDay", () => {
     expect(await prisma.activity.count({ where: { tripDayId: dayId } })).toBe(1);
   });
 
+  it("keeps the type through an update that doesn't mention it", async () => {
+    const { trip, owner } = await seedTripWithRoles();
+    actAs(owner.id);
+
+    const added = await addActivityToDay(trip.days[0].id, { title: "City walls", type: "HISTORY" });
+    if (!added.success) throw new Error(added.error);
+    expect(added.data.type).toBe("HISTORY");
+
+    const { id } = added.data;
+    expect(await updateActivity(id, { title: "Walls" })).toMatchObject({ data: { type: "HISTORY" } });
+    expect(await updateActivity(id, { title: "Walls", type: "OTHER" })).toMatchObject({
+      data: { type: "OTHER" },
+    });
+  });
+
   it.each([
     ["viewer", READ_ONLY],
     ["outsider", "Trip day not found."],

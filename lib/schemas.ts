@@ -1,5 +1,6 @@
 import { z } from "zod";
 
+import { INTEREST_TAGS } from "@/lib/preference-questions";
 import type {
   ActivityIdeaInput,
   ActivityInput,
@@ -30,6 +31,8 @@ const numeric = z.union([z.number(), z.nan()]);
 /** A longitude and latitude. */
 const spot = z.tuple([z.number().min(-180).max(180), z.number().min(-90).max(90)]);
 
+const ACTIVITY_TYPE_VALUES = [...INTEREST_TAGS, "OTHER"] as const;
+
 export const INVALID_INPUT = "That request wasn't in the expected format.";
 
 export const idSchema = id;
@@ -57,6 +60,7 @@ export const activityInputSchema: z.ZodType<Omit<ActivityInput, "tripDayId">> =
     locationName: text.nullish(),
     locationSpot: spot.nullish(),
     cost: numeric.nullish(),
+    type: z.enum(ACTIVITY_TYPE_VALUES).nullish(),
   });
 
 const splitSchema = z.discriminatedUnion("mode", [
