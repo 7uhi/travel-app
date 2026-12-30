@@ -69,6 +69,9 @@ export function TripMapView({
   const found = onDay.filter(isFound);
   const missing = onDay.filter((place) => !isFound(place));
   const open = found.filter((place) => selected.includes(place.id));
+  const dayNames = days.map(
+    (date) => `${formatWeekday(date, "short")} ${new Date(date).getUTCDate()}`,
+  );
   const links = (places: MapPlace[]) => (
     <PlaceLinks places={places} days={days} destination={destination} />
   );
@@ -90,7 +93,7 @@ export function TripMapView({
             onClick={() => setDay(index)}
             color={dayColor(index)}
           >
-            {formatWeekday(date, "short")} {new Date(date).getUTCDate()}
+            {dayNames[index]}
           </DayButton>
         ))}
       </div>
@@ -107,6 +110,7 @@ export function TripMapView({
           <MapCanvas
             places={found}
             day={day}
+            dayNames={dayNames}
             selected={open}
             onSelect={setSelected}
             onBroken={() => setBroken(true)}

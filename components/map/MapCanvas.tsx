@@ -17,8 +17,12 @@ const styleUrl = (dark: boolean) => `${MAP_TILES_ORIGIN}/styles/${dark ? "fiord"
 
 /** Close enough to see streets, without zooming all the way in on one pin. */
 const MAX_ZOOM = 14;
-/** In pixels, as on the pin below. */
-const PIN_SIZE = 36;
+/**
+ * The room a pin needs, in pixels. A little less than its size below: edges may
+ * overlap, but not enough to cover a number or a day's name.
+ */
+const PIN = { width: 27, height: 27 };
+const DAY_PIN = { width: 60, height: 28 };
 
 /**
  * The map and its pins. The pins are buttons in the page rather than drawn on
@@ -28,13 +32,17 @@ const PIN_SIZE = 36;
 export function MapCanvas({
   places,
   day,
+  dayNames,
   selected,
   onSelect,
   onBroken,
 }: {
   /** In the plan's order. */
   places: FoundPlace[];
+  /** The day shown, or null for all of them, when the pins say which day they're on. */
   day: number | null;
+  /** "Sun 1", for each of the trip's days. */
+  dayNames: string[];
   /** The places in the card; their pin stands out. */
   selected: FoundPlace[];
   onSelect: (ids: string[]) => void;
@@ -105,18 +113,20 @@ export function MapCanvas({
   }, [map, key]);
 
   // Pins that overlap share one until the map is zoomed in further.
+  const allDays = day === null;
   useEffect(() => {
     if (!loaded) return;
     const { map, library } = loaded;
     const shown: FoundPlace[] = JSON.parse(key);
     let markers: Marker[] = [];
     let current = "";
+    const size = allDays ? DAY_PIN : PIN;
     const clear = () => {
       for (const marker of markers) marker.remove();
       markers = [];
     };
     const draw = () => {
-      const groups = groupPins(shown, (position) => map.project(position), PIN_SIZE * 0.75);
+      const groups = groupPins(shown, (position) => map.project(position), size);
       const next = JSON.stringify(groups.map((group) => group.map(({ id }) => id)));
       if (next === current) return;
       current = next;
@@ -136,7 +146,7 @@ export function MapCanvas({
       clear();
       setPins([]);
     };
-  }, [loaded, key]);
+  }, [loaded, key, allDays]);
 
   // High enough to clear the card about the place at the bottom of the map.
   const center = selected.length > 0 ? JSON.stringify(selected[0].position) : null;
@@ -164,6 +174,7 @@ export function MapCanvas({
           <Pin
             group={group}
             day={day}
+            dayNames={dayNames}
             selected={group.some((place) => selected.some(({ id }) => id === place.id))}
             onClick={() => press(group)}
           />,
@@ -188,27 +199,35 @@ function boundsOf(places: FoundPlace[]): [[number, number], [number, number]] {
 function Pin({
   group,
   day,
+  dayNames,
   selected,
   onClick,
 }: {
   group: FoundPlace[];
   day: number | null;
+  dayNames: string[];
   selected: boolean;
   onClick: () => void;
 }) {
   const [first] = group;
   const Icon = first.kind === "ACTIVITY" ? null : BOOKING_ICONS[first.kind];
+  /** The day it's on, when that isn't clear from the day picked above the map. */
+  const dayName = (place: FoundPlace) =>
+    day === null && place.kind === "ACTIVITY" ? dayNames[place.days[0]] : null;
+  const label = dayName(first);
   return (
     <button
       type="button"
       onClick={onClick}
       aria-pressed={selected}
-      aria-label={group.map((place) => place.title).join(", ")}
-      className={`relative flex size-9 items-center justify-center rounded-full border-2 border-card font-display text-base font-bold shadow-md transition-transform focus-visible:outline-3 focus-visible:outline-offset-1 focus-visible:outline-ink aria-pressed:scale-125 ${
+      aria-label={group
+        .map((place) => [dayName(place), place.title].filter(Boolean).join(": "))
+        .join(", ")}
+      className={`relative flex items-center justify-center whitespace-nowrap rounded-full border-2 border-card font-display font-bold shadow-md transition-transform focus-visible:outline-3 focus-visible:outline-offset-1 focus-visible:outline-ink aria-pressed:scale-125 ${label ? "h-8 px-2.5 text-sm" : "size-9 text-base"} ${
         Icon ? "bg-ink text-page" : `${dayColor(day ?? first.days[0])} bg-(--day) text-page`
       }`}
     >
-      {Icon ? <Icon size={17} aria-hidden /> : first.number}
+      {Icon ? <Icon size={17} aria-hidden /> : (label ?? first.number)}
       {group.length > 1 && (
         <span
           aria-hidden

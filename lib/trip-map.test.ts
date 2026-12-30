@@ -106,12 +106,20 @@ describe("groupPins", () => {
   const zoom = (scale: number) => ([x, y]: [number, number]) => ({ x: x * scale, y: y * scale });
   const places = [place("a", [0, 0]), place("b", [9, 0]), place("c", [1, 0]), place("d", [0, 0])];
   const ids = (scale: number) =>
-    groupPins(places, zoom(scale), 10).map((group) => group.map(({ id }) => id));
+    groupPins(places, zoom(scale), { width: 10, height: 10 }).map((group) => group.map(({ id }) => id));
 
   it("puts places under one pin while their pins would overlap", () => {
     expect(ids(1)).toEqual([["a", "b", "c", "d"]]);
     expect(ids(5)).toEqual([["a", "c", "d"], ["b"]]);
     expect(ids(20)).toEqual([["a", "d"], ["b"], ["c"]]);
+  });
+
+  it("lets wide pins sit closer above each other than side by side", () => {
+    const wide = { width: 60, height: 30 };
+    const count = (position: [number, number]) =>
+      groupPins([place("a", [0, 0]), place("b", position)], zoom(1), wide).length;
+    expect(count([30, 0])).toBe(1);
+    expect(count([0, 30])).toBe(2);
   });
 
   it("knows when zooming in won't split a group", () => {
