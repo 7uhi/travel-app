@@ -116,9 +116,12 @@ export function ItineraryList({
       {dialog && (
         <ActivityDialog
           day={dialog.day}
+          days={days}
           activity={dialog.activity}
           currency={currency}
           destination={destination}
+          // A phone shows one day, so it follows the activity there.
+          onMove={(day) => setPicked(days.indexOf(day))}
           onClose={() => setDialog(null)}
         />
       )}

@@ -497,11 +497,13 @@ export async function addActivityToDay(
 /**
  * Updates an activity's fields. Requires OWNER or EDITOR membership on the
  * activity's trip — the itinerary is collaborative, so any editor may change
- * any activity (activities deliberately have no creator column).
+ * any activity (activities deliberately have no creator column). A `tripDayId`
+ * moves it to that day of the same trip; its time keeps the date it is given.
  */
 export async function updateActivity(
   activityId: string,
   data: AddActivityInput,
+  tripDayId?: string,
 ): Promise<ActionResult<Activity>> {
   const userId = await currentUserId();
   if (!userId) return fail("You must be signed in to edit this trip.");
@@ -515,9 +517,17 @@ export async function updateActivity(
     const gate = await activityEditGate(activityId, userId);
     if ("error" in gate) return fail(gate.error);
 
+    if (tripDayId !== undefined) {
+      const day = await prisma.tripDay.findUnique({
+        where: { id: String(tripDayId) },
+        select: { tripId: true },
+      });
+      if (day?.tripId !== gate.tripId) return fail("Trip day not found.");
+    }
+
     const activity = await prisma.activity.update({
       where: { id: activityId },
-      data: parsed,
+      data: { ...parsed, tripDayId },
     });
 
     revalidatePath(`/trips/${gate.tripId}`);
@@ -530,6 +540,13 @@ export async function updateActivity(
     ) {
       // Deleted between the gate check and the update.
       return fail("Activity not found.");
+    }
+    if (
+      error instanceof Prisma.PrismaClientKnownRequestError &&
+      error.code === "P2003"
+    ) {
+      // The day it was moving to was deleted just now.
+      return fail("Trip day not found.");
     }
     return fail("Failed to update activity. Please try again.");
   }

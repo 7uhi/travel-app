@@ -141,6 +141,68 @@ describe("findPlaces", () => {
     expect(urls()[1].searchParams.has("bias")).toBe(false);
   });
 
+  /** Answers the destination, then what is in its area, then what is anywhere. */
+  const answer = (trip: object, nearby: object[], anywhere: object[] = []) =>
+    fetchMock.mockImplementation(async (url) => {
+      const { pathname, searchParams } = new URL(String(url));
+      if (pathname.endsWith("/search")) return Response.json({ results: [trip] });
+      return Response.json({ results: searchParams.has("filter") ? nearby : anywhere });
+    });
+  const osaka = { result_type: "city", country_code: "jp", lat: 34.7, lon: 135.5 };
+  const titles = async (text: string, destination = "Osaka, Japan") =>
+    (await findPlaces(text, destination)).map((s) => s.title);
+
+  it("offers only places a day trip away when one has that name", async () => {
+    answer(
+      osaka,
+      [{ name: "Nara Park Hotel", category: "accommodation.hotel" }, { name: "Nara Park", city: "Nara" }],
+      [{ name: "Nara Park", city: "Lalitpur" }],
+    );
+    expect((await findPlaces("nara park", "Osaka, Japan")).map((s) => s.value)).toEqual([
+      "Nara Park",
+      "Nara Park Hotel",
+    ]);
+    expect(urls()).toHaveLength(2);
+    expect(urls()[1].searchParams.get("filter")).toBe("circle:135.5,34.7,100000");
+  });
+
+  it("puts a sight above the hotels, shops and car parks named after it", async () => {
+    answer(osaka, [
+      { name: "Osaka Castle Hotel", category: "accommodation.hotel" },
+      { name: "Osaka Castle Parking", category: "parking.cars" },
+      { name: "Osaka Castle Park", category: "leisure.park" },
+      { name: "Access Map of Osaka Castle" },
+      { name: "Ōsaka Castle", category: "tourism.sights.castle" },
+    ]);
+    expect(await titles("osaka castle")).toEqual([
+      "Ōsaka Castle",
+      "Osaka Castle Park",
+      "Osaka Castle Hotel",
+      "Osaka Castle Parking",
+    ]);
+    // Half typed, the sight still comes before what is named after it.
+    expect((await titles("osaka cas")).slice(0, 2).toSorted()).toEqual(["Osaka Castle Park", "Ōsaka Castle"]);
+  });
+
+  it("looks further when nothing nearby has that name, and keeps the closest", async () => {
+    answer(
+      osaka,
+      [{ name: "Narita Street" }, { name: "Narita Shop" }, { name: "Narita House" }],
+      [{ name: "Narita Airport" }],
+    );
+    expect(await titles("narita airport")).toEqual(["Narita Street", "Narita Shop", "Narita Airport"]);
+    expect(await findPlaces("narita airport", "Osaka, Japan", undefined, () => false)).toHaveLength(3);
+  });
+
+  it("covers the whole country when the trip goes to a country or region", async () => {
+    for (const result_type of ["country", "state"]) {
+      fetchMock.mockClear();
+      answer({ ...osaka, result_type }, [{ name: "Nara Park" }]);
+      expect(await titles("nara park", "Japan")).toEqual(["Nara Park"]);
+      expect(urls()[1].searchParams.get("filter")).toBe("countrycode:jp");
+    }
+  });
+
   it("fails without revealing the key or the typed text", async () => {
     fetchMock.mockResolvedValue(new Response(null, { status: 429 }));
     await expect(findPlaces("my home", "")).rejects.toThrow(/^Geoapify answered 429$/);

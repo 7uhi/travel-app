@@ -88,6 +88,37 @@ describe("updateActivity", () => {
   });
 });
 
+describe("moving an activity to another day", () => {
+  it("moves it within its trip, and never into another", async () => {
+    const seed = await seedTripWithRoles();
+    const { tripId, date } = seed.trip.days[0];
+    const nextDay = new Date(date.getTime() + 24 * 60 * 60 * 1000);
+    const target =
+      seed.trip.days[1] ?? (await prisma.tripDay.create({ data: { tripId, date: nextDay } }));
+    const activity = await seedActivity(seed.trip.days[0].id);
+    actAs(seed.editor.id);
+
+    expect(await updateActivity(activity.id, { title: "Moved" }, target.id)).toMatchObject({
+      success: true,
+      data: { tripDayId: target.id },
+    });
+    // Without a day it stays where it is.
+    await updateActivity(activity.id, { title: "Still there" });
+
+    const other = await seedTripWithRoles();
+    for (const dayId of [other.trip.days[0].id, "missing-day"]) {
+      expect(await updateActivity(activity.id, { title: "Lost" }, dayId)).toEqual({
+        success: false,
+        error: "Trip day not found.",
+      });
+    }
+    expect(await prisma.activity.findUnique({ where: { id: activity.id } })).toMatchObject({
+      title: "Still there",
+      tripDayId: target.id,
+    });
+  });
+});
+
 describe("deleteActivity", () => {
   it.each(EDITORS)("lets the %s delete an activity", async (role) => {
     const seed = await seedTripWithRoles();

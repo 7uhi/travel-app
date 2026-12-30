@@ -46,6 +46,7 @@ export async function POST(request: Request) {
           query,
           clean(destination, MAX_DESTINATION_LENGTH),
           request.signal,
+          () => takeLookup(userId),
         );
     return Response.json({ suggestions });
   } catch (error) {
