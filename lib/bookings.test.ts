@@ -20,6 +20,8 @@ const booking = (data: Partial<Booking> = {}): Booking => ({
   locationName: null,
   link: null,
   notes: null,
+  cost: null,
+  expenseCents: null,
   isPrivate: false,
   createdBy: null,
   ...data,

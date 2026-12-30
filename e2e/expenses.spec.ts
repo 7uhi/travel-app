@@ -36,7 +36,7 @@ test("the owner sets the budget on Expenses, and the plan doesn't show it", asyn
   const dialog = page.getByRole("dialog", { name: "Trip budget" });
   await dialog.getByLabel("Budget for the whole group").fill("500");
   await dialog.getByRole("button", { name: "Save" }).click();
-  await expect(budget).toContainText("$30 spent of $500");
+  await expect(budget).toHaveText(/Planned\$0Spent\$30Budget\$500/);
 
   await page.goto(`/trips/${trip.id}`);
   await expect(page.getByRole("heading", { level: 1 })).toBeVisible();

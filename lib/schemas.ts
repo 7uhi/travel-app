@@ -79,6 +79,7 @@ export const expenseInputSchema: z.ZodType<ExpenseInput> = z.object({
   category: z.string() as z.ZodType<ExpenseInput["category"]>,
   date: text,
   paidById: id.optional(),
+  bookingId: id.optional(),
   split: splitSchema,
 });
 
@@ -142,6 +143,7 @@ export const bookingInputSchema: z.ZodType<BookingInput> = z.object({
   locationSpot: spot.nullish(),
   link: text.nullish(),
   notes: text.nullish(),
+  cost: numeric.nullish(),
   isPrivate: z.boolean(),
 });
 

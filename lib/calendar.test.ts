@@ -138,6 +138,8 @@ describe("bookings in the calendar", () => {
       locationName: "Rua Augusta 1",
       link: null,
       notes: null,
+      cost: null,
+      expenseCents: null,
       isPrivate: false,
       createdBy: null,
     };

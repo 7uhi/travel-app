@@ -104,8 +104,8 @@ export function EditBudgetButton({
             />
           </Field>
           <p id={hintId} className="text-xs text-stone-600">
-            Roam compares this with the cost of your plans. Leave it empty for
-            no budget.
+            Roam compares this with what your plans and bookings cost and what
+            you&apos;ve spent. Leave it empty for no budget.
           </p>
 
           <FormError message={error} />

@@ -124,6 +124,7 @@ export function ExpenseDialog({
   members,
   currentUserId,
   expense,
+  suggested,
   onClose,
   onSubmit,
 }: {
@@ -136,6 +137,8 @@ export function ExpenseDialog({
   currentUserId: string;
   /** When set, the form is prefilled from this expense (edit mode). */
   expense?: ExpenseWithDetails;
+  /** Fills in part of a new expense, in the trip's currency; 0 leaves the amount empty. */
+  suggested?: { description: string; amountCents: number; category: ExpenseCategory };
   onClose: () => void;
   onSubmit: (data: ExpenseInput) => Promise<ActionResult<unknown>>;
 }) {
@@ -146,7 +149,10 @@ export function ExpenseDialog({
   const unit = currencyUnitCents(currency);
 
   const [mode, setMode] = useState<Mode>(initial?.mode ?? "EQUAL");
-  const [amount, setAmount] = useState(initial?.amount ?? "");
+  const [amount, setAmount] = useState(
+    initial?.amount ??
+      (suggested?.amountCents ? amountInputValue(suggested.amountCents, tripCurrency) : ""),
+  );
   const [date, setDate] = useState(
     initial?.date ?? new Date().toISOString().slice(0, 10),
   );
@@ -300,7 +306,7 @@ export function ExpenseDialog({
             name="description"
             required
             placeholder="Dinner"
-            defaultValue={initial?.description}
+            defaultValue={initial?.description ?? suggested?.description}
             className={inputClass}
             data-autofocus
           />
@@ -374,7 +380,7 @@ export function ExpenseDialog({
           <Field label="Category">
             <select
               name="category"
-              defaultValue={initial?.category}
+              defaultValue={initial?.category ?? suggested?.category}
               className={inputClass}
             >
               {CATEGORY_OPTIONS.map((c) => (

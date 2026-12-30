@@ -81,12 +81,19 @@ export interface ItineraryTotals {
   /** Days with at least one activity. */
   plannedDayCount: number;
   activityCount: number;
-  /** Sum of activity costs, in currency units. */
+  /** What the activities and bookings cost, in currency units. */
   plannedCost: number;
+}
+
+/** A shared booking's cost, and what the expense logged for it came to. */
+export interface BookingCost {
+  cost: number | null;
+  expenseCents: number | null;
 }
 
 export function itineraryTotals(
   days: { activities: { cost: number | null }[] }[],
+  bookings: BookingCost[] = [],
 ): ItineraryTotals {
   let plannedDayCount = 0;
   let activityCount = 0;
@@ -97,6 +104,11 @@ export function itineraryTotals(
     for (const activity of day.activities) {
       plannedCents += Math.round((activity.cost ?? 0) * 100);
     }
+  }
+  for (const { cost, expenseCents } of bookings) {
+    // One cost, not two. The larger, so that neither a deposit nor a price
+    // that went up makes the trip look cheaper than it is.
+    plannedCents += Math.max(Math.round((cost ?? 0) * 100), expenseCents ?? 0);
   }
   return {
     dayCount: days.length,

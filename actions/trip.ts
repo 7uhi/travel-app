@@ -347,6 +347,7 @@ export async function updateTripCurrency(
               },
             },
           },
+          bookings: { where: { ownerId: null }, select: BOOKING_COST_SELECT },
         },
       });
       if (!trip) return "Trip not found.";
@@ -361,9 +362,7 @@ export async function updateTripCurrency(
         totalBudget: trip.totalBudget?.toNumber() ?? null,
         expenses: trip.expenses,
         settlementCents: trip.settlements.map((s) => s.amountCents),
-        plannedCost: trip.days
-          .flatMap((d) => d.activities)
-          .reduce((sum, a) => sum + (a.cost?.toNumber() ?? 0), 0),
+        plannedCost: plannedTotals(trip).plannedCost,
       });
       if (example && options?.relabel !== true) {
         return `This trip already has amounts in ${trip.currency}. Switching to ${currency} relabels them without converting, so it has to be confirmed first.`;
@@ -643,7 +642,7 @@ export async function getTripHeader(
         // Other members' private bookings and packing items stay out of the counts.
         bookings: {
           where: { OR: [{ ownerId: null }, { ownerId: userId }] },
-          select: { type: true },
+          select: { type: true, ownerId: true, ...BOOKING_COST_SELECT },
         },
         packingItems: {
           where: { OR: [{ ownerId: null }, { ownerId: userId }] },
@@ -664,13 +663,11 @@ export async function getTripHeader(
     const mine = trip?.members.find((m) => m.userId === userId);
     if (!trip || !mine) return fail("Trip not found.");
 
-    const totals = itineraryTotals(
-      trip.days.map((day) => ({
-        activities: day.activities.map((a) => ({
-          cost: a.cost?.toNumber() ?? null,
-        })),
-      })),
-    );
+    // A private booking's cost is its owner's, not part of the group's budget.
+    const totals = plannedTotals({
+      days: trip.days,
+      bookings: trip.bookings.filter((b) => b.ownerId === null),
+    });
 
     const balances = roundBalances(
       computeBalances({ expenses: trip.expenses, settlements: trip.settlements }),
@@ -1081,6 +1078,27 @@ function revalidateTrip(tripId: string): void {
   for (const section of TRIP_SECTIONS) {
     revalidatePath(`/trips/${tripId}${section}`);
   }
+}
+
+const BOOKING_COST_SELECT = {
+  cost: true,
+  expense: { select: { amountCents: true } },
+} satisfies Prisma.BookingSelect;
+
+/** itineraryTotals from database rows. */
+function plannedTotals(trip: {
+  days: { activities: { cost: Prisma.Decimal | null }[] }[];
+  bookings: { cost: Prisma.Decimal | null; expense: { amountCents: number } | null }[];
+}) {
+  return itineraryTotals(
+    trip.days.map((day) => ({
+      activities: day.activities.map((a) => ({ cost: a.cost?.toNumber() ?? null })),
+    })),
+    trip.bookings.map((b) => ({
+      cost: b.cost?.toNumber() ?? null,
+      expenseCents: b.expense?.amountCents ?? null,
+    })),
+  );
 }
 
 /**

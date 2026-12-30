@@ -3,9 +3,11 @@
 import { useState } from "react";
 import { Copy, ExternalLink, Lock, MapPin, Pencil } from "lucide-react";
 
+import { BookingCost } from "@/components/bookings/BookingCost";
 import { BookingDialog } from "@/components/bookings/BookingDialog";
 import { BOOKING_ICONS } from "@/components/bookings/icons";
 import { JourneyRoute } from "@/components/bookings/JourneyRoute";
+import type { Member } from "@/components/expenses/ExpenseDialog";
 import { BOOKING_TYPES, bookingMoments, isJourney } from "@/lib/bookings";
 import { formatDayDate } from "@/lib/format";
 import { linkLabel } from "@/lib/links";
@@ -15,11 +17,16 @@ import type { Booking } from "@/types";
 export function BookingCard({
   booking,
   destination,
+  currency,
+  members,
   currentUserId,
   canEdit,
 }: {
   booking: Booking;
   destination: string | null;
+  /** The trip's. */
+  currency: string;
+  members: Member[];
   currentUserId: string | null;
   /** Whether this person may edit the trip; anyone may edit their private bookings. */
   canEdit: boolean;
@@ -70,6 +77,14 @@ export function BookingCard({
           )}
 
           {booking.confirmationCode && <ConfirmationCode code={booking.confirmationCode} />}
+
+          <BookingCost
+            booking={booking}
+            currency={currency}
+            members={members}
+            currentUserId={currentUserId}
+            canEdit={canEdit}
+          />
 
           {(booking.locationName || booking.link) && (
             <p className="mt-2 flex flex-wrap items-center gap-x-4 gap-y-1 text-xs">
@@ -126,6 +141,7 @@ export function BookingCard({
           tripId={booking.tripId}
           booking={booking}
           destination={destination}
+          currency={currency}
           canShare={canEdit}
           canHide={booking.isPrivate || booking.createdBy?.id === currentUserId}
           onClose={() => setEditOpen(false)}

@@ -209,6 +209,8 @@ function booking(id: string, data: Partial<Booking> & Pick<Booking, "type" | "ti
     locationName: null,
     link: null,
     notes: null,
+    cost: null,
+    expenseCents: null,
     isPrivate: false,
     createdBy: null,
     ...data,

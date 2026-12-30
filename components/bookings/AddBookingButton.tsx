@@ -9,10 +9,12 @@ import { BookingDialog } from "@/components/bookings/BookingDialog";
 export function AddBookingButton({
   tripId,
   destination,
+  currency,
   canEdit,
 }: {
   tripId: string;
   destination: string | null;
+  currency: string;
   canEdit: boolean;
 }) {
   const [open, setOpen] = useState(false);
@@ -31,6 +33,7 @@ export function AddBookingButton({
           tripId={tripId}
           booking={null}
           destination={destination}
+          currency={currency}
           canShare={canEdit}
           canHide
           onClose={() => setOpen(false)}
