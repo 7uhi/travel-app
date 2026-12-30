@@ -59,6 +59,12 @@ export default async function AccountPage() {
             <p className="truncate font-medium">{name ?? email}</p>
             {name && <p className="truncate text-sm text-stone-600">{email}</p>}
           </div>
+          <Link
+            href="/account/name?next=/account"
+            className="ml-auto shrink-0 text-sm font-medium text-pine underline-offset-2 hover:underline"
+          >
+            Change name
+          </Link>
         </div>
         <div className="mt-6 flex flex-wrap items-center gap-3">
           <form
@@ -94,8 +100,8 @@ export default async function AccountPage() {
           Delete account
         </h2>
         <p className="mt-2 text-sm text-stone-600">
-          Your name, email, photo, travel profile, and Google sign-in link are
-          erased, and you&apos;re signed out on every device. Expenses and
+          Your name, email, photo, travel profile, and any Google sign-in link
+          are erased, and you&apos;re signed out on every device. Expenses and
           repayments you were part of stay on their trips so everyone else&apos;s
           balances still add up — they&apos;ll show you as “{DELETED_USER_NAME}”,
           as will ideas you suggested.

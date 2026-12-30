@@ -1,17 +1,17 @@
 import type { Prisma } from "@/generated/prisma/client";
+import { sendEmail, type EmailContent } from "@/lib/email";
 import { leadingOptions } from "@/lib/polls";
 import { prisma } from "@/lib/prisma";
 import type { ReminderConfig } from "@/lib/reminders/config";
-import { renderEmail, type EmailContent } from "@/lib/reminders/email";
+import { renderEmail } from "@/lib/reminders/email";
 import { planTrip, urgency, type EmailItem } from "@/lib/reminders/plan";
 import { unsubscribeQuery } from "@/lib/reminders/unsubscribe";
 import { reportError } from "@/lib/report-error";
 
-/** Resend's free plan sends 100 a day; the rest is left for other mail. */
-const MAX_EMAILS_PER_RUN = 90;
+/** Resend's free plan sends 100 a day; sign-in codes get the other half. */
+const MAX_EMAILS_PER_RUN = 50;
 /** Stop starting new sends well before the function's own limit. */
 const RUN_BUDGET_MS = 90_000;
-const SEND_TIMEOUT_MS = 10_000;
 /** Resend accepts 10 requests a second. */
 const PAUSE_MS = 150;
 
@@ -249,24 +249,17 @@ async function deliver(
 ): Promise<"sent" | "refused" | "limited" | "unknown"> {
   let response: Response;
   try {
-    response = await fetch("https://api.resend.com/emails", {
-      method: "POST",
+    response = await sendEmail({
+      apiKey: config.apiKey,
+      idempotencyKey: `trips-${recipient.id}-${today.toISOString().slice(0, 10)}`,
+      from: config.from,
+      to: [recipient.email],
+      ...content,
       headers: {
-        Authorization: `Bearer ${config.apiKey}`,
-        "Content-Type": "application/json",
-        "Idempotency-Key": `trips-${recipient.id}-${today.toISOString().slice(0, 10)}`,
+        // Gives mail apps their own unsubscribe button (RFC 8058).
+        "List-Unsubscribe": `<${config.appUrl}/api/unsubscribe?${unsubscribe}>`,
+        "List-Unsubscribe-Post": "List-Unsubscribe=One-Click",
       },
-      body: JSON.stringify({
-        from: config.from,
-        to: [recipient.email],
-        ...content,
-        headers: {
-          // Gives mail apps their own unsubscribe button (RFC 8058).
-          "List-Unsubscribe": `<${config.appUrl}/api/unsubscribe?${unsubscribe}>`,
-          "List-Unsubscribe-Post": "List-Unsubscribe=One-Click",
-        },
-      }),
-      signal: AbortSignal.timeout(SEND_TIMEOUT_MS),
     });
   } catch (error) {
     reportError("sendReminder", error);

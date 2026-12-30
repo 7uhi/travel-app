@@ -1,8 +1,12 @@
 import Link from "next/link";
+import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 
 import { auth, signIn } from "@/auth";
+import { EmailSignIn } from "@/components/signin/EmailSignIn";
 import { signInReturnPath } from "@/lib/navigation";
+import { isEmailSignInEnabled, pendingSignInEmail } from "@/lib/sign-in-code";
+import { SIGN_IN_COOKIE } from "@/lib/sign-in-cookie";
 
 export const metadata = { title: "Sign in" };
 
@@ -23,6 +27,10 @@ export default async function SignInPage({
   const returnTo = signInReturnPath(callbackUrl);
   if (session?.user) redirect(returnTo);
 
+  const byEmail = isEmailSignInEnabled();
+  const pendingEmail = byEmail
+    ? await pendingSignInEmail((await cookies()).get(SIGN_IN_COOKIE)?.value)
+    : null;
   const invited = returnTo.startsWith("/invite/");
 
   return (
@@ -63,12 +71,20 @@ export default async function SignInPage({
         >
           <button
             type="submit"
-            className="rounded-full bg-pine px-5 py-2.5 text-sm font-medium text-white transition-colors hover:bg-pine-dark"
+            className="w-full rounded-full bg-pine px-5 py-2.5 text-sm font-medium text-white transition-colors hover:bg-pine-dark"
           >
             Sign in with Google
           </button>
         </form>
-        <p className="mt-3 text-xs text-stone-500">
+        {byEmail && (
+          <>
+            <p className="my-5 flex items-center gap-3 text-xs text-stone-500 before:h-px before:flex-1 before:bg-stone-200 after:h-px after:flex-1 after:bg-stone-200">
+              or
+            </p>
+            <EmailSignIn pendingEmail={pendingEmail} returnTo={returnTo} />
+          </>
+        )}
+        <p className="mt-5 text-xs text-stone-500">
           By signing in, you agree to the{" "}
           <Link href="/terms" className="underline underline-offset-2 hover:text-ink">
             Terms

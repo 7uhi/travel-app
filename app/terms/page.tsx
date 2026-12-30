@@ -23,9 +23,9 @@ export default function TermsPage() {
       <p>
         You must be at least {MINIMUM_AGE}. If you&apos;re under 18, or under
         the age of majority where you live, a parent or guardian must agree to
-        these terms for you. You sign in with a Google account, and you&apos;re
-        responsible for what happens under your account, so keep that Google
-        account secure.
+        these terms for you. You sign in with a Google account or a code we email
+        you, and you&apos;re responsible for what happens under your account, so
+        keep that Google or email account secure.
       </p>
 
       <h2>Your content</h2>

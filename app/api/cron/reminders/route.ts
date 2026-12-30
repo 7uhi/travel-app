@@ -2,6 +2,7 @@ import { createHash, timingSafeEqual } from "node:crypto";
 
 import { reminderConfig } from "@/lib/reminders/config";
 import { sendReminders } from "@/lib/reminders/send";
+import { deleteOldSignInCodes } from "@/lib/sign-in-code";
 
 export const maxDuration = 120;
 
@@ -14,6 +15,8 @@ export async function GET(request: Request) {
   if (!secret || !timingSafeEqual(digest(given), digest(`Bearer ${secret}`))) {
     return new Response("Unauthorized", { status: 401 });
   }
+
+  await deleteOldSignInCodes();
 
   const config = reminderConfig();
   if (!config) return Response.json({ off: true });

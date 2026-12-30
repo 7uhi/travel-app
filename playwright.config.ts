@@ -1,6 +1,6 @@
 import { defineConfig, devices } from "@playwright/test";
 
-import { AUTH_SECRET, BASE_URL, DATABASE_URL, PORT } from "./e2e/env";
+import { AUTH_SECRET, BASE_URL, DATABASE_URL, MAILBOX_PORT, MAILBOX_URL, PORT } from "./e2e/env";
 
 const isCI = Boolean(process.env.CI);
 const start = `npm start -- --port ${PORT}`;
@@ -42,32 +42,41 @@ export default defineConfig({
       },
     },
   ],
-  webServer: {
-    // CI runs `next build` in its own step; locally, build first so the run covers the current code.
-    command: isCI ? start : `npm run build && ${start}`,
-    url: BASE_URL,
-    reuseExistingServer: !isCI,
-    timeout: 300_000,
-    env: {
-      AUTH_SECRET,
-      AUTH_TRUST_HOST: "true",
-      AUTH_URL: BASE_URL,
-      DATABASE_URL,
-      // Locally the build runs inside this command, so this reaches the
-      // statically rendered /privacy and /terms; CI sets it for its build step.
-      CONTACT_EMAIL: process.env.CONTACT_EMAIL ?? "privacy@example.com",
-      // Turns place suggestions on; e2e/fixtures.ts answers the lookups, so
-      // nothing reaches Geoapify.
-      GEOAPIFY_API_KEY: "e2e",
-      // Offers the trip-email setting. Nothing is sent: the daily run refuses
-      // every call without a CRON_SECRET.
-      EMAIL_REMINDERS: "everyone",
-      RESEND_API_KEY: "e2e",
-      EMAIL_FROM: "Roam <reminders@example.test>",
-      APP_URL: BASE_URL,
-      // Off unless the run explicitly enables the mock preview, e.g.
-      // AI_SUGGESTIONS_ENABLED=1 npm run test:e2e -- e2e/ai-suggestions.spec.ts
-      AI_SUGGESTIONS_ENABLED: process.env.AI_SUGGESTIONS_ENABLED ?? "0",
+  webServer: [
+    {
+      command: `node e2e/mailbox.mjs ${MAILBOX_PORT}`,
+      url: MAILBOX_URL,
+      reuseExistingServer: !isCI,
     },
-  },
+    {
+      // CI runs `next build` in its own step; locally, build first so the run covers the current code.
+      command: isCI ? start : `npm run build && ${start}`,
+      url: BASE_URL,
+      reuseExistingServer: !isCI,
+      timeout: 300_000,
+      env: {
+        AUTH_SECRET,
+        AUTH_TRUST_HOST: "true",
+        AUTH_URL: BASE_URL,
+        DATABASE_URL,
+        // Locally the build runs inside this command, so this reaches the
+        // statically rendered /privacy and /terms; CI sets it for its build step.
+        CONTACT_EMAIL: process.env.CONTACT_EMAIL ?? "privacy@example.com",
+        // Turns place suggestions on; e2e/fixtures.ts answers the lookups, so
+        // nothing reaches Geoapify.
+        GEOAPIFY_API_KEY: "e2e",
+        // Offers the trip-email setting. Nothing is sent: the daily run refuses
+        // every call without a CRON_SECRET.
+        EMAIL_REMINDERS: "everyone",
+        RESEND_API_KEY: "e2e",
+        // Sign-in codes go to e2e/mailbox.mjs instead of Resend.
+        RESEND_BASE_URL: MAILBOX_URL,
+        EMAIL_FROM: "Roam <reminders@example.test>",
+        APP_URL: BASE_URL,
+        // Off unless the run explicitly enables the mock preview, e.g.
+        // AI_SUGGESTIONS_ENABLED=1 npm run test:e2e -- e2e/ai-suggestions.spec.ts
+        AI_SUGGESTIONS_ENABLED: process.env.AI_SUGGESTIONS_ENABLED ?? "0",
+      },
+    },
+  ],
 });

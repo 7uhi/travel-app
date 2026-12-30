@@ -2,6 +2,7 @@ import { redirect } from "next/navigation";
 
 import { auth } from "@/auth";
 import { PlaceSuggestionsProvider } from "@/components/PlaceSuggestions";
+import { nameStepPath } from "@/lib/navigation";
 import { arePlaceSuggestionsEnabled } from "@/lib/places";
 
 /**
@@ -16,6 +17,7 @@ export default async function TripsLayout({
 }) {
   const session = await auth();
   if (!session?.user) redirect("/signin?callbackUrl=/trips");
+  if (!session.user.name) redirect(nameStepPath("/trips"));
   return (
     <PlaceSuggestionsProvider enabled={arePlaceSuggestionsEnabled()}>
       {children}
