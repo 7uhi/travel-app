@@ -13,7 +13,7 @@ import {
   primaryButtonClass,
   secondaryButtonClass,
 } from "@/components/ui/form";
-import { PlaceField } from "@/components/ui/PlaceField";
+import { PlaceField, pickedSpot } from "@/components/ui/PlaceField";
 import { SegmentedControl } from "@/components/ui/SegmentedControl";
 import { BOOKING_TYPES, isJourney } from "@/lib/bookings";
 import type { Booking, BookingInput, BookingType } from "@/types";
@@ -77,6 +77,7 @@ export function BookingDialog({
       fromPlace: text("fromPlace"),
       toPlace: text("toPlace"),
       locationName: text("locationName"),
+      locationSpot: pickedSpot(form, "locationName"),
       link: text("link"),
       notes: text("notes"),
       isPrivate,

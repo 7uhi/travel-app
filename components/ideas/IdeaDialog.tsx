@@ -19,7 +19,7 @@ import {
   primaryButtonClass,
   secondaryButtonClass,
 } from "@/components/ui/form";
-import { PlaceField } from "@/components/ui/PlaceField";
+import { PlaceField, pickedSpot } from "@/components/ui/PlaceField";
 import type { ActivityIdeaWithVotes } from "@/types";
 
 /**
@@ -62,6 +62,7 @@ export function IdeaDialog({
         title: String(formData.get("title") ?? ""),
         description: text("description"),
         locationName: text("locationName"),
+        locationSpot: pickedSpot(formData, "locationName"),
         link: text("link"),
         estimatedCost: num("estimatedCost"),
       };

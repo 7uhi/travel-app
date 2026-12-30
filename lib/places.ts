@@ -89,24 +89,30 @@ async function lookUp(
   return body.results ?? [];
 }
 
-/** Ranks places near the destination first; without a match, nothing is favored. */
-async function destinationBias(
-  destination: string,
-): Promise<Record<string, string>> {
-  if (!destination) return {};
+type Position = [longitude: number, latitude: number];
+
+const positionOf = ({ lat, lon }: GeoapifyResult): Position | null =>
+  lat === undefined || lon === undefined ? null : [lon, lat];
+
+/** Where the trip goes, or null when that can't be found. */
+async function locateDestination(destination: string): Promise<Position | null> {
+  if (!destination) return null;
   try {
     const [match] = await lookUp(
       "search",
       { text: destination, limit: "1" },
       { next: { revalidate: DESTINATION_CACHE_SECONDS } },
     );
-    if (match?.lat === undefined || match.lon === undefined) return {};
-    return { bias: `proximity:${match.lon},${match.lat}` };
+    return match ? positionOf(match) : null;
   } catch {
     // Only the order gets worse. If Geoapify is down, the search itself fails.
-    return {};
+    return null;
   }
 }
+
+/** Ranks places near this position first; without one, nothing is favored. */
+const biasTo = (position: Position | null): Record<string, string> =>
+  position ? { bias: `proximity:${position.join()}` } : {};
 
 /** Up to four places matching `text`. Throws when Geoapify can't be reached. */
 export async function findPlaces(
@@ -114,10 +120,10 @@ export async function findPlaces(
   destination: string,
   signal?: AbortSignal,
 ): Promise<PlaceSuggestion[]> {
-  const bias = await destinationBias(destination);
+  const near = await locateDestination(destination);
   const results = await lookUp(
     "autocomplete",
-    { text, limit: String(LIMIT), ...bias },
+    { text, limit: String(LIMIT), ...biasTo(near) },
     { signal },
   );
   return toSuggestions(results);
@@ -136,9 +142,9 @@ export const LOCATE_LOOKUPS = 2;
 export async function locatePlace(
   text: string,
   destination: string,
-): Promise<[number, number] | null> {
-  const bias = await destinationBias(destination);
-  const [match] = await lookUp("search", { text, limit: "1", ...bias });
+): Promise<Position | null> {
+  const near = await locateDestination(destination);
+  const [match] = await lookUp("search", { text, limit: "1", ...biasTo(near) });
   const { confidence = 1, match_type = "" } = match?.rank ?? {};
   // It knew the city or country but not the place, so the spot is just the
   // middle of town. Asking for the city itself is a full match.
@@ -152,26 +158,53 @@ export async function locatePlace(
   // Minato") that the suggestions know. So ask those for the name alone, as
   // someone typing it would, and take only the place the text describes.
   const name = text.split(",")[0].trim();
-  const named = await lookUp("autocomplete", { text: name, limit: "10", ...bias });
-  const place = named.find((result) => isDescribedBy(result, text));
+  const named = await lookUp("autocomplete", { text: name, limit: "10", ...biasTo(near) });
+  const place = named.find((result) => isDescribedBy(result, text, destination, near));
   return place ? positionOf(place) : null;
 }
 
-const positionOf = ({ lat, lon }: GeoapifyResult): [number, number] | null =>
-  lat === undefined || lon === undefined ? null : [lon, lat];
+/** Far enough for a day trip, near enough to not be a namesake elsewhere. */
+const NEARBY_KM = 100;
 
-/** Whether `text` is this place's name, alone or followed by where it is. */
-function isDescribedBy(result: GeoapifyResult, text: string): boolean {
+/**
+ * Whether `text` is this place's name, alone or followed by where it is. The
+ * trip's destination after a name (placeQuery in lib/maps.ts) is only a hint,
+ * and people write it their own way ("Washington D.C."), so then the place can
+ * be near it, or have its city in its name as the suggestions save it.
+ */
+function isDescribedBy(
+  result: GeoapifyResult,
+  text: string,
+  destination: string,
+  near: Position | null,
+): boolean {
   const title = plain((result.name || result.address_line1)?.trim() ?? "");
   const wanted = plain(text.trim());
   if (!title) return false;
   if (wanted === title) return true;
   if (!wanted.startsWith(`${title},`)) return false;
-  const area = wanted.slice(title.length + 1).split(",")[0].trim();
+
+  const rest = wanted.slice(title.length + 1).trim();
   const { city, county, state, country, address_line2 } = result;
+  if (rest === plain(destination.trim())) {
+    const position = positionOf(result);
+    if (near && position && distanceKm(near, position) <= NEARBY_KM) return true;
+    if (city && title.includes(plain(city))) return true;
+  }
+  const area = rest.split(",")[0].trim();
   const around = [city, county, state, country, ...(address_line2?.split(",") ?? [])];
   // Whole words, because a postcode can stand before the city.
   return around.some((part) => part && ` ${plain(part.trim())} `.includes(` ${area} `));
+}
+
+function distanceKm([lonA, latA]: Position, [lonB, latB]: Position): number {
+  const radians = Math.PI / 180;
+  const haversine =
+    Math.sin(((latB - latA) * radians) / 2) ** 2 +
+    Math.cos(latA * radians) *
+      Math.cos(latB * radians) *
+      Math.sin(((lonB - lonA) * radians) / 2) ** 2;
+  return 2 * 6371 * Math.asin(Math.sqrt(haversine));
 }
 
 /** Requests one destination search makes. */
@@ -256,7 +289,7 @@ export function toSuggestions(results: GeoapifyResult[]): PlaceSuggestion[] {
         : title;
     const value =
       full.length <= MAX_PLACE_LENGTH ? full : title.slice(0, MAX_PLACE_LENGTH);
-    suggestions.push({ value, title, detail });
+    suggestions.push({ value, title, detail, position: positionOf(result) ?? undefined });
   }
   return suggestions;
 }

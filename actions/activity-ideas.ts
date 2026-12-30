@@ -16,6 +16,7 @@ import {
   promoteIdeaInputSchema,
 } from "@/lib/schemas";
 import { currentUserId } from "@/lib/session";
+import { pickedSpot } from "@/lib/trip-map";
 import type { ActivityIdeaInput, ActivityIdeaWithVotes } from "@/types";
 
 export type { ActivityIdeaInput };
@@ -269,6 +270,9 @@ export async function promoteIdea(
         tripId: true,
         description: true,
         locationName: true,
+        latitude: true,
+        longitude: true,
+        mapQuery: true,
         estimatedCost: true,
         trip: {
           select: { members: { where: { userId }, select: { role: true } } },
@@ -297,6 +301,9 @@ export async function promoteIdea(
           time,
           description: idea.description,
           locationName: idea.locationName,
+          latitude: idea.latitude,
+          longitude: idea.longitude,
+          mapQuery: idea.mapQuery,
           cost: idea.estimatedCost,
           tripDayId,
         },
@@ -330,13 +337,13 @@ export async function promoteIdea(
 
 /** Validates ActivityIdeaInput and normalizes it for Prisma writes. */
 function parseIdeaFields(input: ActivityIdeaInput):
-  | {
+  | ({
       title: string;
       description: string | null;
       locationName: string | null;
       link: string | null;
       estimatedCost: number | null;
-    }
+    } & ReturnType<typeof pickedSpot>)
   | { error: string } {
   const data = parseInput(activityIdeaInputSchema, input);
   if (!data) return { error: INVALID_INPUT };
@@ -376,6 +383,7 @@ function parseIdeaFields(input: ActivityIdeaInput):
     locationName,
     link: parsedLink.link,
     estimatedCost: data.estimatedCost ?? null,
+    ...pickedSpot(locationName, data.locationSpot),
   };
 }
 

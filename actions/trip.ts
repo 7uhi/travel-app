@@ -47,6 +47,7 @@ import {
 } from "@/lib/schemas";
 import { currentUserId } from "@/lib/session";
 import { itineraryTotals } from "@/lib/trip-header";
+import { pickedSpot } from "@/lib/trip-map";
 import type {
   Activity,
   ActivityInput,
@@ -1072,13 +1073,13 @@ function parseBudget(value: unknown): number | null | { error: string } {
 
 /** Validates AddActivityInput and normalizes it for Prisma writes. */
 function parseActivityFields(input: unknown):
-  | {
+  | ({
       title: string;
       description: string | null;
       time: Date | null;
       locationName: string | null;
       cost: number | null;
-    }
+    } & ReturnType<typeof pickedSpot>)
   | { error: string } {
   const data = parseInput(activityInputSchema, input);
   if (!data) return { error: INVALID_INPUT };
@@ -1112,7 +1113,8 @@ function parseActivityFields(input: unknown):
     return { error: "Cost must be a non-negative number." };
   }
 
-  return { title, description, time, locationName, cost };
+  const spot = pickedSpot(locationName, data.locationSpot);
+  return { title, description, time, locationName, cost, ...spot };
 }
 
 /**

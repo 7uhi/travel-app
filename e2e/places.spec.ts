@@ -23,7 +23,7 @@ test("the location box suggests places, by keyboard and by pointer", async ({
     await route.fulfill({
       json: {
         suggestions: [
-          { value: "Pena Palace, Sintra", title: "Pena Palace", detail: "2710-609 Sintra, Portugal" },
+          { value: "Pena Palace, Sintra", title: "Pena Palace", detail: "2710-609 Sintra, Portugal", position: [-9.3906, 38.7876] },
           { value: "Pena Park, Sintra", title: "Pena Park", detail: "Sintra, Portugal" },
           { value: "Pena Chapel, Sintra", title: "Pena Chapel", detail: "Sintra, Portugal" },
           { value: "Pena Gate, Sintra", title: "Pena Gate", detail: "Sintra, Portugal" },
@@ -63,6 +63,9 @@ test("the location box suggests places, by keyboard and by pointer", async ({
   await dialog.getByLabel("Title").fill("Palace visit");
   await dialog.getByRole("button", { name: "Add activity" }).click();
   await expect(page.getByRole("link", { name: /Pena Palace, Sintra/ })).toBeVisible();
+  // The map gets the very place that was picked.
+  const activity = await db.activity.findFirstOrThrow({ where: { title: "Palace visit" } });
+  expect([activity.longitude, activity.latitude]).toEqual([-9.3906, 38.7876]);
 
   // The idea dialog shows a full list uncut too.
   await page.goto(`/trips/${trip.id}/ideas`);

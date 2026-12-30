@@ -11,7 +11,10 @@ interface Located {
   locationName: string | null;
   latitude: number | null;
   longitude: number | null;
-  /** Null until the first lookup. A spot from other text is out of date. */
+  /**
+   * Null until the first lookup. For a place picked from the suggestions it's
+   * the location itself. A spot from other text is out of date.
+   */
   mapQuery: string | null;
 }
 
@@ -24,6 +27,12 @@ export interface MapSource {
     startTime: string | null;
     endDate: Date | null;
   })[];
+}
+
+/** The columns to save with a location that may have been picked from the suggestions. */
+export function pickedSpot(locationName: string | null, spot?: [number, number] | null) {
+  if (!locationName || !spot) return {};
+  return { longitude: spot[0], latitude: spot[1], mapQuery: locationName };
 }
 
 /** A place on the map, with the text to find it by. */
@@ -42,8 +51,10 @@ export function mapRows({ destination, days, bookings }: MapSource): Row[] {
   ) => {
     if (!row.locationName) return;
     const query = placeQuery(row.locationName, destination);
-    const current = row.mapQuery === query;
     const { latitude, longitude } = row;
+    // A picked place stays where it is, whatever the trip's destination.
+    const current =
+      row.mapQuery === query || (row.mapQuery === row.locationName && latitude !== null);
     rows.push({
       ...rest,
       id: row.id,

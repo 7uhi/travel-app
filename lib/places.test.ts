@@ -75,10 +75,15 @@ describe("toSuggestions", () => {
   it("saves a place with its city, so a maps search can find it", () => {
     expect(
       toSuggestions([
-        { name: "Pena Palace", city: "Sintra", address_line2: "2710-609 Sintra, Portugal" },
+        { name: "Pena Palace", city: "Sintra", address_line2: "2710-609 Sintra, Portugal", lat: 38.8, lon: -9.4 },
       ]),
     ).toEqual([
-      { value: "Pena Palace, Sintra", title: "Pena Palace", detail: "2710-609 Sintra, Portugal" },
+      {
+        value: "Pena Palace, Sintra",
+        title: "Pena Palace",
+        detail: "2710-609 Sintra, Portugal",
+        position: [-9.4, 38.8],
+      },
     ]);
   });
 
@@ -182,6 +187,45 @@ describe("locatePlace", () => {
     for (const text of ["tokyo tower", "Tokyo Tower, Minato, Tokyo", "Tokyo Tower, Japan"]) {
       expect(await locatePlace(text, "")).toEqual([139.7454, 35.6586]);
     }
+  });
+
+  describe("when only the trip says where", () => {
+    const monument = {
+      name: "Washington Monument",
+      city: "Washington",
+      state: "District of Columbia",
+      country: "United States",
+      lat: 38.8895,
+      lon: -77.0353,
+    };
+    /** The destination is a search too, so it gets an answer of its own. */
+    const onTrip = (destination: object, suggested: object[]) =>
+      vi.stubGlobal(
+        "fetch",
+        vi.fn<typeof fetch>(async (url) => {
+          const { pathname, searchParams } = new URL(String(url));
+          if (pathname.endsWith("/autocomplete")) return Response.json({ results: suggested });
+          const isDestination = !searchParams.has("bias");
+          return Response.json({ results: isDestination ? [destination] : [minato] });
+        }),
+      );
+    const dc = { lat: 38.895, lon: -77.0366 };
+    const tokyo = { lat: 35.6769, lon: 139.7639 };
+
+    it("takes a place near the destination, however that is written", async () => {
+      const house = { ...monument, name: "White House", lat: 38.8977, lon: -77.0365 };
+      onTrip(dc, [monument, house]);
+      const dcText = "Washington D.C.";
+      expect(await locatePlace(`Washington Monument, ${dcText}`, dcText)).toEqual([-77.0353, 38.8895]);
+      expect(await locatePlace(`White House, ${dcText}`, dcText)).toEqual([-77.0365, 38.8977]);
+    });
+
+    it("takes a far one only if its name says its city", async () => {
+      const diner = { ...monument, name: "White House", lat: 38.8977, lon: -77.0365 };
+      onTrip(tokyo, [monument, diner]);
+      expect(await locatePlace("Washington Monument, Tokyo, Japan", "Tokyo, Japan")).toEqual([-77.0353, 38.8895]);
+      expect(await locatePlace("White House, Tokyo, Japan", "Tokyo, Japan")).toBeNull();
+    });
   });
 
   it("leaves out a place with that name somewhere else, or with another name", async () => {
