@@ -1,6 +1,8 @@
 import type { Metadata, Viewport } from "next";
 import { Figtree, Gabarito } from "next/font/google";
 
+import { STARTUP_IMAGES } from "@/lib/startup-images";
+
 import "./globals.css";
 
 const gabarito = Gabarito({
@@ -21,7 +23,11 @@ export const metadata: Metadata = {
     capable: true,
     title: "Roam",
     statusBarStyle: "default",
+    startupImage: STARTUP_IMAGES.map(({ file, media }) => ({ url: `/startup/${file}`, media })),
   },
+  // Next only writes the name without "apple-", and iPhones can skip the
+  // startup image without this one.
+  other: { "apple-mobile-web-app-capable": "yes" },
 };
 
 // Android shrinks the layout for the keyboard, so dialogs stay reachable.

@@ -1,6 +1,8 @@
 import type { MetadataRoute } from "next";
 
-/** Installs Roam as a full-screen app. Cream matches the page background. */
+import { STARTUP_BACKGROUND } from "@/lib/startup-images";
+
+/** Installs Roam as a full-screen app. */
 export default function manifest(): MetadataRoute.Manifest {
   return {
     id: "/",
@@ -11,7 +13,8 @@ export default function manifest(): MetadataRoute.Manifest {
     start_url: "/?source=pwa",
     scope: "/",
     display: "standalone",
-    background_color: "#ffffff",
+    // Behind the icon while the app opens on Android, the same as on an iPhone.
+    background_color: STARTUP_BACKGROUND,
     theme_color: "#ffffff",
     icons: [
       { src: "/icons/icon-192.png", sizes: "192x192", type: "image/png" },

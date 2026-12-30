@@ -9,6 +9,21 @@ const { auth } = NextAuth(authConfig);
 
 export default auth;
 
+/**
+ * Skips what the app fetches ahead of a tap. The answer to each request that
+ * comes through here renews the session cookie, so one still on its way when
+ * someone signs out would sign them back in. The pages check the session
+ * themselves, and each action checks access.
+ *
+ * Next reads this without running it, so nothing in it can be a variable.
+ */
 export const config = {
-  matcher: ["/trips/:path*", "/profile", "/account"],
+  matcher: [
+    {
+      source: "/trips/:path*",
+      missing: [{ type: "header", key: "next-router-prefetch" }],
+    },
+    { source: "/profile", missing: [{ type: "header", key: "next-router-prefetch" }] },
+    { source: "/account", missing: [{ type: "header", key: "next-router-prefetch" }] },
+  ],
 };

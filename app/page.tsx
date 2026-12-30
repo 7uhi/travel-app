@@ -10,6 +10,7 @@ import {
 } from "lucide-react";
 
 import { auth, signIn, signOut } from "@/auth";
+import { Wordmark } from "@/components/Logo";
 import { LegalLinks } from "@/components/legal/LegalPage";
 import { ForgetTrips } from "@/components/offline/SavedTrips";
 import { isEmailSignInEnabled } from "@/lib/sign-in-code";
@@ -63,10 +64,8 @@ export default async function Home({
   return (
     <main className="mx-auto flex min-h-dvh max-w-3xl flex-col justify-center px-6 py-16">
       <div className="text-center">
-        <span className="mx-auto flex h-12 w-12 items-center justify-center rounded-2xl bg-brand font-display font-bold text-2xl text-page">
-          R
-        </span>
-        <h1 className="mt-6 font-display font-bold text-4xl font-bold tracking-tight sm:text-5xl">
+        <Wordmark className="mx-auto h-14" />
+        <h1 className="mt-8 font-display font-bold text-4xl tracking-tight sm:text-5xl">
           Plan group trips without the group chat chaos
         </h1>
         <p className="mx-auto mt-4 max-w-xl text-base leading-relaxed text-stone-600">

@@ -33,6 +33,31 @@ test("iOS gets a home screen icon and app title", async ({ page, request }) => {
   );
 });
 
+test("iPhones get a startup image that fits their screen exactly", async ({ page, request }) => {
+  await page.goto("/");
+  await expect(page.locator('meta[name="apple-mobile-web-app-capable"]')).toHaveAttribute(
+    "content",
+    "yes",
+  );
+
+  const links = await page
+    .locator('link[rel="apple-touch-startup-image"]')
+    .evaluateAll((all) =>
+      all.map((link) => ({ href: link.getAttribute("href")!, media: link.getAttribute("media")! })),
+    );
+  expect(links.length).toBeGreaterThan(0);
+  for (const { href, media } of links) {
+    const response = await request.get(href);
+    expect(response.headers()["content-type"], href).toBe("image/png");
+    const png = await response.body();
+    const points = (name: string) => Number(media.match(new RegExp(`${name}: (\\d+)`))![1]);
+    const scale = points("device-pixel-ratio");
+    // A PNG's size is in its header.
+    expect(png.readUInt32BE(16), href).toBe(points("device-width") * scale);
+    expect(png.readUInt32BE(20), href).toBe(points("device-height") * scale);
+  }
+});
+
 test("the installed app shows sign-in to signed-out visitors", async ({ page }) => {
   await page.goto("/?source=pwa");
 
