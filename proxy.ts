@@ -10,5 +10,5 @@ const { auth } = NextAuth(authConfig);
 export default auth;
 
 export const config = {
-  matcher: ["/trips/:path*", "/account"],
+  matcher: ["/trips/:path*", "/profile", "/account"],
 };

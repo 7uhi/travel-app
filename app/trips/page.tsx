@@ -5,7 +5,6 @@ import {
   Archive,
   CalendarDays,
   ChevronDown,
-  CircleUserRound,
   MapPin,
   Users,
 } from "lucide-react";
@@ -13,9 +12,9 @@ import {
 import { getMyProfile } from "@/actions/preferences";
 import { getMyTrips } from "@/actions/trip";
 import { PROFILE_ONBOARDING_SEEN } from "@/lib/onboarding";
+import { HomeShell } from "@/components/HomeShell";
 import { PolicyNotice } from "@/components/legal/PolicyNotice";
 import { NewTripButton } from "@/components/NewTripButton";
-import { TravelProfileCard } from "@/components/preferences/TravelProfileCard";
 import {
   ArchivedTrips,
   UnarchiveTripButton,
@@ -68,29 +67,11 @@ export default async function TripsPage() {
   const archived = result.data.filter((trip) => trip.archivedAt !== null);
 
   return (
-    <main className="mx-auto max-w-6xl px-4 py-10 sm:px-6">
-      <div className="flex flex-wrap items-center justify-between gap-4">
-        <h1 className="font-display font-bold text-4xl tracking-tight">Your trips</h1>
-        <div className="flex items-center gap-2">
-          <Link
-            href="/account"
-            className="inline-flex items-center gap-1.5 rounded-full px-3 py-2 text-sm font-medium text-stone-600 transition-colors hover:text-ink"
-          >
-            <CircleUserRound className="h-4 w-4" aria-hidden />
-            Account
-          </Link>
-          <NewTripButton />
-        </div>
-      </div>
-
+    <HomeShell activeTab="trips" title="Your trips" action={<NewTripButton />}>
       <PolicyNotice />
 
-      {/* The only lasting way back into the profile deck: the sign-up redirect
-          fires once and the trip banner disappears as soon as it's answered. */}
-      {profileRes.success && <TravelProfileCard profile={profileRes.data} />}
-
       {trips.length === 0 && archived.length === 0 ? (
-        <div className="mt-10 rounded-2xl border border-dashed border-stone-300 p-12 text-center">
+        <div className="mt-6 rounded-2xl border border-dashed border-stone-300 p-12 text-center">
           <p className="font-display font-bold text-2xl">No trips yet</p>
           <p className="mx-auto mt-2 max-w-sm text-sm text-stone-600">
             Create your first trip, then invite your friends to plan it with
@@ -98,11 +79,11 @@ export default async function TripsPage() {
           </p>
         </div>
       ) : trips.length === 0 ? (
-        <p className="mt-10 rounded-2xl border border-dashed border-stone-300 p-8 text-center text-sm text-stone-600">
+        <p className="mt-6 rounded-2xl border border-dashed border-stone-300 p-8 text-center text-sm text-stone-600">
           Every trip is archived. Unarchive one below, or start a new trip.
         </p>
       ) : (
-        <ul className="mt-8 grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-3">
+        <ul className="mt-6 grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-3">
           {trips.map((trip) => (
             <TripCard key={trip.id} trip={trip} />
           ))}
@@ -133,7 +114,7 @@ export default async function TripsPage() {
           </details>
         )}
       </ArchivedTrips>
-    </main>
+    </HomeShell>
   );
 }
 

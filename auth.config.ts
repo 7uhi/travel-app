@@ -29,7 +29,7 @@ export default {
     },
     authorized({ auth, request }) {
       const { pathname } = request.nextUrl;
-      if (pathname.startsWith("/trips") || pathname.startsWith("/account")) {
+      if (["/trips", "/profile", "/account"].some((path) => pathname.startsWith(path))) {
         return Boolean(auth?.user); // false -> redirect to sign-in
       }
       return true;

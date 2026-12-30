@@ -13,7 +13,7 @@ test("a blank profile is invited to set up, with the first question open", async
   const user = await createUser(db, "Bea Blank");
   await signIn(user);
 
-  await page.goto("/trips");
+  await page.goto("/profile");
   await expect(page.getByText("Set up your travel profile")).toBeVisible();
   await page.getByRole("link", { name: "Answer a few questions" }).click();
 
@@ -28,7 +28,7 @@ test("a blank profile is invited to set up, with the first question open", async
   await page.getByLabel("Dietary needs").fill("Vegetarian, no peanuts");
   await page.getByRole("button", { name: "Save", exact: true }).click();
 
-  await expect(page).toHaveURL(/\/trips$/);
+  await expect(page).toHaveURL(/\/profile$/);
   await expect(page.getByRole("link", { name: /Pace.*Relaxed/ })).toBeVisible();
   const saved = await db.travelProfile.findUniqueOrThrow({
     where: { userId: user.id },
@@ -53,7 +53,7 @@ test("one answer can be changed straight from the profile card", async ({
   });
   await signIn(user);
 
-  await page.goto("/trips");
+  await page.goto("/profile");
   await page.getByRole("link", { name: /Pace.*Relaxed/ }).click();
 
   // The link opens that question, with focus on it.
@@ -73,7 +73,7 @@ test("one answer can be changed straight from the profile card", async ({
   await testInfo.attach("profile", { path: shot, contentType: "image/png" });
   await page.getByRole("button", { name: "Save", exact: true }).click();
 
-  await expect(page).toHaveURL(/\/trips$/);
+  await expect(page).toHaveURL(/\/profile$/);
   await expect(page.getByRole("link", { name: /Pace.*Packed/ })).toBeVisible();
   const saved = await db.travelProfile.findUniqueOrThrow({
     where: { userId: user.id },
@@ -92,10 +92,10 @@ test("Cancel drops unsaved edits", async ({ page, db, signIn }) => {
   });
   await signIn(user);
 
-  await page.goto("/onboarding?next=/trips&q=pace");
+  await page.goto("/onboarding?next=/profile&q=pace");
   await page.getByRole("radio", { name: "Packed" }).check();
   await page.getByRole("button", { name: "Cancel" }).click();
-  await expect(page).toHaveURL(/\/trips$/);
+  await expect(page).toHaveURL(/\/profile$/);
   await page.getByRole("link", { name: /Pace.*Relaxed/ }).click();
   await expect(page.getByRole("button", { name: /^Pace/ })).toContainText("Relaxed");
 });
@@ -108,13 +108,13 @@ test("tapping an interest moves it from love to skip", async ({ page, db, signIn
   });
   await signIn(user);
 
-  await page.goto("/onboarding?next=/trips&q=interests-skip");
+  await page.goto("/onboarding?next=/profile&q=interests-skip");
   await page.getByRole("button", { name: `${INTEREST_LABELS.FOOD}, love` }).click();
   await expect(
     page.getByRole("button", { name: `${INTEREST_LABELS.FOOD}, skip` }),
   ).toBeVisible();
   await page.getByRole("button", { name: "Save", exact: true }).click();
-  await expect(page).toHaveURL(/\/trips$/);
+  await expect(page).toHaveURL(/\/profile$/);
 
   const interests = await db.travelInterest.findMany({
     where: { profile: { userId: user.id } },
