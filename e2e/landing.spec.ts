@@ -14,7 +14,7 @@ test("landing page offers Google sign-in to visitors", async ({ page }) => {
   await expect(page.getByText("Sample trip.")).toBeVisible();
   await expect(page.getByRole("button", { name: "Trip options" })).toHaveCount(0);
   await expect(page.getByRole("button", { name: /Share/ })).toHaveCount(0);
-  await expect(page.getByRole("button", { name: "Add activity" })).toHaveCount(0);
+  await expect(page.getByRole("button", { name: /^Add to / })).toHaveCount(0);
 });
 
 test.describe("signed in", () => {

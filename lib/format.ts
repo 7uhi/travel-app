@@ -50,6 +50,20 @@ export function formatDayDate(iso: string): string {
   }).format(new Date(iso));
 }
 
+/** "Saturday", or "Sat" */
+export function formatWeekday(iso: string, width: "long" | "short" = "long"): string {
+  return new Intl.DateTimeFormat("en", { weekday: width, timeZone: "UTC" }).format(new Date(iso));
+}
+
+/** "Sep 12" */
+export function formatMonthDay(iso: string): string {
+  return new Intl.DateTimeFormat("en", {
+    month: "short",
+    day: "numeric",
+    timeZone: "UTC",
+  }).format(new Date(iso));
+}
+
 /**
  * "Sep 12 – 18, 2026" (collapses shared month/year). Node and browsers put
  * different space characters around the dash, which would make React discard

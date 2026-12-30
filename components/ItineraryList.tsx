@@ -2,12 +2,13 @@
 
 import { useEffect, useId, useRef, useState } from "react";
 import Link from "next/link";
-import { ChevronDown, MapPin, Pencil, Plus } from "lucide-react";
+import { Pencil, Plus } from "lucide-react";
 
 import { BOOKING_ICONS } from "@/components/bookings/icons";
+import { JourneyCard } from "@/components/bookings/JourneyCard";
 import { ActivityDialog } from "@/components/itinerary/ActivityDialog";
-import { bookingMoments, type BookingMoment } from "@/lib/bookings";
-import { formatCurrency, formatDayDate, formatTime } from "@/lib/format";
+import { bookingStops, type BookingMoment, type BookingStop } from "@/lib/bookings";
+import { formatCurrency, formatMonthDay, formatTime, formatWeekday } from "@/lib/format";
 import { mapsSearchUrl } from "@/lib/maps";
 import type { Activity, Booking, TripDayWithActivities } from "@/types";
 
@@ -15,6 +16,10 @@ interface ItineraryListProps {
   days: TripDayWithActivities[];
   /** Shown on the days they start and end. */
   bookings?: Booking[];
+  /** Where booking details are; null in the sample trip. */
+  bookingsHref?: string | null;
+  /** The day a phone opens on, counted from 0. */
+  initialDay?: number;
   currency?: string;
   /** Narrows map searches for activity locations. */
   destination?: string | null;
@@ -27,71 +32,92 @@ interface DialogState {
   activity: Activity | null;
 }
 
+const DAY_COLORS = ["day-color-0", "day-color-1", "day-color-2", "day-color-3"];
+const dayColor = (index: number) => DAY_COLORS[index % DAY_COLORS.length];
+
+/**
+ * The plan, a color per day. A phone shows one day at a time, filled with its
+ * color, under a row of day buttons; wider screens show the days side by
+ * side. It's one set of markup, so an open dialog survives turning the phone.
+ */
 export function ItineraryList({
   days,
   bookings = [],
+  bookingsHref = null,
+  initialDay = 0,
   currency = "USD",
   destination = null,
   canEdit = false,
 }: ItineraryListProps) {
-  const [collapsed, setCollapsed] = useState<Record<string, boolean>>({});
+  const [picked, setPicked] = useState(initialDay);
   const [dialog, setDialog] = useState<DialogState | null>(null);
+  const tabs = useRef<HTMLDivElement>(null);
+  // Changing the trip's dates can leave fewer days than were there before.
+  const current = Math.min(picked, days.length - 1);
+
+  // On a long trip the current day's button can start out of view.
+  useEffect(() => {
+    const row = tabs.current;
+    const tab = row?.children[current] as HTMLElement | undefined;
+    if (row && tab) row.scrollLeft = tab.offsetLeft - (row.clientWidth - tab.offsetWidth) / 2;
+  }, [current]);
 
   if (days.length === 0) {
     return (
-      <div className="rounded-2xl border border-dashed border-stone-300 p-8 text-center text-sm text-stone-500">
+      <div className="rounded-2xl border border-dashed border-stone-300 p-8 text-center text-sm text-stone-600">
         This trip has no days yet.
       </div>
     );
   }
 
-  const allCollapsed = days.every((day) => collapsed[day.id]);
-
-  function toggleDay(id: string) {
-    setCollapsed((prev) => ({ ...prev, [id]: !prev[id] }));
-  }
-
-  function toggleAll() {
-    setCollapsed(
-      allCollapsed
-        ? {}
-        : Object.fromEntries(days.map((day) => [day.id, true])),
-    );
-  }
-
-  const moments = bookings.flatMap(bookingMoments);
-  const activityTotal = days.reduce((n, day) => n + day.activities.length, 0);
+  const stops = bookingStops(bookings, days.map(isoDay));
 
   return (
-    <div className="space-y-4">
-      <div className="flex items-center justify-between">
-        <p className="text-sm text-stone-600">
-          {days.length} {days.length === 1 ? "day" : "days"} · {activityTotal}{" "}
-          {activityTotal === 1 ? "activity" : "activities"}
-        </p>
-        <button
-          type="button"
-          onClick={toggleAll}
-          className="text-sm font-medium text-brand transition-colors hover:text-brand-dark"
-        >
-          {allCollapsed ? "Expand all" : "Collapse all"}
-        </button>
+    <>
+      <div
+        ref={tabs}
+        role="group"
+        aria-label="Days"
+        className="relative -mx-4 flex gap-2 overflow-x-auto px-4 [scrollbar-width:none] sm:-mx-6 sm:px-6 md:hidden"
+      >
+        {days.map((day, index) => (
+          <button
+            key={day.id}
+            type="button"
+            onClick={() => setPicked(index)}
+            aria-pressed={index === current}
+            aria-label={`${formatWeekday(day.date)}, ${formatMonthDay(day.date)}`}
+            className={`${dayColor(index)} min-w-[4.5rem] flex-1 rounded-t-2xl bg-(--day-tint) pb-2 pt-2 text-center text-(--day) focus-visible:outline-2 focus-visible:-outline-offset-4 focus-visible:outline-current aria-pressed:bg-(--day) aria-pressed:text-white`}
+          >
+            <span className="block text-[0.95rem] font-semibold leading-5">
+              {formatWeekday(day.date, "short")}
+            </span>
+            <span className="block font-display text-2xl font-bold leading-7">
+              {new Date(day.date).getUTCDate()}
+            </span>
+          </button>
+        ))}
       </div>
 
-      <ol className="space-y-4">
+      <ol
+        className={`-mx-4 sm:-mx-6 md:mx-0 md:grid md:items-start md:gap-3.5 ${
+          // A short trip's days grow to fill the row, up to a comfortable width.
+          days.length < 4
+            ? "md:grid-cols-[repeat(auto-fit,minmax(14rem,1fr))]"
+            : "md:grid-cols-[repeat(auto-fill,minmax(14rem,1fr))]"
+        }`}
+      >
         {days.map((day, index) => (
-          <DayCard
+          <DayBoard
             key={day.id}
             day={day}
-            moments={moments.filter((m) => m.date === day.date.slice(0, 10))}
-            dayNumber={index + 1}
+            className={`${dayColor(index)} ${index === current ? "flex" : "hidden md:flex"}`}
+            stops={stops.get(isoDay(day)) ?? []}
+            bookingsHref={bookingsHref}
             currency={currency}
             destination={destination}
-            canEdit={canEdit}
-            isCollapsed={Boolean(collapsed[day.id])}
-            onToggle={() => toggleDay(day.id)}
-            onAdd={() => setDialog({ day, activity: null })}
-            onEdit={(activity) => setDialog({ day, activity })}
+            onAdd={canEdit ? () => setDialog({ day, activity: null }) : undefined}
+            onEdit={canEdit ? (activity) => setDialog({ day, activity }) : undefined}
           />
         ))}
       </ol>
@@ -105,129 +131,106 @@ export function ItineraryList({
           onClose={() => setDialog(null)}
         />
       )}
-    </div>
+    </>
   );
 }
 
-function DayCard({
+const isoDay = (day: TripDayWithActivities) => day.date.slice(0, 10);
+
+function DayBoard({
   day,
-  moments,
-  dayNumber,
+  className,
+  stops,
+  bookingsHref,
   currency,
   destination,
-  canEdit,
-  isCollapsed,
-  onToggle,
   onAdd,
   onEdit,
 }: {
   day: TripDayWithActivities;
-  moments: BookingMoment[];
-  dayNumber: number;
+  className: string;
+  stops: BookingStop[];
+  bookingsHref: string | null;
   currency: string;
   destination: string | null;
-  canEdit: boolean;
-  isCollapsed: boolean;
-  onToggle: () => void;
-  onAdd: () => void;
-  onEdit: (activity: Activity) => void;
+  /** Missing for people who can't change the plan. */
+  onAdd?: () => void;
+  onEdit?: (activity: Activity) => void;
 }) {
-  const dayCost = day.activities.reduce((sum, a) => sum + (a.cost ?? 0), 0);
-  const count = day.activities.length;
-  const bookingCount = moments.length;
+  const cost = day.activities.reduce((sum, a) => sum + (a.cost ?? 0), 0);
   // By time, as printed; anything without one comes last.
   const rows = [
-    ...moments.map((moment) => ({ time: moment.time, moment, activity: null })),
+    ...stops.map((stop) => ({ time: stop.time, stop, activity: null, number: 0 })),
     ...day.activities.map((activity) => ({
       time: activity.time && formatTime(activity.time),
-      moment: null,
+      stop: null,
       activity,
+      number: 0,
     })),
   ].sort((a, b) => minutes(a.time) - minutes(b.time));
-  const summary = [
-    count > 0 && `${count} ${count === 1 ? "activity" : "activities"}`,
-    bookingCount > 0 && `${bookingCount} ${bookingCount === 1 ? "booking" : "bookings"}`,
-  ].filter(Boolean);
+  let number = 0;
+  for (const row of rows) if (row.activity) row.number = ++number;
 
   return (
-    <li className="overflow-hidden rounded-2xl bg-stone-100">
-      <button
-        type="button"
-        onClick={onToggle}
-        aria-expanded={!isCollapsed}
-        className="flex w-full items-center gap-4 px-5 py-4 text-left transition-colors hover:bg-stone-200/60"
-      >
-        <span className="flex h-11 w-11 shrink-0 flex-col items-center justify-center rounded-xl bg-brand-soft text-brand-dark">
-          <span className="text-[11px] font-semibold">
-            Day
+    <li
+      className={`${className} min-h-[26rem] min-w-0 flex-col overflow-hidden bg-(--day) text-white md:min-h-0 md:w-full md:max-w-md md:rounded-3xl md:bg-(--day-tint) md:text-ink`}
+    >
+      <div className="flex items-end justify-between gap-3 px-5 pt-4 md:bg-(--day) md:px-4 md:py-3 md:text-white">
+        <h3 className="min-w-0 font-display text-[2rem] font-bold leading-none md:text-2xl md:leading-none">
+          <span className="mb-1 block font-sans text-sm font-semibold leading-none">
+            {formatMonthDay(day.date)}
           </span>
-          <span className="text-base font-semibold leading-none">
-            {dayNumber}
-          </span>
-        </span>
-
-        <span className="min-w-0 flex-1">
-          <span className="block font-medium">{formatDayDate(day.date)}</span>
-          <span className="block text-xs text-stone-500">
-            {summary.length === 0 ? "Free day" : summary.join(" · ")}
-          </span>
-        </span>
-
-        {dayCost > 0 && (
-          <span className="shrink-0 text-sm font-medium tabular-nums text-stone-600">
-            {formatCurrency(dayCost, currency)}
-          </span>
+          {formatWeekday(day.date)}
+        </h3>
+        {cost > 0 && (
+          <p className="shrink-0 font-semibold tabular-nums leading-tight">
+            {formatCurrency(cost, currency)}
+          </p>
         )}
-        <ChevronDown
-          size={18}
-          className={`shrink-0 text-stone-400 transition-transform ${
-            isCollapsed ? "" : "rotate-180"
-          }`}
-        />
-      </button>
+      </div>
 
-      {!isCollapsed && (
-        <>
-          {rows.length === 0 ? (
-            !canEdit && (
-              <div className="px-5 pb-5">
-                <p className="rounded-xl border border-dashed border-stone-200 px-4 py-3 text-sm text-stone-500">
-                  Nothing planned yet.
-                </p>
-              </div>
-            )
-          ) : (
-            <ul className="divide-y divide-stone-200 border-t border-stone-200">
-              {rows.map(({ moment, activity }) =>
-                moment ? (
-                  <BookingRow key={moment.key} tripId={day.tripId} moment={moment} />
-                ) : (
-                  <ActivityRow
-                    key={activity.id}
-                    activity={activity}
-                    currency={currency}
-                    destination={destination}
-                    onEdit={canEdit ? () => onEdit(activity) : undefined}
-                  />
-                ),
-              )}
-            </ul>
-          )}
+      <div className="flex flex-1 flex-col px-5 pb-6 pt-3 md:px-3.5 md:pb-3.5 md:pt-2">
+        {rows.length === 0 ? (
+          <p className="py-3">Nothing planned yet.</p>
+        ) : (
+          <ul>
+            {rows.map(({ stop, activity, number }) =>
+              activity ? (
+                <ActivityRow
+                  key={activity.id}
+                  activity={activity}
+                  number={number}
+                  currency={currency}
+                  destination={destination}
+                  onEdit={onEdit && (() => onEdit(activity))}
+                />
+              ) : stop.kind === "journey" ? (
+                <li key={stop.key} className="py-2">
+                  <JourneyCard booking={stop.booking} day={isoDay(day)} href={bookingsHref} />
+                </li>
+              ) : (
+                <BookingRow key={stop.key} moment={stop.moment} href={bookingsHref} />
+              ),
+            )}
+          </ul>
+        )}
 
-          {canEdit && (
-            <div className={`px-5 pb-4 ${rows.length === 0 ? "" : "pt-3"}`}>
-              <button
-                type="button"
-                onClick={onAdd}
-                className="flex w-full items-center justify-center gap-1.5 rounded-xl border border-dashed border-stone-300 px-4 py-2.5 text-sm font-medium text-stone-500 transition-colors hover:border-brand hover:text-brand"
-              >
-                <Plus size={15} />
-                Add activity
-              </button>
-            </div>
-          )}
-        </>
-      )}
+        {onAdd && (
+          <div className="mt-auto pt-4 md:mt-0 md:pt-2">
+            <button
+              type="button"
+              onClick={onAdd}
+              className="flex min-h-12 w-full items-center justify-center gap-1.5 rounded-full bg-white px-4 font-semibold text-(--day) transition-colors hover:bg-white/90 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-current md:min-h-11 md:hover:bg-(--day) md:hover:text-white"
+            >
+              <Plus size={20} aria-hidden />
+              <span>
+                Add to {formatWeekday(day.date)}
+                <span className="sr-only">, {formatMonthDay(day.date)}</span>
+              </span>
+            </button>
+          </div>
+        )}
+      </div>
     </li>
   );
 }
@@ -239,89 +242,95 @@ function minutes(time: string | null): number {
   return hours * 60 + mins;
 }
 
-/** One end of a booking, such as a check-in; details are on the Bookings tab. */
-function BookingRow({ tripId, moment }: { tripId: string; moment: BookingMoment }) {
+/** The round marker at the start of a row: white on a phone's solid color. */
+const markerClass =
+  "flex size-9 shrink-0 items-center justify-center rounded-full bg-white font-display text-lg font-bold text-(--day) md:size-8 md:bg-(--day) md:text-base md:text-white";
+
+const detailClass = "mt-0.5 text-[0.95rem] leading-snug md:text-sm md:text-stone-700";
+
+/** One end of a booking, such as a check-in; details are on the Bookings page. */
+function BookingRow({ moment, href }: { moment: BookingMoment; href: string | null }) {
   const Icon = BOOKING_ICONS[moment.booking.type];
   return (
-    <li className="grid grid-cols-[3.5rem_minmax(0,1fr)] gap-x-3 px-5 py-3 sm:gap-x-4">
-      <div className="pt-0.5">
-        {moment.time ? (
-          <span className="inline-block rounded-md bg-white px-1.5 py-0.5 text-xs font-medium tabular-nums text-stone-600">
-            {moment.time}
-          </span>
-        ) : (
-          <Icon size={16} aria-hidden className="mt-0.5 text-stone-500" />
-        )}
+    <li className="flex gap-3.5 py-3 md:gap-2.5 md:py-2.5">
+      <span aria-hidden className={markerClass}>
+        <Icon size={18} />
+      </span>
+      <div className="min-w-0 flex-1 pt-1">
+        <p className="font-semibold leading-snug">{moment.label}</p>
+        <p className={detailClass}>
+          {moment.time ? `${moment.time}, ` : ""}
+          {href ? (
+            <Link
+              href={href}
+              className="underline decoration-current/40 underline-offset-2 hover:decoration-current"
+            >
+              {moment.booking.title}
+            </Link>
+          ) : (
+            moment.booking.title
+          )}
+        </p>
       </div>
-      <p className="min-w-0 pt-0.5 text-sm leading-6">
-        <span className="text-stone-600">{moment.label}: </span>
-        <Link
-          href={`/trips/${tripId}/bookings`}
-          className="font-medium underline-offset-2 hover:text-brand hover:underline"
-        >
-          {moment.booking.title}
-        </Link>
-      </p>
     </li>
   );
 }
 
 function ActivityRow({
   activity,
+  number,
   currency,
   destination,
   onEdit,
 }: {
   activity: Activity;
+  number: number;
   currency: string;
   destination: string | null;
   onEdit?: () => void;
 }) {
   return (
-    <li className="group grid grid-cols-[3.5rem_minmax(0,1fr)_auto] gap-x-3 gap-y-1 px-5 py-4 sm:grid-cols-[3.5rem_minmax(0,1fr)_auto_auto] sm:gap-x-4">
-      <div className="pt-0.5">
-        {activity.time ? (
-          <span className="inline-block rounded-md bg-white px-1.5 py-0.5 text-xs font-medium tabular-nums text-stone-600">
-            {formatTime(activity.time)}
-          </span>
-        ) : (
-          <span className="text-xs italic text-stone-500">Anytime</span>
+    <li className="group relative flex gap-3.5 py-3 md:gap-2.5 md:py-2.5">
+      <span aria-hidden className={markerClass}>
+        {number}
+      </span>
+      <div className="grid min-w-0 flex-1 grid-cols-[minmax(0,1fr)_auto] gap-x-3 pt-1 md:block">
+        <p className="font-semibold leading-snug">{activity.title}</p>
+        <div className="col-start-1 min-w-0">
+          <p className={detailClass}>
+            {activity.time ? formatTime(activity.time) : "Any time"}
+            {activity.locationName && (
+              <>
+                ,{" "}
+                <a
+                  href={mapsSearchUrl(activity.locationName, destination)}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="underline decoration-current/40 underline-offset-2 hover:decoration-current"
+                >
+                  {activity.locationName}
+                  <span className="sr-only"> (open in Google Maps)</span>
+                </a>
+              </>
+            )}
+          </p>
+          {activity.description && <ActivityDescription text={activity.description} />}
+        </div>
+        {activity.cost !== null && activity.cost > 0 && (
+          <p className="col-start-2 row-start-1 font-semibold tabular-nums leading-snug md:mt-0.5 md:text-sm">
+            {formatCurrency(activity.cost, currency)}
+          </p>
         )}
       </div>
-
-      <div className="min-w-0">
-        <p className="font-medium leading-snug">{activity.title}</p>
-        {activity.description && (
-          <ActivityDescription text={activity.description} />
-        )}
-        {activity.locationName && (
-          <a
-            href={mapsSearchUrl(activity.locationName, destination)}
-            target="_blank"
-            rel="noopener noreferrer"
-            className="mt-0.5 flex w-fit max-w-full items-center gap-1 py-1 text-xs text-brand underline-offset-2 transition-colors hover:underline"
-          >
-            <MapPin size={12} className="shrink-0" aria-hidden />
-            <span className="min-w-0">{activity.locationName}</span>
-            <span className="sr-only">(open in Google Maps)</span>
-          </a>
-        )}
-      </div>
-
-      {activity.cost !== null && activity.cost > 0 && (
-        <p className="col-start-2 row-start-2 pt-0.5 text-sm font-medium tabular-nums text-stone-600 sm:col-start-3 sm:row-start-1">
-          {formatCurrency(activity.cost, currency)}
-        </p>
-      )}
 
       {onEdit && (
         <button
           type="button"
           onClick={onEdit}
           aria-label={`Edit ${activity.title}`}
-          className="col-start-3 row-start-1 self-start rounded-full p-1.5 text-stone-500 sm:col-start-4 transition-colors hover:bg-stone-200 hover:text-ink sm:opacity-0 sm:transition-opacity sm:group-hover:opacity-100 sm:focus:opacity-100"
+          className="-mr-2 flex size-9 shrink-0 items-center justify-center self-start rounded-full transition hover:bg-black/15 md:-mr-1.5 md:size-8 md:text-stone-600 md:hover:bg-white md:hover:text-ink md:pointer-fine:opacity-0 md:pointer-fine:group-hover:opacity-100 md:pointer-fine:focus-visible:opacity-100"
         >
-          <Pencil size={14} />
+          <Pencil size={16} aria-hidden />
         </button>
       )}
     </li>
@@ -354,7 +363,7 @@ function ActivityDescription({ text }: { text: string }) {
       <p
         id={id}
         ref={ref}
-        className={`mt-0.5 whitespace-pre-line text-sm leading-relaxed text-stone-500 ${
+        className={`mt-1 whitespace-pre-line text-sm leading-normal md:text-stone-700 ${
           expanded ? "" : "line-clamp-2"
         }`}
       >
@@ -366,7 +375,7 @@ function ActivityDescription({ text }: { text: string }) {
           aria-expanded={expanded}
           aria-controls={id}
           onClick={() => setExpanded((v) => !v)}
-          className="mt-1 text-xs font-medium text-brand transition-colors hover:text-brand-dark"
+          className="py-1 text-sm font-semibold underline underline-offset-2 md:text-(--day)"
         >
           {expanded ? "Show less" : "Show more"}
         </button>

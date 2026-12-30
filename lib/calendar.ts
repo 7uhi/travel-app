@@ -54,11 +54,11 @@ export function tripToIcs(
       ),
     ),
     // No confirmation codes: people share calendars more widely than trips.
-    ...bookings.flatMap(bookingMoments).flatMap(({ key, date, time, label, booking }) =>
+    ...bookings.flatMap(bookingMoments).flatMap(({ key, date, time, label, place, booking }) =>
       event(`booking-${key}`, stamp, [
         ...when(date, time),
         `SUMMARY:${escapeText(`${label}: ${booking.title}`)}`,
-        ...optionalText("LOCATION", booking.locationName),
+        ...optionalText("LOCATION", place),
         ...optionalText("DESCRIPTION", time && `${time} local time`),
       ]),
     ),

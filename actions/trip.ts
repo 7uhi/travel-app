@@ -15,6 +15,7 @@ import { reportError } from "@/lib/report-error";
 import { ACCOUNT_DELETED, lockActiveUser } from "@/lib/account";
 import { fail, type ActionResult } from "@/lib/action-result";
 import {
+  currencyUnitCents,
   isSupportedCurrency,
   isWholeUnit,
   isZeroDecimal,
@@ -31,6 +32,7 @@ import {
 } from "@/lib/dates";
 import { canEditTripDetails } from "@/lib/permissions";
 import { prisma } from "@/lib/prisma";
+import { computeBalances, roundBalances } from "@/lib/split";
 import { describeBlockedDays, planReschedule } from "@/lib/reschedule";
 import {
   activityInputSchema,
@@ -571,37 +573,66 @@ export async function getTripHeader(
   if (!parseInput(idSchema, tripId)) return fail("Trip not found.");
 
   try {
-    const [trip, spent] = await Promise.all([
-      prisma.trip.findFirst({
-        where: { id: tripId, members: { some: { userId } } },
-        select: {
-          id: true,
-          title: true,
-          destination: true,
-          startDate: true,
-          endDate: true,
-          windowStart: true,
-          windowEnd: true,
-          durationDays: true,
-          totalBudget: true,
-          currency: true,
-          members: {
-            select: {
-              userId: true,
-              role: true,
-              archivedAt: true,
-              user: { select: { name: true } },
+    const now = new Date();
+    const trip = await prisma.trip.findFirst({
+      where: { id: tripId, members: { some: { userId } } },
+      select: {
+        id: true,
+        title: true,
+        destination: true,
+        startDate: true,
+        endDate: true,
+        windowStart: true,
+        windowEnd: true,
+        durationDays: true,
+        totalBudget: true,
+        currency: true,
+        members: {
+          orderBy: { createdAt: "asc" },
+          select: {
+            userId: true,
+            role: true,
+            archivedAt: true,
+            user: {
+              select: {
+                name: true,
+                image: true,
+                travelProfile: { select: { id: true } },
+                tripPreferences: { where: { tripId }, select: { id: true } },
+              },
             },
           },
-          // Costs only: the header needs totals, not the plan itself.
-          days: { select: { activities: { select: { cost: true } } } },
         },
-      }),
-      prisma.expense.aggregate({
-        where: { tripId },
-        _sum: { amountCents: true },
-      }),
-    ]);
+        // Costs only: the header needs totals, not the plan itself.
+        days: { select: { activities: { select: { cost: true } } } },
+        expenses: {
+          select: {
+            paidById: true,
+            amountCents: true,
+            splits: { select: { userId: true, amountCents: true } },
+          },
+        },
+        settlements: { select: { fromUserId: true, toUserId: true, amountCents: true } },
+        // Other members' private bookings and packing items stay out of the counts.
+        bookings: {
+          where: { OR: [{ ownerId: null }, { ownerId: userId }] },
+          select: { type: true },
+        },
+        packingItems: {
+          where: { OR: [{ ownerId: null }, { ownerId: userId }] },
+          select: { packed: true },
+        },
+        polls: {
+          where: {
+            OR: [{ closesAt: null }, { closesAt: { gt: now } }],
+            options: { none: { votes: { some: { userId } } } },
+          },
+          orderBy: [{ closesAt: { sort: "asc", nulls: "last" } }, { createdAt: "asc" }],
+          select: { question: true, closesAt: true },
+        },
+        _count: { select: { ideas: true } },
+      },
+    });
 
     const mine = trip?.members.find((m) => m.userId === userId);
     if (!trip || !mine) return fail("Trip not found.");
@@ -613,6 +644,13 @@ export async function getTripHeader(
         })),
       })),
     );
+
+    const balances = roundBalances(
+      computeBalances({ expenses: trip.expenses, settlements: trip.settlements }),
+      currencyUnitCents(trip.currency),
+    );
+    const flights = trip.bookings.filter((b) => b.type === "FLIGHT").length;
+    const stays = trip.bookings.filter((b) => b.type === "STAY").length;
 
     return {
       success: true,
@@ -633,7 +671,28 @@ export async function getTripHeader(
         ownerName:
           trip.members.find((m) => m.role === "OWNER")?.user.name ?? null,
         ...totals,
-        spentCents: spent._sum.amountCents ?? 0,
+        spentCents: trip.expenses.reduce((sum, e) => sum + e.amountCents, 0),
+        members: trip.members.map((m) => ({
+          id: m.userId,
+          name: m.user.name,
+          image: m.user.image,
+        })),
+        sections: {
+          bookings: { flights, stays, other: trip.bookings.length - flights - stays },
+          pollsToVote: trip.polls.map((poll) => ({
+            question: poll.question,
+            closesAt: poll.closesAt?.toISOString() ?? null,
+          })),
+          ideaCount: trip._count.ideas,
+          balanceCents: balances.get(userId) ?? 0,
+          packing: {
+            packed: trip.packingItems.filter((item) => item.packed).length,
+            total: trip.packingItems.length,
+          },
+          answeredCount: trip.members.filter(
+            (m) => m.user.travelProfile || m.user.tripPreferences.length > 0,
+          ).length,
+        },
       },
     };
   } catch (error) {

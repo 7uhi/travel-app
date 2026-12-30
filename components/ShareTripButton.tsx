@@ -39,10 +39,10 @@ export function ShareTripButton({ tripId }: { tripId: string }) {
       <button
         type="button"
         onClick={() => setOpen(true)}
-        className="flex items-center gap-2 rounded-full bg-black/25 px-3.5 py-1.5 text-xs font-medium transition-colors hover:bg-black/40"
+        className="flex size-10 items-center justify-center gap-2 rounded-full bg-ink text-sm font-semibold text-white transition-colors hover:bg-ink-soft sm:w-auto sm:px-5"
       >
-        <Share2 size={14} aria-hidden />
-        Share
+        <Share2 size={17} aria-hidden />
+        <span className="sr-only sm:not-sr-only">Share</span>
       </button>
       {open && <ShareDialog tripId={tripId} onClose={() => setOpen(false)} />}
     </>

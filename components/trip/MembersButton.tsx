@@ -1,12 +1,14 @@
 "use client";
 
 import { useState } from "react";
-import { Users } from "lucide-react";
 
+import { Avatar } from "@/components/Avatar";
 import { MembersDialog } from "@/components/trip/MembersDialog";
-import type { TripHeaderData } from "@/types";
+import type { TripFace, TripHeaderData } from "@/types";
 
-/** The hero's member count, which opens the member list. */
+const MAX_FACES = 4;
+
+/** The members' faces in the trip header, which open the member list. */
 export function MembersButton({ trip }: { trip: TripHeaderData }) {
   const [open, setOpen] = useState(false);
 
@@ -15,12 +17,36 @@ export function MembersButton({ trip }: { trip: TripHeaderData }) {
       <button
         type="button"
         onClick={() => setOpen(true)}
-        className="flex items-center gap-1.5 underline-offset-4 transition-colors hover:text-white hover:underline"
+        aria-label={`${trip.memberCount} ${trip.memberCount === 1 ? "member" : "members"}`}
+        className="flex min-h-10 items-center rounded-full"
       >
-        <Users size={15} className="text-white/70" aria-hidden />
-        {trip.memberCount} {trip.memberCount === 1 ? "member" : "members"}
+        <Faces members={trip.members} />
       </button>
       {open && <MembersDialog tripId={trip.id} onClose={() => setOpen(false)} />}
     </>
+  );
+}
+
+/** Overlapping avatars, the first few of a big group. */
+export function Faces({ members }: { members: TripFace[] }) {
+  // One more than fits takes the same room as a "+1".
+  const shown = members.length > MAX_FACES + 1 ? members.slice(0, MAX_FACES) : members;
+  const hidden = members.length - shown.length;
+  return (
+    <span className="flex pl-2">
+      {shown.map((member) => (
+        <span key={member.id} className="-ml-2 rounded-full ring-2 ring-white">
+          <Avatar name={member.name} image={member.image} size={32} />
+        </span>
+      ))}
+      {hidden > 0 && (
+        <span
+          aria-hidden
+          className="-ml-2 flex h-8 min-w-8 items-center justify-center rounded-full bg-stone-200 px-1.5 text-xs font-bold ring-2 ring-white"
+        >
+          +{hidden}
+        </span>
+      )}
+    </span>
   );
 }

@@ -9,18 +9,24 @@ const SECTIONS = [
   { tab: "Expenses", path: "/expenses", heading: "Expenses" },
   { tab: "Packing", path: "/packing", heading: "Packing" },
   { tab: "Preferences", path: "/preferences", heading: "Preferences" },
-  { tab: "Itinerary", path: "", heading: "Itinerary" },
+  { tab: "Plan", path: "", heading: "Plan" },
 ];
 
-test("section tabs move between the trip's pages", async ({ page }) => {
+test("section links move between the trip's pages", async ({ page, isMobile }) => {
   await page.goto(`/trips/${TRIP.id}`);
   const tabs = page.getByRole("navigation", { name: "Trip sections" });
 
   for (const { tab, path, heading } of SECTIONS) {
+    // A phone's bar has room for four; the other two are behind More.
+    const behindMore = isMobile && ["Packing", "Preferences"].includes(tab);
+    const more = tabs.getByRole("button", { name: "More", exact: true });
+    if (behindMore) await more.click();
     await tabs.getByRole("link", { name: tab }).click();
 
     await expect(page).toHaveURL(`/trips/${TRIP.id}${path}`);
+    if (behindMore) await more.click();
     await expect(tabs.getByRole("link", { name: tab })).toHaveAttribute("aria-current", "page");
+    if (behindMore) await page.keyboard.press("Escape");
     await expect(page.getByRole("heading", { level: 2, name: heading, exact: true })).toBeVisible();
   }
 });

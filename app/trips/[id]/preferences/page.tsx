@@ -6,7 +6,7 @@ import { getTripPreferences } from "@/actions/preferences";
 import { getTripHeader } from "@/actions/trip";
 import { auth } from "@/auth";
 import { LoadError } from "@/components/LoadError";
-import { TripHeader } from "@/components/TripHeader";
+import { TripShell } from "@/components/TripShell";
 import { AiSettingsPanel } from "@/components/preferences/AiSettingsPanel";
 import { ConflictList } from "@/components/preferences/ConflictList";
 import { GroupConsensusPanel } from "@/components/preferences/GroupConsensusPanel";
@@ -78,10 +78,8 @@ export default async function TripPreferencesPage({
   const mine = members.find((m) => m.userId === currentUserId);
 
   return (
-    <main className="mx-auto max-w-6xl px-4 py-8 sm:px-6">
-      <TripHeader trip={trip} activeTab="preferences" />
-
-      <section className="mt-10">
+    <TripShell trip={trip} activeTab="preferences">
+      <section>
         <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
           <h2 className="font-display font-bold text-2xl">Preferences</h2>
           {/* Everything the viewer can change about themselves here: this
@@ -109,7 +107,7 @@ export default async function TripPreferencesPage({
           </div>
         </div>
 
-        <div className="grid grid-cols-1 gap-6 lg:grid-cols-[minmax(0,1fr)_20rem]">
+        <div className="grid grid-cols-1 gap-6 xl:grid-cols-[minmax(0,1fr)_20rem]">
           {/* items-start/content-start: the aside is far taller than a member
               card, and stretched cards (or rows) are mostly empty white. */}
           <div className="grid grid-cols-1 content-start items-start gap-4 sm:grid-cols-2">
@@ -143,6 +141,6 @@ export default async function TripPreferencesPage({
           </aside>
         </div>
       </section>
-    </main>
+    </TripShell>
   );
 }

@@ -5,7 +5,8 @@ import { Copy, ExternalLink, Lock, MapPin, Pencil } from "lucide-react";
 
 import { BookingDialog } from "@/components/bookings/BookingDialog";
 import { BOOKING_ICONS } from "@/components/bookings/icons";
-import { BOOKING_TYPES, bookingMoments } from "@/lib/bookings";
+import { JourneyRoute } from "@/components/bookings/JourneyRoute";
+import { BOOKING_TYPES, bookingMoments, isJourney } from "@/lib/bookings";
 import { formatDayDate } from "@/lib/format";
 import { linkLabel } from "@/lib/links";
 import { mapsSearchUrl } from "@/lib/maps";
@@ -44,17 +45,28 @@ export function BookingCard({
           </div>
           <p className="sr-only">{BOOKING_TYPES[booking.type].name}</p>
 
-          <dl className="mt-1 text-sm text-stone-600">
-            {bookingMoments(booking).map((moment) => (
-              <div key={moment.key} className="flex flex-wrap gap-x-1.5">
-                <dt>{moment.label}</dt>
-                <dd className="font-medium tabular-nums text-ink">
-                  {formatDayDate(moment.date)}
-                  {moment.time && `, ${moment.time}`}
-                </dd>
-              </div>
-            ))}
-          </dl>
+          {isJourney(booking.type) && booking.fromPlace && booking.toPlace ? (
+            // On a phone it also takes the room under the icon.
+            <div className="day-color-0 -ml-15 mt-7 max-w-md sm:ml-0 sm:mt-3 rounded-2xl bg-white p-4">
+              <JourneyRoute
+                booking={booking}
+                departs={dayAndTime(booking.startDate, booking.startTime)}
+                arrives={dayAndTime(booking.endDate, booking.endTime)}
+              />
+            </div>
+          ) : (
+            <dl className="mt-1 text-sm text-stone-600">
+              {bookingMoments(booking).map((moment) => (
+                <div key={moment.key} className="flex flex-wrap gap-x-1.5">
+                  <dt>{moment.label}</dt>
+                  <dd className="font-medium tabular-nums text-ink">
+                    {formatDayDate(moment.date)}
+                    {moment.time && `, ${moment.time}`}
+                  </dd>
+                </div>
+              ))}
+            </dl>
+          )}
 
           {booking.confirmationCode && <ConfirmationCode code={booking.confirmationCode} />}
 
@@ -120,6 +132,10 @@ export function BookingCard({
       )}
     </li>
   );
+}
+
+function dayAndTime(date: string | null, time: string | null): string | null {
+  return date && [formatDayDate(date), time].filter(Boolean).join("\n");
 }
 
 function ConfirmationCode({ code }: { code: string }) {

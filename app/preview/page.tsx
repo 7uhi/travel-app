@@ -1,7 +1,7 @@
 import Link from "next/link";
 
 import { TripDashboard } from "@/components/TripDashboard";
-import type { TripWithDays } from "@/types";
+import type { Booking, TripWithDays } from "@/types";
 
 /**
  * The public sample trip linked from the landing page: the real dashboard
@@ -58,8 +58,8 @@ const mockTrip: TripWithDays = {
   id: "demo-trip",
   title: "Lisbon & the Algarve",
   destination: "Portugal",
-  startDate: "2026-09-12T00:00:00.000Z",
-  endDate: "2026-09-18T00:00:00.000Z",
+  startDate: "2027-09-12T00:00:00.000Z",
+  endDate: "2027-09-18T00:00:00.000Z",
   windowStart: null,
   windowEnd: null,
   durationDays: null,
@@ -94,41 +94,25 @@ const mockTrip: TripWithDays = {
     },
   ],
   days: [
-    day("day-1", "2026-09-12", [
-      activity("act-1", "day-1", {
-        title: "Flight TAP 1234 to Lisbon",
-        time: "2026-09-12T09:40:00.000Z",
-        description: "Departs 09:40 from Terminal 1. Seats 14A–14D.",
-        locationName: "Lisbon Airport (LIS)",
-        cost: 240,
-      }),
-      activity("act-2", "day-1", {
-        title: "Check in — Alfama apartment",
-        time: "2026-09-12T15:00:00.000Z",
-        description: "6 nights, rooftop terrace. Door code in the group chat.",
-        locationName: "Alfama, Lisbon",
-        latitude: 38.7118,
-        longitude: -9.1247,
-        cost: 390,
-      }),
+    day("day-1", "2027-09-12", [
       activity("act-3", "day-1", {
         title: "Dinner at Time Out Market",
-        time: "2026-09-12T19:30:00.000Z",
+        time: "2027-09-12T19:30:00.000Z",
         locationName: "Mercado da Ribeira",
         cost: 45,
       }),
     ]),
-    day("day-2", "2026-09-13", [
+    day("day-2", "2027-09-13", [
       activity("act-4", "day-2", {
         title: "Train to Sintra",
-        time: "2026-09-13T08:30:00.000Z",
+        time: "2027-09-13T08:30:00.000Z",
         description: "From Rossio station — buy the combined Sintra day ticket.",
         locationName: "Rossio Station",
         cost: 16,
       }),
       activity("act-5", "day-2", {
         title: "Pena Palace & gardens",
-        time: "2026-09-13T10:30:00.000Z",
+        time: "2027-09-13T10:30:00.000Z",
         description:
           "Timed entry at 10:30. The walk up from the gate takes ~20 minutes, or take the shuttle.",
         locationName: "Sintra",
@@ -143,18 +127,18 @@ const mockTrip: TripWithDays = {
         cost: 12,
       }),
     ]),
-    day("day-3", "2026-09-14", []),
-    day("day-4", "2026-09-15", [
+    day("day-3", "2027-09-14", []),
+    day("day-4", "2027-09-15", [
       activity("act-7", "day-4", {
         title: "Pick up rental car",
-        time: "2026-09-15T09:00:00.000Z",
+        time: "2027-09-15T09:00:00.000Z",
         description: "Compact automatic, drop-off in Faro on the 18th.",
         locationName: "Lisbon Airport (LIS)",
         cost: 180,
       }),
       activity("act-8", "day-4", {
         title: "Drive south to Lagos",
-        time: "2026-09-15T10:00:00.000Z",
+        time: "2027-09-15T10:00:00.000Z",
         description: "~3h via the A2, lunch stop in Setúbal.",
         cost: 60,
       }),
@@ -165,28 +149,28 @@ const mockTrip: TripWithDays = {
         longitude: -8.667,
       }),
     ]),
-    day("day-5", "2026-09-16", [
+    day("day-5", "2027-09-16", [
       activity("act-10", "day-5", {
         title: "Benagil caves kayak tour",
-        time: "2026-09-16T09:00:00.000Z",
+        time: "2027-09-16T09:00:00.000Z",
         description: "2h guided paddle — bring the dry bag for phones.",
         locationName: "Benagil",
         cost: 70,
       }),
       activity("act-11", "day-5", {
         title: "Seafood lunch at O Camilo",
-        time: "2026-09-16T13:00:00.000Z",
+        time: "2027-09-16T13:00:00.000Z",
         locationName: "Lagos",
         cost: 55,
       }),
       activity("act-12", "day-5", {
         title: "Cape St. Vincent lighthouse",
-        time: "2026-09-16T19:00:00.000Z",
+        time: "2027-09-16T19:00:00.000Z",
         description: "Westernmost point of mainland Europe — stay for sunset.",
         locationName: "Sagres",
       }),
     ]),
-    day("day-6", "2026-09-17", [
+    day("day-6", "2027-09-17", [
       activity("act-13", "day-6", {
         title: "Morning at Mercado de Olhão",
         description: "Pick up peri-peri, tinned fish and flor de sal to bring home.",
@@ -195,16 +179,15 @@ const mockTrip: TripWithDays = {
       }),
       activity("act-14", "day-6", {
         title: "Cataplana cooking class",
-        time: "2026-09-17T17:00:00.000Z",
+        time: "2027-09-17T17:00:00.000Z",
         locationName: "Faro old town",
         cost: 85,
       }),
     ]),
-    day("day-7", "2026-09-18", [
+    day("day-7", "2027-09-18", [
       activity("act-15", "day-7", {
-        title: "Airport transfer & flight home",
-        time: "2026-09-18T12:20:00.000Z",
-        description: "Return the car by 10:30, flight at 12:20.",
+        title: "Return the car",
+        time: "2027-09-18T10:30:00.000Z",
         locationName: "Faro Airport (FAO)",
         cost: 35,
       }),
@@ -212,12 +195,62 @@ const mockTrip: TripWithDays = {
   ],
 };
 
+function booking(id: string, data: Partial<Booking> & Pick<Booking, "type" | "title">): Booking {
+  return {
+    id,
+    tripId: "demo-trip",
+    confirmationCode: null,
+    startDate: null,
+    startTime: null,
+    endDate: null,
+    endTime: null,
+    fromPlace: null,
+    toPlace: null,
+    locationName: null,
+    link: null,
+    notes: null,
+    isPrivate: false,
+    createdBy: null,
+    ...data,
+  };
+}
+
+const mockBookings = [
+  booking("booking-1", {
+    type: "FLIGHT",
+    title: "TP 202",
+    fromPlace: "EWR",
+    toPlace: "LIS",
+    startDate: "2027-09-11",
+    startTime: "23:15",
+    endDate: "2027-09-12",
+    endTime: "11:20",
+  }),
+  booking("booking-2", {
+    type: "STAY",
+    title: "Alfama apartment",
+    startDate: "2027-09-12",
+    startTime: "15:00",
+    endDate: "2027-09-15",
+    endTime: "08:30",
+  }),
+  booking("booking-3", {
+    type: "FLIGHT",
+    title: "TP 1906",
+    fromPlace: "FAO",
+    toPlace: "LIS",
+    startDate: "2027-09-18",
+    startTime: "12:20",
+    endDate: "2027-09-18",
+    endTime: "13:05",
+  }),
+];
+
 export default function PreviewPage() {
-  // Tabs are hidden because the mock trip has no real routes behind them.
   return (
     <>
       <div className="border-b border-stone-200 bg-white">
-        <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-x-4 gap-y-2 px-4 py-3 text-sm sm:px-6">
+        <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-x-4 gap-y-2 px-4 py-3 text-sm sm:px-6">
           <p className="text-stone-700">
             <span className="font-medium text-ink">Sample trip.</span> A
             read-only look at a planned trip; the people and plans are made up.
@@ -226,11 +259,11 @@ export default function PreviewPage() {
             href="/"
             className="font-medium text-brand transition-colors hover:text-brand-dark"
           >
-            Plan your own →
+            Plan your own
           </Link>
         </div>
       </div>
-      <TripDashboard trip={mockTrip} currentUserRole={null} showTabs={false} />
+      <TripDashboard trip={mockTrip} bookings={mockBookings} />
     </>
   );
 }

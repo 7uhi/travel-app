@@ -13,7 +13,7 @@ export const metadata = { title: "Your answers" };
  * Questions that also exist on their travel profile start from their usual
  * answer, so they only touch what's different this time.
  *
- * Deliberately renders without TripHeader: it's a focused full-page flow a
+ * Deliberately renders without TripShell: it's a focused full-page flow a
  * member lands on right after joining, and every question is skippable.
  */
 export default async function PreferenceOnboardingPage({

@@ -359,7 +359,7 @@ export async function saveMyTripPreferences(
     });
 
     revalidatePath(`/trips/${tripId}/preferences`);
-    // The nudge banner on the itinerary tab disappears once answers exist.
+    // The nudge banner on the plan page disappears once answers exist.
     revalidatePath(`/trips/${tripId}`);
     return { success: true, data: { answeredAt: answeredAt.toISOString() } };
   } catch (error) {
