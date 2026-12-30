@@ -128,7 +128,7 @@ export function MembersDialog({
                           ),
                         )
                       }
-                      className="shrink-0 rounded-xl border border-stone-300 bg-white px-2.5 py-1.5 text-base outline-none sm:text-sm transition-colors focus:border-brand focus-visible:ring-2 focus-visible:ring-brand/30 disabled:opacity-60"
+                      className="shrink-0 rounded-xl border border-stone-300 bg-card px-2.5 py-1.5 text-base outline-none sm:text-sm transition-colors focus:border-brand focus-visible:ring-2 focus-visible:ring-brand/30 disabled:opacity-60"
                     >
                       <option value="EDITOR">Editor</option>
                       <option value="VIEWER">Viewer</option>
@@ -177,7 +177,7 @@ export function MembersDialog({
                                   : transferOwnership(tripId, member.userId),
                               )
                             }
-                            className={`rounded-full px-3 py-1.5 text-xs font-medium text-white disabled:opacity-60 ${
+                            className={`rounded-full px-3 py-1.5 text-xs font-medium text-page disabled:opacity-60 ${
                               confirm === "remove"
                                 ? "bg-red-700 hover:bg-red-800"
                                 : "bg-ink hover:bg-ink-soft"

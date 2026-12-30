@@ -37,7 +37,7 @@ export function BookingCard({
           <div className="flex flex-wrap items-center gap-2">
             <h3 className="min-w-0 max-w-full font-medium">{booking.title}</h3>
             {booking.isPrivate && (
-              <span className="flex items-center gap-1 rounded-full bg-white px-2 py-0.5 text-[11px] font-medium text-stone-600">
+              <span className="flex items-center gap-1 rounded-full bg-card px-2 py-0.5 text-[11px] font-medium text-stone-600">
                 <Lock size={10} aria-hidden />
                 Only you
               </span>
@@ -47,7 +47,7 @@ export function BookingCard({
 
           {isJourney(booking.type) && booking.fromPlace && booking.toPlace ? (
             // On a phone it also takes the room under the icon.
-            <div className="day-color-0 -ml-15 mt-7 max-w-md sm:ml-0 sm:mt-3 rounded-2xl bg-white p-4">
+            <div className="day-color-0 -ml-15 mt-7 max-w-md sm:ml-0 sm:mt-3 rounded-2xl bg-card p-4">
               <JourneyRoute
                 booking={booking}
                 departs={dayAndTime(booking.startDate, booking.startTime)}

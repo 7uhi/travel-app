@@ -189,7 +189,7 @@ export function PlaceField({
           // Keeps focus in the box, so a press here doesn't close the list first.
           onPointerDown={(event) => event.preventDefault()}
           onMouseDown={(event) => event.preventDefault()}
-          className="fixed inset-auto m-0 overflow-hidden rounded-xl border border-stone-200 bg-white p-0 text-ink shadow-lg"
+          className="fixed inset-auto m-0 overflow-hidden rounded-xl border border-stone-200 bg-card p-0 text-ink shadow-lg"
         >
           <ul id={listId} role="listbox" aria-label="Suggested places" className="py-1">
             {suggestions.map((suggestion, index) => (

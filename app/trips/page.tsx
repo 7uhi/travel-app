@@ -168,9 +168,9 @@ function TripCard({ trip }: { trip: MyTripSummary }) {
         className="block overflow-hidden rounded-2xl bg-stone-100 transition-colors hover:bg-stone-200/60"
       >
         <div
-          className={`flex min-h-32 flex-col items-start justify-between gap-4 p-4 text-white ${COVER_COLORS[status]}`}
+          className={`flex min-h-32 flex-col items-start justify-between gap-4 p-4 text-page ${COVER_COLORS[status]}`}
         >
-          <span className="rounded-full bg-white px-3 py-1 text-xs font-semibold text-ink">
+          <span className="rounded-full bg-card px-3 py-1 text-xs font-semibold text-ink">
             {STATUS_LABELS[status]}
           </span>
           <h2 className="max-w-full font-display text-2xl font-bold leading-tight">

@@ -21,7 +21,7 @@ export default async function VotePage({
 
   return (
     <main className="mx-auto flex min-h-dvh max-w-lg flex-col justify-center px-6 py-12">
-      <div className="rounded-3xl border border-stone-200/80 bg-white p-6 shadow-[0_1px_2px_rgba(28,25,23,0.04)] sm:p-8">
+      <div className="rounded-3xl border border-stone-200/80 bg-page p-6 shadow-[0_1px_2px_rgba(28,25,23,0.04)] sm:p-8">
         {result.success && "poll" in result.data ? (
           <GuestBallot token={token} poll={result.data.poll} />
         ) : (

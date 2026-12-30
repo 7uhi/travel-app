@@ -22,7 +22,7 @@ export function JourneyCard({
     <div
       role="group"
       aria-label={`${booking.title}, ${booking.fromPlace} to ${booking.toPlace}`}
-      className="rounded-2xl bg-white px-4 py-3.5 text-ink md:px-3.5"
+      className="rounded-2xl bg-card px-4 py-3.5 text-ink md:px-3.5"
     >
       <p className="mb-2 text-sm font-semibold text-stone-600">
         {href ? (

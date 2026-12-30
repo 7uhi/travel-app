@@ -86,7 +86,7 @@ function FaceButton({
       onClick={onClick}
       aria-pressed={pressed}
       aria-label={name}
-      className="flex w-[4.75rem] shrink-0 flex-col items-center gap-1.5 rounded-2xl px-1 py-2.5 text-sm font-medium aria-pressed:bg-ink aria-pressed:font-bold aria-pressed:text-white focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-brand"
+      className="flex w-[4.75rem] shrink-0 flex-col items-center gap-1.5 rounded-2xl px-1 py-2.5 text-sm font-medium aria-pressed:bg-ink aria-pressed:font-bold aria-pressed:text-page focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-brand"
     >
       {children}
       {/* First names fit under a face; the full name heads their answers. */}

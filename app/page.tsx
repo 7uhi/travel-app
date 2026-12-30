@@ -62,7 +62,7 @@ export default async function Home({
   return (
     <main className="mx-auto flex min-h-dvh max-w-3xl flex-col justify-center px-6 py-16">
       <div className="text-center">
-        <span className="mx-auto flex h-12 w-12 items-center justify-center rounded-2xl bg-brand font-display font-bold text-2xl text-white">
+        <span className="mx-auto flex h-12 w-12 items-center justify-center rounded-2xl bg-brand font-display font-bold text-2xl text-page">
           R
         </span>
         <h1 className="mt-6 font-display font-bold text-4xl font-bold tracking-tight sm:text-5xl">
@@ -84,7 +84,7 @@ export default async function Home({
             <div className="flex flex-wrap items-center justify-center gap-3">
               <Link
                 href="/trips"
-                className="rounded-full bg-ink px-5 py-2.5 text-sm font-medium text-white transition-colors hover:bg-ink-soft"
+                className="rounded-full bg-ink px-5 py-2.5 text-sm font-medium text-page transition-colors hover:bg-ink-soft"
               >
                 Your trips
               </Link>
@@ -128,7 +128,7 @@ export default async function Home({
             >
               <button
                 type="submit"
-                className="rounded-full bg-ink px-5 py-2.5 text-sm font-medium text-white transition-colors hover:bg-ink-soft"
+                className="rounded-full bg-ink px-5 py-2.5 text-sm font-medium text-page transition-colors hover:bg-ink-soft"
               >
                 Sign in with Google
               </button>

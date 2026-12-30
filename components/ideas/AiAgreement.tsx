@@ -90,7 +90,7 @@ export function AiAgreement({
           type="button"
           onClick={() => choose(true)}
           disabled={pending || !confirmed}
-          className="rounded-full bg-ink px-4 py-2 text-sm font-medium text-white transition-colors hover:bg-ink-soft disabled:opacity-50"
+          className="rounded-full bg-ink px-4 py-2 text-sm font-medium text-page transition-colors hover:bg-ink-soft disabled:opacity-50"
         >
           {pending ? "Saving…" : "Agree and use AI suggestions"}
         </button>

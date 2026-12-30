@@ -100,7 +100,7 @@ export function RecordRepaymentButton({
           type="button"
           onClick={openDialog}
           aria-label={`Record a repayment from ${nameOf(suggestion.fromUserId)} to ${nameOf(suggestion.toUserId)}`}
-          className="rounded-full bg-brand-soft px-3 py-1.5 text-xs font-medium text-brand-dark transition-colors hover:bg-brand hover:text-white"
+          className="rounded-full bg-brand-soft px-3 py-1.5 text-xs font-medium text-brand-dark transition-colors hover:bg-brand hover:text-page"
         >
           Record
         </button>

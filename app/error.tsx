@@ -38,7 +38,7 @@ export default function ErrorPage({
         <button
           type="button"
           onClick={reset}
-          className="rounded-full bg-ink px-5 py-2.5 text-sm font-medium text-white transition-colors hover:bg-ink-soft"
+          className="rounded-full bg-ink px-5 py-2.5 text-sm font-medium text-page transition-colors hover:bg-ink-soft"
         >
           Try again
         </button>

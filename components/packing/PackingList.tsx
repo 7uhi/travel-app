@@ -120,7 +120,7 @@ export function PackingList({
                             )
                           }
                           aria-label={`Who's bringing ${item.name}`}
-                          className="ml-auto max-w-[9rem] rounded-lg border border-stone-200 bg-white px-2 py-1 text-base text-stone-600 outline-none sm:text-xs transition-colors focus:border-brand disabled:opacity-60"
+                          className="ml-auto max-w-[9rem] rounded-lg border border-stone-200 bg-card px-2 py-1 text-base text-stone-600 outline-none sm:text-xs transition-colors focus:border-brand disabled:opacity-60"
                         >
                           <option value="">Unclaimed</option>
                           {members.map((m) => (

@@ -98,7 +98,7 @@ export function PackingTabs({
               onKeyDown={onTabKeyDown}
               className={`whitespace-nowrap rounded-full px-2.5 py-1.5 text-sm font-medium outline-none min-[360px]:px-4 transition-colors focus-visible:ring-2 focus-visible:ring-brand ${
                 tab === key
-                  ? "bg-white text-ink shadow-sm"
+                  ? "bg-card text-ink shadow-sm"
                   : "text-stone-600 hover:text-ink"
               }`}
             >

@@ -110,7 +110,7 @@ export function PersonAnswers({
             {loves.map(({ tag }) => (
               <li
                 key={tag}
-                className="flex min-h-9 items-center gap-1.5 rounded-full bg-leaf px-3.5 text-[0.95rem] font-semibold text-white"
+                className="flex min-h-9 items-center gap-1.5 rounded-full bg-leaf px-3.5 text-[0.95rem] font-semibold text-page"
               >
                 <Heart size={15} aria-hidden className="fill-current" />
                 {INTEREST_LABELS[tag]}

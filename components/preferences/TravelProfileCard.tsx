@@ -65,7 +65,7 @@ export function TravelProfileCard({
         </h2>
         <Link
           href={profileHref}
-          className="rounded-full bg-white px-4 py-2 text-sm font-semibold transition-colors hover:bg-stone-200"
+          className="rounded-full bg-card px-4 py-2 text-sm font-semibold transition-colors hover:bg-stone-200"
         >
           Edit
         </Link>

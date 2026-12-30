@@ -206,7 +206,7 @@ export function PreferenceForm({
       }}
     >
       {/* Sticky, so Save is always one tap away on a phone. */}
-      <div className="sticky top-0 z-10 -mx-4 bg-white px-4 py-3 sm:-mx-6 sm:px-6">
+      <div className="sticky top-0 z-10 -mx-4 bg-page px-4 py-3 sm:-mx-6 sm:px-6">
         <div className="flex items-center justify-between gap-3">
           <h1 className="min-w-0 font-display text-2xl font-bold leading-tight sm:text-3xl">
             {title}
@@ -389,7 +389,7 @@ function ChoiceRow({
             {question.options?.map((option) => (
               <label
                 key={option.value}
-                className="relative flex min-h-11 items-center rounded-full bg-white px-4 font-semibold transition-colors has-checked:bg-brand has-checked:text-white has-focus-visible:ring-2 has-focus-visible:ring-brand has-focus-visible:ring-offset-2"
+                className="relative flex min-h-11 items-center rounded-full bg-card px-4 font-semibold transition-colors has-checked:bg-brand has-checked:text-page has-focus-visible:ring-2 has-focus-visible:ring-brand has-focus-visible:ring-offset-2 ring-offset-stone-100"
               >
                 <input
                   type="radio"
@@ -422,8 +422,8 @@ function ChoiceRow({
 }
 
 const FEELING_STYLE: Record<InterestFeeling, string> = {
-  love: "bg-leaf text-white",
-  skip: "bg-white text-stone-600 line-through ring-2 ring-inset ring-stone-200",
+  love: "bg-leaf text-page",
+  skip: "bg-card text-stone-600 line-through ring-2 ring-inset ring-stone-200",
   none: "bg-stone-100 text-ink hover:bg-stone-200/60",
 };
 

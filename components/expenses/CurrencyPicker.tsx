@@ -84,7 +84,7 @@ export function CurrencyPicker({
           disabled={pending}
           onChange={(e) => handleChange(e.target.value)}
           aria-label="Trip currency"
-          className="min-w-0 flex-1 rounded-xl border border-stone-200 bg-white px-2.5 py-1.5 text-base text-ink outline-none sm:text-sm transition-colors focus:border-brand disabled:opacity-60"
+          className="min-w-0 flex-1 rounded-xl border border-stone-200 bg-card px-2.5 py-1.5 text-base text-ink outline-none sm:text-sm transition-colors focus:border-brand disabled:opacity-60"
         >
           {CURRENCIES.map((c) => (
             <option key={c.code} value={c.code}>

@@ -12,7 +12,7 @@ import {
 } from "@/components/ui/form";
 
 const dangerButtonClass =
-  "rounded-full bg-red-700 px-5 py-2 text-sm font-medium text-white transition-colors hover:bg-red-800 disabled:opacity-50";
+  "rounded-full bg-red-700 px-5 py-2 text-sm font-medium text-page transition-colors hover:bg-red-800 disabled:opacity-50";
 
 /**
  * Opens the final confirmation. Typing the phrase is the confirmation, and

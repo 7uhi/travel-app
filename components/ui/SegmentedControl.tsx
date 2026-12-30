@@ -47,7 +47,7 @@ export function SegmentedControl<T extends string>({
         {options.map(([option, label]) => (
           <label
             key={option}
-            className={`relative flex flex-1 items-center justify-center rounded-lg py-1.5 text-center font-medium text-stone-600 transition-colors hover:text-ink has-checked:bg-white has-checked:text-ink has-checked:shadow-sm has-focus-visible:ring-2 has-focus-visible:ring-brand ${
+            className={`relative flex flex-1 items-center justify-center rounded-lg py-1.5 text-center font-medium text-stone-600 transition-colors hover:text-ink has-checked:bg-card dark:has-checked:bg-stone-300 has-checked:text-ink has-checked:shadow-sm has-focus-visible:ring-2 has-focus-visible:ring-brand ${
               size === "sm" ? "px-1.5 text-xs" : "px-3 text-sm"
             }`}
           >

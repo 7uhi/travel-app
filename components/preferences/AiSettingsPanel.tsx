@@ -67,7 +67,7 @@ export function AiSettingsPanel({
         </p>
       )}
 
-      <div className="mt-3 rounded-xl bg-white p-3 text-xs text-stone-600">
+      <div className="mt-3 rounded-xl bg-card p-3 text-xs text-stone-600">
         <p className="font-medium text-ink">
           Sent to AWS when someone asks for ideas
         </p>
@@ -128,7 +128,7 @@ export function AiSettingsPanel({
               type="button"
               onClick={() => apply(true)}
               disabled={pending || !confirmed}
-              className="mt-3 rounded-full bg-ink px-4 py-2 text-sm font-medium text-white transition-colors hover:bg-ink-soft disabled:opacity-50"
+              className="mt-3 rounded-full bg-ink px-4 py-2 text-sm font-medium text-page transition-colors hover:bg-ink-soft disabled:opacity-50"
             >
               {pending ? "Saving…" : "Turn on for this trip"}
             </button>

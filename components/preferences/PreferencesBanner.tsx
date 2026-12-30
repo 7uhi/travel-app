@@ -51,7 +51,7 @@ export function PreferencesBanner({
               ? `/onboarding?next=/trips/${tripId}`
               : `/trips/${tripId}/preferences/onboarding`
           }
-          className="mt-2.5 inline-block rounded-full bg-ink px-5 py-2 text-sm font-semibold text-white transition-colors hover:bg-ink-soft"
+          className="mt-2.5 inline-block rounded-full bg-ink px-5 py-2 text-sm font-semibold text-page transition-colors hover:bg-ink-soft"
         >
           Answer a few questions
         </Link>
@@ -63,7 +63,7 @@ export function PreferencesBanner({
           setDismissed(true);
         }}
         aria-label="Dismiss"
-        className="shrink-0 rounded-full p-1.5 text-stone-600 transition-colors hover:bg-white/60 hover:text-ink"
+        className="shrink-0 rounded-full p-1.5 text-stone-600 transition-colors hover:bg-card/60 hover:text-ink"
       >
         <X size={16} />
       </button>

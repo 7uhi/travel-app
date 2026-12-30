@@ -133,7 +133,7 @@ export function TripActionsMenu({ trip }: { trip: TripHeaderData }) {
         <div
           ref={panel}
           id={panelId}
-          className="absolute right-0 top-full z-20 mt-2 w-60 rounded-xl bg-white py-1.5 text-ink shadow-xl ring-1 ring-stone-200"
+          className="absolute right-0 top-full z-20 mt-2 w-60 rounded-xl bg-card py-1.5 text-ink shadow-xl ring-1 ring-stone-200"
         >
           {canEditTripDetails(trip.role) && (
             <MenuItem icon={Pencil} onClick={() => choose("edit")}>
