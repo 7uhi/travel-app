@@ -1,5 +1,8 @@
 @import "tailwindcss";
 
+/* Set on <html> by lib/theme.ts: the device's setting, or the person's choice. */
+@custom-variant dark (&:where([data-theme="dark"], [data-theme="dark"] *));
+
 @theme inline {
   --font-display: var(--font-gabarito);
   --font-sans: var(--font-figtree);
@@ -8,9 +11,9 @@
 /*
  * Roam's palette. In light mode: white pages, gray panels, ink buttons, and
  * seven accents that stay readable as text on white and behind white text. Dark
- * mode follows the device and swaps the values below, so use these names
- * instead of white: "page" is the background and any text on ink or an accent,
- * "card" is what sits on a panel (stone-100), and form fields.
+ * mode swaps the values below, so use these names instead of white: "page" is
+ * the background and any text on ink or an accent, "card" is what sits on a
+ * panel (stone-100), and form fields.
  */
 @theme {
   --color-page: #ffffff;
@@ -40,42 +43,42 @@
 }
 
 :root {
-  color-scheme: light dark;
+  color-scheme: light;
 }
 
 /* Neutral navy surfaces, and one soft tone for each accent. */
-@media (prefers-color-scheme: dark) {
-  :root {
-    --color-page: #141d33;
-    --color-card: #2b3857;
-    --color-ink: #eef1f8;
-    --color-ink-soft: #cdd5e6;
-    --color-brand: #a9c8f5;
-    --color-brand-dark: #c5daf9;
-    --color-brand-soft: #253a63;
-    --color-magenta: #eab4d2;
-    --color-leaf: #a5dcc4;
-    --color-ember: #f0c4a0;
-    --color-ember-soft: #40353c;
-    --color-grape: #bba6fb;
-    --color-lagoon: #7bd3e3;
-    --color-moss: #cfdc8c;
+[data-theme="dark"] {
+  color-scheme: dark;
 
-    --color-stone-50: #19233b;
-    --color-stone-100: #1f2a45;
-    --color-stone-200: #33405f;
-    --color-stone-300: #4a5878;
-    --color-stone-400: #8a96b3;
-    --color-stone-500: #a9b4cc;
-    --color-stone-600: #b3bdd3;
-    --color-stone-700: #d0d7e6;
+  --color-page: #141d33;
+  --color-card: #2b3857;
+  --color-ink: #eef1f8;
+  --color-ink-soft: #cdd5e6;
+  --color-brand: #a9c8f5;
+  --color-brand-dark: #c5daf9;
+  --color-brand-soft: #253a63;
+  --color-magenta: #eab4d2;
+  --color-leaf: #a5dcc4;
+  --color-ember: #f0c4a0;
+  --color-ember-soft: #40353c;
+  --color-grape: #bba6fb;
+  --color-lagoon: #7bd3e3;
+  --color-moss: #cfdc8c;
 
-    --color-red-50: #44293a;
-    --color-red-200: #7a4256;
-    --color-red-600: #ffa8a8;
-    --color-red-700: #ffa8a8;
-    --color-red-800: #ffc4c4;
-  }
+  --color-stone-50: #19233b;
+  --color-stone-100: #1f2a45;
+  --color-stone-200: #33405f;
+  --color-stone-300: #4a5878;
+  --color-stone-400: #8a96b3;
+  --color-stone-500: #a9b4cc;
+  --color-stone-600: #b3bdd3;
+  --color-stone-700: #d0d7e6;
+
+  --color-red-50: #44293a;
+  --color-red-200: #7a4256;
+  --color-red-600: #ffa8a8;
+  --color-red-700: #ffa8a8;
+  --color-red-800: #ffc4c4;
 }
 
 /*
@@ -119,15 +122,13 @@
   --dot: white;
   --on-dot: var(--day);
 }
-@media (prefers-color-scheme: dark) {
-  [class*="day-color-"] {
-    --day-tint: var(--color-stone-100);
-    --panel: var(--color-stone-100);
-    --on-panel: var(--color-ink);
-    --panel-head: var(--day);
-    --dot: var(--day);
-    --on-dot: var(--color-page);
-  }
+[data-theme="dark"] [class*="day-color-"] {
+  --day-tint: var(--color-stone-100);
+  --panel: var(--color-stone-100);
+  --on-panel: var(--color-ink);
+  --panel-head: var(--day);
+  --dot: var(--day);
+  --on-dot: var(--color-page);
 }
 
 /* Two form fields side by side, stacking when the container is too narrow. */
@@ -165,13 +166,11 @@ input::-webkit-date-and-time-value {
 .maplibregl-ctrl-group:not(:empty) {
   background-color: var(--color-card);
 }
-@media (prefers-color-scheme: dark) {
-  .maplibregl-ctrl-group button + button {
-    border-top-color: var(--color-stone-300);
-  }
-  .maplibregl-ctrl-group .maplibregl-ctrl-icon {
-    filter: invert(1);
-  }
+[data-theme="dark"] .maplibregl-ctrl-group button + button {
+  border-top-color: var(--color-stone-300);
+}
+[data-theme="dark"] .maplibregl-ctrl-group .maplibregl-ctrl-icon {
+  filter: invert(1);
 }
 
 /* A modal dialog owns the screen; the page behind it shouldn't scroll. */

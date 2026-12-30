@@ -3,6 +3,7 @@ import { redirect } from "next/navigation";
 
 import { getAccountDeletionPlan } from "@/actions/account";
 import { auth, signOut } from "@/auth";
+import { AppearanceSetting } from "@/components/account/AppearanceSetting";
 import { DeleteAccountButton } from "@/components/account/DeleteAccountButton";
 import { TripEmailsSwitch } from "@/components/account/TripEmailsSwitch";
 import { LegalLinks } from "@/components/legal/LegalPage";
@@ -16,8 +17,8 @@ import { remindersReach } from "@/lib/reminders/config";
 export const metadata = { title: "Your account" };
 
 /**
- * Account overview: who you're signed in as, sign out, trip emails, and
- * account deletion.
+ * Account overview: who you're signed in as, sign out, light or dark, trip
+ * emails, and account deletion.
  */
 export default async function AccountPage() {
   const session = await auth();
@@ -68,6 +69,8 @@ export default async function AccountPage() {
           </form>
         </div>
       </section>
+
+      <AppearanceSetting />
 
       {emailSetting && (
         <TripEmailsSwitch on={emailSetting.tripEmailsOffAt === null} />

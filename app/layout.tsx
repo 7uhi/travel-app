@@ -2,6 +2,7 @@ import type { Metadata, Viewport } from "next";
 import { Figtree, Gabarito } from "next/font/google";
 
 import { STARTUP_IMAGES } from "@/lib/startup-images";
+import { THEME_COLORS, THEME_SCRIPT } from "@/lib/theme";
 
 import "./globals.css";
 
@@ -37,8 +38,8 @@ export const viewport: Viewport = {
   interactiveWidget: "resizes-content",
   colorScheme: "light dark",
   themeColor: [
-    { media: "(prefers-color-scheme: light)", color: "#ffffff" },
-    { media: "(prefers-color-scheme: dark)", color: "#141d33" },
+    { media: "(prefers-color-scheme: light)", color: THEME_COLORS.light },
+    { media: "(prefers-color-scheme: dark)", color: THEME_COLORS.dark },
   ],
 };
 
@@ -46,7 +47,15 @@ export default function RootLayout({
   children,
 }: Readonly<{ children: React.ReactNode }>) {
   return (
-    <html lang="en" className={`${gabarito.variable} ${figtree.variable}`}>
+    // The script sets data-theme before React takes over.
+    <html
+      lang="en"
+      className={`${gabarito.variable} ${figtree.variable}`}
+      suppressHydrationWarning
+    >
+      <head>
+        <script dangerouslySetInnerHTML={{ __html: THEME_SCRIPT }} />
+      </head>
       <body className="min-h-dvh font-sans">{children}</body>
     </html>
   );

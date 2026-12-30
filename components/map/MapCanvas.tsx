@@ -9,6 +9,7 @@ import type { Map as MapLibre, Marker } from "maplibre-gl";
 import { BOOKING_ICONS } from "@/components/bookings/icons";
 import { dayColor } from "@/lib/day-plan";
 import { MAP_TILES_ORIGIN } from "@/lib/maps";
+import { isDark } from "@/lib/theme";
 import { groupPins, isOneSpot, type FoundPlace } from "@/lib/trip-map";
 
 type Library = typeof import("maplibre-gl");
@@ -58,8 +59,7 @@ export function MapCanvas({
   useEffect(() => {
     let created: MapLibre | undefined;
     let removed = false;
-    const dark = window.matchMedia("(prefers-color-scheme: dark)");
-    const restyle = () => created?.setStyle(styleUrl(dark.matches));
+    const themeChange = new MutationObserver(() => created?.setStyle(styleUrl(isDark())));
 
     // Loaded here because the library is large and only works in a browser.
     import("maplibre-gl")
@@ -71,7 +71,7 @@ export function MapCanvas({
         );
         created = new maplibre.Map({
           container: container.current,
-          style: styleUrl(dark.matches),
+          style: styleUrl(isDark()),
           center: [0, 25],
           zoom: 1,
           dragRotate: false,
@@ -87,7 +87,7 @@ export function MapCanvas({
         created.on("error", () => {
           if (!styled) reportBroken();
         });
-        dark.addEventListener("change", restyle);
+        themeChange.observe(document.documentElement, { attributeFilter: ["data-theme"] });
         setLoaded({ map: created, library: maplibre });
       })
       .catch(() => {
@@ -96,7 +96,7 @@ export function MapCanvas({
 
     return () => {
       removed = true;
-      dark.removeEventListener("change", restyle);
+      themeChange.disconnect();
       created?.remove();
       setLoaded(null);
     };
