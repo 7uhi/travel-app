@@ -7,6 +7,7 @@ import { endOfLocalDay, haveAllVoted, isPollOpen, leadingOptions, localDay, sort
 const option = (label: string, ...voters: string[]) => ({
   label,
   votes: voters.map((userId) => ({ userId })),
+  guestVotes: [] as { guestId: string }[],
 });
 
 describe("polls", () => {
@@ -23,6 +24,8 @@ describe("polls", () => {
     expect(names(option("Hotel", "a"), option("Cabin", "b", "c"))).toEqual(["Cabin"]);
     expect(names(option("Hotel", "a"), option("Cabin", "b"), option("Tent"))).toEqual(["Hotel", "Cabin"]);
     expect(names(option("Hotel"), option("Cabin"))).toEqual([]);
+    const withGuest = { ...option("Tent", "c"), guestVotes: [{ guestId: "g" }] };
+    expect(names(option("Hotel", "a"), withGuest)).toEqual(["Tent"]);
   });
 
   it("counts people, not votes", () => {

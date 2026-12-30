@@ -124,6 +124,7 @@ actions/                                   Server actions — the "backend"
   members.ts     member list, leaving, removal, roles, ownership transfer
   availability.ts  date poll: free days, confirming the trip's dates
   activity-ideas.ts  ideas, votes, moving an idea onto the itinerary
+  poll-guest.ts  voting through a poll's link, without an account
   polls.ts       polls: questions with options, a deadline, and votes
   bookings.ts    flights, stays, and other reservations
   packing.ts, packing-templates.ts  shared and personal lists, templates
@@ -142,6 +143,7 @@ lib/
 types/index.ts                             JSON-safe types crossing to the client
 app/
   /                landing + sign-in
+  /vote/[token]    one shared poll, for people without an account
   /signin          branded sign-in; returns to the page or invite you came from
   /onboarding      the account-level travel profile deck (first sign-in)
   /trips           your trips → /trips/[id] itinerary, with /ideas, /bookings,
@@ -175,6 +177,12 @@ components/                                UI (server + client components)
   and means the end of that day where its author is. With `closesWhenAllVoted`
   the last missing vote sets `closesAt` instead, as does the removal of the last
   member who hadn't voted (`closePollsAllVoted` in `lib/membership.ts`).
+- **Voting without an account.** Owners and editors can turn on a link for a
+  single poll (`TripPoll.shareToken`, `/vote/<token>`, `actions/poll-guest.ts`).
+  A guest gives a name and sees the options and counts, never who voted or the
+  rest of the trip. A key in a cookie lets them change or remove their vote, and
+  editors can remove guests. Guests count toward the result but not toward
+  "everyone has voted". A trip member who opens the link goes to the trip.
 - **Bookings.** A `Booking` is a reservation with an optional confirmation code.
   Owners and editors manage shared ones; any member can keep private ones
   (`ownerId` set), which nobody else sees and which go when they leave. Dates

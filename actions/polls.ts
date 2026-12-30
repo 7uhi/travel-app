@@ -1,11 +1,14 @@
 "use server";
 
+import { randomBytes } from "node:crypto";
+
 import { Prisma } from "../generated/prisma/client";
 import { revalidatePath } from "next/cache";
 
 import { fail, type ActionResult } from "@/lib/action-result";
 import { parseIsoDateTime } from "@/lib/dates";
 import { closePollsAllVoted } from "@/lib/membership";
+import { ballotProblem } from "@/lib/poll-guests";
 import {
   haveAllVoted,
   isPollOpen,
@@ -32,6 +35,7 @@ const MAX_DEADLINE_MS = 366 * 86_400_000;
 
 const POLL_INCLUDE = {
   createdBy: { select: { id: true, name: true } },
+  guests: { select: { id: true, name: true }, orderBy: { createdAt: "asc" } },
   options: {
     orderBy: { position: "asc" },
     include: {
@@ -42,6 +46,7 @@ const POLL_INCLUDE = {
         },
         orderBy: { createdAt: "asc" },
       },
+      guestVotes: { select: { guestId: true } },
     },
   },
 } satisfies Prisma.TripPollInclude;
@@ -55,12 +60,19 @@ export async function getPolls(tripId: string): Promise<ActionResult<TripPoll[]>
   try {
     const trip = await prisma.trip.findFirst({
       where: { id: tripId, members: { some: { userId } } },
-      select: { polls: { include: POLL_INCLUDE, orderBy: { createdAt: "desc" } } },
+      select: {
+        members: { where: { userId }, select: { role: true } },
+        polls: { include: POLL_INCLUDE, orderBy: { createdAt: "desc" } },
+      },
     });
     if (!trip) return fail("Trip not found.");
 
     const now = new Date();
-    return { success: true, data: sortPolls(trip.polls.map((poll) => serializePoll(poll, now))) };
+    const canShare = trip.members[0]?.role !== "VIEWER";
+    return {
+      success: true,
+      data: sortPolls(trip.polls.map((poll) => serializePoll(poll, now, canShare))),
+    };
   } catch (error) {
     reportError("getPolls", error);
     return fail("Failed to load polls. Please try again.");
@@ -169,10 +181,8 @@ export async function setPollVotes(
       >`
         SELECT multiple, "closesAt", "closesWhenAllVoted" FROM "TripPoll" WHERE id = ${pollId} FOR UPDATE`;
       if (member.length === 0 || !poll) return "Poll not found.";
-      if (!isPollOpen(poll.closesAt, new Date())) return "Voting has closed.";
-      if (!poll.multiple && chosen.length > 1) return "Pick one option.";
-      const valid = await tx.pollOption.count({ where: { pollId, id: { in: chosen } } });
-      if (valid !== chosen.length) return "That option isn't in this poll.";
+      const problem = await ballotProblem(tx, { ...poll, id: pollId }, chosen);
+      if (problem) return problem;
 
       await tx.pollVote.deleteMany({
         where: { userId, option: { pollId }, optionId: { notIn: chosen } },
@@ -248,6 +258,47 @@ export async function deletePoll(pollId: string): Promise<ActionResult<{ id: str
   });
 }
 
+/**
+ * Turns on a poll's link, where anyone can vote as a guest, and returns its
+ * path; the same one if it was on already. Requires OWNER or EDITOR membership.
+ */
+export async function sharePoll(pollId: string): Promise<ActionResult<{ path: string }>> {
+  let path = "";
+  const result = await editPoll("sharePoll", pollId, async (id) => {
+    await prisma.tripPoll.updateMany({
+      where: { id, shareToken: null },
+      data: { shareToken: randomBytes(24).toString("base64url") },
+    });
+    const { shareToken } = await prisma.tripPoll.findUniqueOrThrow({
+      where: { id },
+      select: { shareToken: true },
+    });
+    path = `/vote/${shareToken}`;
+    return null;
+  });
+  return result.success ? { success: true, data: { path } } : result;
+}
+
+/** Stops a poll's link from working. Votes cast through it stay. */
+export async function stopSharingPoll(pollId: string): Promise<ActionResult<{ id: string }>> {
+  return editPoll("stopSharingPoll", pollId, async (id) => {
+    await prisma.tripPoll.update({ where: { id }, data: { shareToken: null } });
+    return null;
+  });
+}
+
+/** Takes a guest and their votes off a poll. Requires OWNER or EDITOR membership. */
+export async function removePollGuest(
+  pollId: string,
+  guestId: string,
+): Promise<ActionResult<{ id: string }>> {
+  if (typeof guestId !== "string") return fail(INVALID_INPUT);
+  return editPoll("removePollGuest", pollId, async (id) => {
+    await prisma.pollGuest.deleteMany({ where: { id: guestId, pollId: id } });
+    return null;
+  });
+}
+
 /* ------------------------------------------------------------------ */
 /* Helpers (module-private: "use server" files may only export          */
 /* async functions and types)                                           */
@@ -314,6 +365,7 @@ function parseClosing(
 function serializePoll(
   poll: Prisma.TripPollGetPayload<{ include: typeof POLL_INCLUDE }>,
   now: Date,
+  canShare: boolean,
 ): TripPoll {
   return {
     id: poll.id,
@@ -324,6 +376,13 @@ function serializePoll(
     closesWhenAllVoted: poll.closesWhenAllVoted,
     open: isPollOpen(poll.closesAt, now),
     createdBy: poll.createdBy,
-    options: poll.options.map(({ id, label, votes }) => ({ id, label, votes })),
+    sharePath: canShare && poll.shareToken ? `/vote/${poll.shareToken}` : null,
+    guests: poll.guests,
+    options: poll.options.map(({ id, label, votes, guestVotes }) => ({
+      id,
+      label,
+      votes,
+      guestVotes,
+    })),
   };
 }

@@ -495,6 +495,10 @@ export interface TripPoll {
   /** Judged by the server's clock when the poll was loaded. */
   open: boolean;
   createdBy: { id: string; name: string | null } | null;
+  /** Where people without an account can vote; null when off, and for viewers. */
+  sharePath: string | null;
+  /** People who voted through that link. */
+  guests: { id: string; name: string }[];
   options: {
     id: string;
     label: string;
@@ -502,7 +506,21 @@ export interface TripPoll {
       userId: string;
       user: { id: string; name: string | null; image: string | null };
     }[];
+    guestVotes: { guestId: string }[];
   }[];
+}
+
+/** What a poll's link shows someone without an account: counts, but no voters. */
+export interface SharedPoll {
+  question: string;
+  multiple: boolean;
+  closesAt: string | null;
+  closesWhenAllVoted: boolean;
+  open: boolean;
+  askedBy: string | null;
+  options: { id: string; label: string; count: number }[];
+  /** The vote cast from this browser, if any. */
+  mine: { name: string; optionIds: string[] } | null;
 }
 
 /** How voting ends: at a moment, once every member voted, or only by hand. */

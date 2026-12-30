@@ -72,6 +72,13 @@ export default function PrivacyPage() {
           <strong>Invites:</strong> the invite links you create.
         </li>
       </ul>
+      <h3>When you vote through a poll link without an account</h3>
+      <ul>
+        <li>
+          The name you type and what you vote for. A cookie in your browser lets
+          you change your vote.
+        </li>
+      </ul>
       <h3>Automatically</h3>
       <ul>
         <li>
@@ -116,6 +123,13 @@ export default function PrivacyPage() {
         Anyone with a valid invite link can join that trip and see what&apos;s in
         it, so share invite links only with people you mean to invite. Trip
         owners can revoke links and remove members.
+      </p>
+      <p>
+        Trip owners and editors can also share a link to a single poll. Anyone
+        with it can see the question, the options, how many votes each has, and
+        the name of whoever asked, and can vote. They can&apos;t see who voted or
+        anything else on the trip. If you vote through one, the trip&apos;s
+        members see your name and your vote.
       </p>
 
       <h2>How we use it</h2>
@@ -266,6 +280,12 @@ export default function PrivacyPage() {
         deleting a trip doesn&apos;t reset the limits. Copies in
         our providers&apos; logs and any backups are removed on their regular
         schedules.
+      </p>
+      <p>
+        If you voted through a poll link, you can take your vote back on that
+        page while voting is open, which deletes your name too. Otherwise both
+        are deleted with the poll or the trip, or when an owner or editor removes
+        them.
       </p>
 
       <h2>Your choices and rights</h2>

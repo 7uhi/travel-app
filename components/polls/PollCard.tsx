@@ -1,15 +1,17 @@
 "use client";
 
-import { useState, useSyncExternalStore, useTransition } from "react";
+import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { Check, Trophy } from "lucide-react";
 
 import { closePoll, deletePoll, setPollVotes } from "@/actions/polls";
 import { Avatar } from "@/components/Avatar";
+import { LocalTime } from "@/components/polls/LocalTime";
 import { PollClosingDialog } from "@/components/polls/PollClosingDialog";
+import { SharePollDialog } from "@/components/polls/SharePollDialog";
 import { FormError, primaryButtonClass } from "@/components/ui/form";
 import type { ActionResult } from "@/lib/action-result";
-import { leadingOptions, voterCount } from "@/lib/polls";
+import { leadingOptions, pollResult, voteCount, voterCount } from "@/lib/polls";
 import type { TripPoll } from "@/types";
 
 const MAX_VISIBLE_VOTERS = 5;
@@ -30,6 +32,7 @@ export function PollCard({
   canEdit: boolean;
 }) {
   const [closingOpen, setClosingOpen] = useState(false);
+  const [shareOpen, setShareOpen] = useState(false);
   /** Options tapped but not saved, on polls where a vote needs confirming. */
   const [draft, setDraft] = useState<string[] | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -40,7 +43,9 @@ export function PollCard({
     .filter((option) => option.votes.some((vote) => vote.userId === currentUserId))
     .map((option) => option.id);
   const voters = voterCount(poll.options);
-  const leaders = leadingOptions(poll.options);
+  const guests = poll.guests.length;
+  const everyone = voters + guests;
+  const guestNames = new Map(poll.guests.map((guest) => [guest.id, guest.name]));
 
   // The last vote ends such a poll, so a stray tap mustn't cast it, and
   // someone picking several options has to be able to finish.
@@ -96,19 +101,27 @@ export function PollCard({
       {!poll.open && (
         <p className="mt-3 flex items-start gap-2 text-sm font-medium text-pine [overflow-wrap:anywhere]">
           <Trophy size={16} aria-hidden className="mt-0.5 shrink-0" />
-          {leaders.length === 0
-            ? "Nobody voted"
-            : leaders.length === 1
-              ? `${leaders[0].label} won`
-              : `It's a tie: ${leaders.map((option) => option.label).join(", ")}`}
+          {pollResult(leadingOptions(poll.options))}
         </p>
       )}
 
       <ul className="mt-3 space-y-2">
         {poll.options.map((option) => {
           const picked = chosen.includes(option.id);
-          const share = voters === 0 ? 0 : (option.votes.length / voters) * 100;
-          const count = `${option.votes.length} ${option.votes.length === 1 ? "vote" : "votes"}`;
+          const total = voteCount(option);
+          const share = everyone === 0 ? 0 : (total / everyone) * 100;
+          const people = [
+            ...option.votes.map(({ userId, user }) => ({
+              id: userId,
+              name: user.name,
+              image: user.image,
+              label: user.name ?? "a member",
+            })),
+            ...option.guestVotes.map(({ guestId }) => {
+              const name = guestNames.get(guestId) ?? null;
+              return { id: guestId, name, image: null, label: `${name ?? "someone"} (guest)` };
+            }),
+          ];
           const row = (
             <>
               <span
@@ -123,22 +136,21 @@ export function PollCard({
               </span>
               <span className="relative flex shrink-0 items-center gap-2">
                 <span aria-hidden className="flex -space-x-2">
-                  {option.votes.slice(0, MAX_VISIBLE_VOTERS).map((vote) => (
+                  {people.slice(0, MAX_VISIBLE_VOTERS).map((person) => (
                     <span
-                      key={vote.userId}
-                      title={vote.user.name ?? "A member"}
+                      key={person.id}
+                      title={person.label}
                       className="rounded-full ring-2 ring-white"
                     >
-                      <Avatar name={vote.user.name} image={vote.user.image} size={22} />
+                      <Avatar name={person.name} image={person.image} size={22} />
                     </span>
                   ))}
                 </span>
                 <span className="min-w-4 text-right tabular-nums text-stone-600">
-                  <span aria-hidden>{option.votes.length}</span>
+                  <span aria-hidden>{total}</span>
                   <span className="sr-only">
-                    {count}
-                    {option.votes.length > 0 &&
-                      `: ${option.votes.map((v) => v.user.name ?? "a member").join(", ")}`}
+                    {`${total} ${total === 1 ? "vote" : "votes"}`}
+                    {total > 0 && `: ${people.map((person) => person.label).join(", ")}`}
                   </span>
                 </span>
               </span>
@@ -193,15 +205,24 @@ export function PollCard({
 
       <div className="mt-3 flex flex-wrap items-center justify-between gap-2">
         <p className="min-w-0 text-xs text-stone-600">
-          {voters === 0
+          {everyone === 0
             ? "No votes yet"
             : poll.open
               ? `${voters} of ${memberCount} voted`
-              : `${voters} ${voters === 1 ? "person" : "people"} voted`}
+              : `${everyone} ${everyone === 1 ? "person" : "people"} voted`}
+          {poll.open && guests > 0 && ` + ${guests} ${guests === 1 ? "guest" : "guests"}`}
           {poll.createdBy && ` · Asked by ${poll.createdBy.name ?? "a member"}`}
         </p>
         {canEdit && (
           <div className="-mx-2.5 flex flex-wrap items-center">
+            <button
+              type="button"
+              onClick={() => setShareOpen(true)}
+              disabled={pending}
+              className={manageClass}
+            >
+              Share
+            </button>
             <button
               type="button"
               onClick={() => setClosingOpen(true)}
@@ -236,28 +257,10 @@ export function PollCard({
         )}
       </div>
 
+      {shareOpen && <SharePollDialog poll={poll} onClose={() => setShareOpen(false)} />}
       {closingOpen && (
         <PollClosingDialog poll={poll} onClose={() => setClosingOpen(false)} />
       )}
     </li>
   );
-}
-
-const noChanges = () => () => {};
-
-/**
- * A moment in the reader's own timezone, which only their browser knows: the
- * server renders the UTC day and the browser replaces it once it takes over.
- */
-function LocalTime({ iso }: { iso: string }) {
-  const inBrowser = useSyncExternalStore(noChanges, () => true, () => false);
-  const text = new Intl.DateTimeFormat("en", {
-    weekday: "short",
-    month: "short",
-    day: "numeric",
-    ...(inBrowser
-      ? { hour: "numeric", minute: "2-digit" }
-      : { timeZone: "UTC" }),
-  }).format(new Date(iso));
-  return <time dateTime={iso}>{text}</time>;
 }
