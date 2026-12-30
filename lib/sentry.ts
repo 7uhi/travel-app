@@ -34,13 +34,14 @@ export const sentryOptions = {
 } satisfies Parameters<typeof Sentry.init>[0];
 
 /**
- * Invite links grant access to a trip, so their token never leaves the app.
+ * Invite links grant access to a trip, and poll links to a poll, so their
+ * tokens never leave the app.
  * Matches the path both plain and URL-encoded (as in a sign-in callbackUrl).
  */
-const INVITE_TOKEN = /((?:\/|%2F)invite(?:\/|%2F))[A-Za-z0-9_-]+/gi;
+const LINK_TOKEN = /((?:\/|%2F)(?:invite|vote)(?:\/|%2F))[A-Za-z0-9_-]+/gi;
 
 export function redactUrl(url: string): string {
-  return url.replace(INVITE_TOKEN, "$1[token]");
+  return url.replace(LINK_TOKEN, "$1[token]");
 }
 
 export function scrubEvent(event: ErrorEvent): ErrorEvent {

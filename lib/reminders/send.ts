@@ -135,7 +135,11 @@ async function findRecipients(
                   closesAt: true,
                   options: {
                     orderBy: { position: "asc" },
-                    select: { label: true, votes: { select: { userId: true } } },
+                    select: {
+                      label: true,
+                      votes: { select: { userId: true } },
+                      guestVotes: { select: { guestId: true } },
+                    },
                   },
                 },
               },

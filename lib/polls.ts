@@ -4,15 +4,36 @@ export const MIN_POLL_OPTIONS = 2;
 export const MAX_POLL_OPTIONS = 10;
 export const MAX_QUESTION_LENGTH = 120;
 export const MAX_OPTION_LENGTH = 80;
+export const MAX_GUEST_NAME_LENGTH = 40;
 
 export function isPollOpen(closesAt: Date | null, now: Date): boolean {
   return closesAt === null || closesAt > now;
 }
 
+interface Votes {
+  votes: unknown[];
+  guestVotes: unknown[];
+}
+
+/** An option's votes from members and guests together. */
+export const voteCount = ({ votes, guestVotes }: Votes): number =>
+  votes.length + guestVotes.length;
+
 /** The options with the most votes: several on a tie, none without votes. */
-export function leadingOptions<T extends { votes: unknown[] }>(options: T[]): T[] {
-  const most = Math.max(0, ...options.map((option) => option.votes.length));
-  return most === 0 ? [] : options.filter((option) => option.votes.length === most);
+export function leadingOptions<T extends Votes>(options: T[]): T[] {
+  return topBy(options, voteCount);
+}
+
+export function topBy<T>(options: T[], count: (option: T) => number): T[] {
+  const most = Math.max(0, ...options.map(count));
+  return most === 0 ? [] : options.filter((option) => count(option) === most);
+}
+
+/** How a closed poll ended, given its leading options. */
+export function pollResult(leaders: { label: string }[]): string {
+  if (leaders.length === 0) return "Nobody voted";
+  if (leaders.length === 1) return `${leaders[0].label} won`;
+  return `It's a tie: ${leaders.map((option) => option.label).join(", ")}`;
 }
 
 /** Open polls first, the soonest deadline on top; then closed ones, latest first. */
@@ -25,12 +46,12 @@ export function sortPolls(polls: TripPoll[]): TripPoll[] {
   });
 }
 
-/** How many different people voted. */
+/** How many different members voted. */
 export function voterCount(options: { votes: { userId: string }[] }[]): number {
   return new Set(options.flatMap((o) => o.votes.map((v) => v.userId))).size;
 }
 
-/** Whether every member has voted. */
+/** Whether every member has voted. Guests don't count: nobody knows how many there are. */
 export function haveAllVoted(
   options: { votes: { userId: string }[] }[],
   members: { userId: string }[],

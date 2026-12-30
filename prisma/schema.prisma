@@ -403,6 +403,8 @@ model TripPoll {
   closesAt  DateTime?
   /// Closes the poll, by setting closesAt, once every member has voted.
   closesWhenAllVoted Boolean @default(false)
+  /// Lets anyone with the link (/vote/<token>) vote as a guest; null = off.
+  shareToken String? @unique
   createdAt DateTime  @default(now())
 
   tripId String
@@ -413,6 +415,7 @@ model TripPoll {
   createdBy   User?   @relation("PollsCreated", fields: [createdById], references: [id], onDelete: SetNull)
 
   options PollOption[]
+  guests  PollGuest[]
 
   @@index([tripId])
 }
@@ -425,9 +428,38 @@ model PollOption {
   pollId String
   poll   TripPoll @relation(fields: [pollId], references: [id], onDelete: Cascade)
 
-  votes PollVote[]
+  votes      PollVote[]
+  guestVotes PollGuestVote[]
 
   @@unique([pollId, position])
+}
+
+/// Someone who voted through a poll's link without an account. They exist only
+/// on that poll, and only while they have a vote on it.
+model PollGuest {
+  id        String   @id @default(cuid())
+  name      String
+  /// Hash of the key in their browser's cookie, which lets them change their vote.
+  keyHash   String
+  createdAt DateTime @default(now())
+
+  pollId String
+  poll   TripPoll @relation(fields: [pollId], references: [id], onDelete: Cascade)
+
+  votes PollGuestVote[]
+
+  @@unique([pollId, keyHash])
+}
+
+model PollGuestVote {
+  optionId String
+  option   PollOption @relation(fields: [optionId], references: [id], onDelete: Cascade)
+
+  guestId String
+  guest   PollGuest @relation(fields: [guestId], references: [id], onDelete: Cascade)
+
+  @@id([optionId, guestId])
+  @@index([guestId])
 }
 
 // Row present = the member picked this option.

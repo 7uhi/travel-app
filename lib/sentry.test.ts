@@ -8,6 +8,7 @@ const TOKEN = "Zk3_q-9xYb2LmN0pQrStUvWxYz012345";
 describe("redactUrl", () => {
   it("hides invite tokens in paths, full URLs, and encoded callback URLs", () => {
     expect(redactUrl(`/invite/${TOKEN}`)).toBe("/invite/[token]");
+    expect(redactUrl(`/vote/${TOKEN}`)).toBe("/vote/[token]");
     expect(redactUrl(`https://roam.example/invite/${TOKEN}?x=1`)).toBe(
       "https://roam.example/invite/[token]?x=1",
     );
