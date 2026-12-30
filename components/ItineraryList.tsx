@@ -6,6 +6,7 @@ import { Pencil, Plus } from "lucide-react";
 
 import { BOOKING_ICONS } from "@/components/bookings/icons";
 import { JourneyCard } from "@/components/bookings/JourneyCard";
+import { DayToggle, useClosedDay } from "@/components/itinerary/DayToggle";
 import { ActivityDialog } from "@/components/itinerary/ActivityDialog";
 import { bookingStops, type BookingMoment, type BookingStop } from "@/lib/bookings";
 import { dayColor, minutes } from "@/lib/day-plan";
@@ -36,7 +37,7 @@ interface DialogState {
 /**
  * The plan, a color per day. A phone shows one day at a time, filled with its
  * color, under a row of day buttons; wider screens list every day, with its
- * date on the left. It's one set of markup, so an open dialog survives turning the phone.
+ * date on the left, and can close each one. It's one set of markup, so an open dialog survives turning the phone.
  */
 export function ItineraryList({
   days,
@@ -165,9 +166,14 @@ function DayBoard({
   let number = 0;
   for (const row of rows) if (row.activity) row.number = ++number;
 
+  const [isClosed, toggle] = useClosedDay(day.id);
+  const contentId = useId();
+  // An empty day is a single line already.
+  const closed = isClosed && rows.length > 0;
+
   return (
     <li
-      className={`${className} min-h-[26rem] min-w-0 flex-col overflow-hidden bg-(--panel) text-(--on-panel) max-md:dark:mt-3.5 max-md:dark:rounded-t-3xl md:min-h-0 md:flex-row md:rounded-2xl md:bg-(--day-tint) md:text-ink`}
+      className={`${className} min-h-[26rem] min-w-0 flex-col overflow-hidden bg-(--panel) text-(--on-panel) max-md:dark:mt-3.5 max-md:dark:rounded-t-3xl md:relative md:min-h-0 md:flex-row md:rounded-2xl md:bg-(--day-tint) md:text-ink`}
     >
       <div className="flex items-end justify-between gap-3 px-5 pt-4 text-(--panel-head) md:w-36 md:shrink-0 md:flex-col md:items-start md:justify-start md:gap-1.5 md:bg-(--day) md:px-4 md:py-3.5 md:text-page">
         <h3 className="min-w-0 font-display text-[2rem] font-bold leading-none md:text-xl md:leading-none">
@@ -177,14 +183,42 @@ function DayBoard({
           {formatWeekday(day.date)}
         </h3>
         {cost > 0 && (
-          <p className="shrink-0 font-semibold tabular-nums leading-tight">
+          <p className={`shrink-0 font-semibold tabular-nums leading-tight ${closed ? "md:hidden" : ""}`}>
             {formatCurrency(cost, currency)}
           </p>
         )}
       </div>
 
+      {rows.length > 0 && (
+        <DayToggle
+          label={`Details for ${formatWeekday(day.date)}, ${formatMonthDay(day.date)}`}
+          closed={closed}
+          controls={contentId}
+          onToggle={toggle}
+        />
+      )}
+      {closed && (
+        <div className="hidden min-w-0 flex-1 items-center justify-between gap-4 px-4 md:flex">
+          <p className="min-w-0 truncate text-stone-700">
+            {rows
+              .map(({ stop, activity }) =>
+                activity
+                  ? activity.title
+                  : stop.kind === "journey"
+                    ? stop.booking.title
+                    : stop.moment.label,
+              )
+              .join(", ")}
+          </p>
+          {cost > 0 && (
+            <p className="shrink-0 font-semibold tabular-nums">{formatCurrency(cost, currency)}</p>
+          )}
+        </div>
+      )}
+
       <div
-        className={`flex min-w-0 flex-1 flex-col px-5 pb-6 pt-3 md:px-4 md:py-2 ${
+        id={contentId}
+        className={`flex min-w-0 flex-1 flex-col px-5 pb-6 pt-3 md:px-4 md:py-2 ${closed ? "md:hidden" : ""} ${
           rows.length === 0 ? "md:flex-row md:items-center md:justify-between md:gap-4" : ""
         }`}
       >
