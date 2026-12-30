@@ -10,12 +10,14 @@ import { TripShell } from "@/components/TripShell";
 import { AiSettingsPanel } from "@/components/preferences/AiSettingsPanel";
 import { ConflictList } from "@/components/preferences/ConflictList";
 import { GroupConsensusPanel } from "@/components/preferences/GroupConsensusPanel";
+import { AnswersTable } from "@/components/preferences/AnswersTable";
 import { NeedsList } from "@/components/preferences/NeedsList";
 import { PeopleView } from "@/components/preferences/PeopleView";
 import { PersonAnswers } from "@/components/preferences/PersonAnswers";
 import { ResetTripPreferencesButton } from "@/components/preferences/ResetTripPreferencesButton";
 import { isAiSuggestionsEnabled } from "@/lib/ai/config";
 import { canEditTripDetails } from "@/lib/permissions";
+import { noAnswersText, readAnswers } from "@/lib/person-answers";
 import {
   aggregateGroupProfile,
   aggregateTripPreferences,
@@ -80,17 +82,28 @@ export default async function TripPreferencesPage({
   const mine = members.find((m) => m.userId === currentUserId);
   const nameOf = (userId: string) =>
     userId === currentUserId ? "You" : (names.get(userId) ?? "Member");
-  const people = mine ? [mine, ...members.filter((m) => m !== mine)] : members;
+  const destinationUndecided = trip.destination === null;
+  const people = (mine ? [mine, ...members.filter((m) => m !== mine)] : members).map((member) => ({
+    id: member.userId,
+    name: nameOf(member.userId),
+    image: member.image,
+    avatarName: member.name,
+    member,
+    answers: readAnswers(member, destinationUndecided),
+  }));
+  const answered = people.flatMap(({ answers, member: _, ...person }) =>
+    answers ? { ...person, answers } : [],
+  );
   const notes = [
     ...group.dietary,
     ...group.accessibility,
     ...groupTrip.dealBreakers.map((n) => ({ ...n, note: `Dealbreaker: ${n.note}` })),
   ];
   const needs = people
-    .map(({ userId }) => ({
-      userId,
-      name: nameOf(userId),
-      notes: [...new Set(notes.filter((n) => n.userId === userId).map((n) => n.note))],
+    .map(({ id, name }) => ({
+      userId: id,
+      name,
+      notes: [...new Set(notes.filter((n) => n.userId === id).map((n) => n.note))],
     }))
     .filter((person) => person.notes.length > 0);
 
@@ -125,21 +138,23 @@ export default async function TripPreferencesPage({
         </div>
 
         <PeopleView
-          people={people.map((member) => ({
-            id: member.userId,
-            name: nameOf(member.userId),
-            image: member.image,
-            avatarName: member.name,
-            answers: (
-              <PersonAnswers
-                member={member}
-                isYou={member.userId === currentUserId}
-                destinationUndecided={trip.destination === null}
-              />
+          people={people.map(({ answers, member, ...person }) => ({
+            ...person,
+            answers: answers ? (
+              <PersonAnswers answers={answers} />
+            ) : (
+              <p className="text-stone-600">{noAnswersText(member, member === mine)}</p>
             ),
           }))}
           everyone={
-            <div className="grid grid-cols-1 items-start gap-4 md:grid-cols-[repeat(auto-fit,minmax(17rem,1fr))]">
+            // One panel on wide screens, so boxes of different heights still
+            // line up. With nobody else on the trip it would only repeat the
+            // table below it.
+            <div
+              className={`grid grid-cols-1 items-start gap-4 md:mb-8 md:grid-cols-[repeat(auto-fit,minmax(15rem,1fr))] md:gap-x-10 md:gap-y-6 md:rounded-2xl md:bg-stone-100 md:p-6 md:*:p-0 ${
+                members.length === 1 && !destinationUndecided ? "md:hidden" : ""
+              }`}
+            >
               <NeedsList needs={needs} />
               <ConflictList conflicts={conflicts} names={names} youId={currentUserId} />
               <GroupConsensusPanel
@@ -147,17 +162,32 @@ export default async function TripPreferencesPage({
                 groupTrip={groupTrip}
                 tripConflicts={tripConflicts}
                 memberCount={members.length}
-                destinationUndecided={trip.destination === null}
+                destinationUndecided={destinationUndecided}
                 setDestinationFor={
                   canEditTripDetails(trip.role)
                     ? { tripId: trip.id, title: trip.title }
                     : null
                 }
               />
-              {aiSettingRes?.success && (
-                <AiSettingsPanel tripId={trip.id} setting={aiSettingRes.data} />
-              )}
             </div>
+          }
+          table={
+            <>
+              {answered.length > 0 && <AnswersTable people={answered} />}
+              {people.map(
+                ({ id, member, answers }) =>
+                  !answers && (
+                    <p key={id} className="mt-4 text-stone-600">
+                      {noAnswersText(member, member === mine)}
+                    </p>
+                  ),
+              )}
+            </>
+          }
+          settings={
+            aiSettingRes?.success && (
+              <AiSettingsPanel tripId={trip.id} setting={aiSettingRes.data} />
+            )
           }
         />
       </section>

@@ -66,9 +66,9 @@ export function PackingList({
               : "Add your first item to start the packing list."}
         </p>
       ) : (
-        <div className="space-y-5">
+        <div className={`space-y-5 ${groups.length > 1 ? "xl:columns-2 xl:gap-10" : ""}`}>
           {groups.map((group) => (
-            <div key={group.category}>
+            <div key={group.category} className="break-inside-avoid">
               <h3 className="mb-1 text-sm font-semibold text-ink">
                 {group.label}
               </h3>

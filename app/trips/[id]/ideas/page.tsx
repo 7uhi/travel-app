@@ -68,7 +68,7 @@ export default async function TripIdeasPage({
               : "No polls yet. When someone starts one, you can vote on it here."}
           </div>
         ) : (
-          <ul className="space-y-3">
+          <ul className="grid grid-cols-1 gap-3 xl:grid-cols-2">
             {pollsRes.data.map((poll) => (
               <PollCard
                 key={poll.id}
@@ -130,7 +130,7 @@ export default async function TripIdeasPage({
               : "No ideas yet. When someone adds one, you can vote on it here."}
           </div>
         ) : (
-          <ul className="space-y-3">
+          <ul className="grid grid-cols-1 gap-3 xl:grid-cols-2">
             {ideas.map((idea) => (
               <IdeaCard
                 key={idea.id}
