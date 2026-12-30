@@ -244,6 +244,8 @@ export interface ExpenseInput {
   date: string;
   /** Defaults to the signed-in user; must be a trip member. */
   paidById?: string;
+  /** The shared booking this pays for. Set when it's added, and kept by edits. */
+  bookingId?: string;
   split: SplitInput;
 }
 
@@ -510,11 +512,15 @@ export interface BookingInput extends PickedSpot {
   locationName?: string | null;
   link?: string | null;
   notes?: string | null;
+  /** What it costs in all, in the trip's currency, major units. */
+  cost?: number | null;
   /** Only the person adding it can see it. */
   isPrivate: boolean;
 }
 
 export type Booking = Required<Omit<BookingInput, keyof PickedSpot>> & {
+  /** What the expense logged for it came to, in the trip's currency; null without one. */
+  expenseCents: number | null;
   id: string;
   tripId: string;
   createdBy: { id: string; name: string | null } | null;
@@ -708,7 +714,7 @@ export interface TripHeaderData extends Omit<Trip, "createdAt" | "updatedAt"> {
   /** Days with at least one activity. */
   plannedDayCount: number;
   activityCount: number;
-  /** Sum of the itinerary's activity costs, in currency units. */
+  /** What the plan's activities and the shared bookings cost, in currency units. */
   plannedCost: number;
   /**
    * Total logged expenses in cents. getTripHeader always loads it; null only

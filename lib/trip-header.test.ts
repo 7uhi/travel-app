@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 
 import type { TripHeaderData, TripSections } from "@/types";
 
-import { itineraryTotals, sectionStatus, tripWhen } from "./trip-header";
+import { type BookingCost, itineraryTotals, sectionStatus, tripWhen } from "./trip-header";
 
 describe("itineraryTotals", () => {
   it("counts days, planned days, activities, and planned cost", () => {
@@ -18,6 +18,17 @@ describe("itineraryTotals", () => {
       activityCount: 3,
       plannedCost: 42.5,
     });
+  });
+
+  it("adds bookings, counting one that is also in Expenses once, at the larger amount", () => {
+    const total = (...bookings: BookingCost[]) =>
+      itineraryTotals([{ activities: [{ cost: 10 }] }], bookings).plannedCost;
+    expect(total({ cost: 200, expenseCents: null })).toBe(210);
+    expect(total({ cost: 200, expenseCents: 20_000 })).toBe(210);
+    // A deposit, then a price that went up.
+    expect(total({ cost: 200, expenseCents: 5_000 })).toBe(210);
+    expect(total({ cost: 200, expenseCents: 21_050 })).toBe(220.5);
+    expect(total({ cost: null, expenseCents: 5_000 }, { cost: null, expenseCents: null })).toBe(60);
   });
 
   it("sums decimal costs without floating-point drift", () => {

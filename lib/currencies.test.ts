@@ -158,7 +158,7 @@ describe("summarizeTripAmounts", () => {
         ...empty,
         plannedCost: 12.5,
       }).example,
-    ).toEqual({ label: "the itinerary's planned costs", cents: 1_250 });
+    ).toEqual({ label: "the planned costs", cents: 1_250 });
   });
 
   it("finds the first ledger amount with cents", () => {

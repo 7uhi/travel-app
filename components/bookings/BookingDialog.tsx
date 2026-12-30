@@ -9,6 +9,7 @@ import { Dialog } from "@/components/ui/Dialog";
 import {
   Field,
   FormError,
+  MoneyInput,
   inputClass,
   primaryButtonClass,
   secondaryButtonClass,
@@ -26,6 +27,7 @@ export function BookingDialog({
   tripId,
   booking,
   destination,
+  currency,
   canShare,
   canHide,
   onClose,
@@ -33,6 +35,8 @@ export function BookingDialog({
   tripId: string;
   booking: Booking | null;
   destination: string | null;
+  /** The trip's. */
+  currency: string;
   /** May this person make it visible to the group, and to only themselves? */
   canShare: boolean;
   canHide: boolean;
@@ -80,6 +84,7 @@ export function BookingDialog({
       locationSpot: pickedSpot(form, "locationName"),
       link: text("link"),
       notes: text("notes"),
+      cost: text("cost") === null ? null : Number(text("cost")),
       isPrivate,
     };
     run(() => (booking ? updateBooking(booking.id, input) : addBooking(tripId, input)));
@@ -135,6 +140,17 @@ export function BookingDialog({
           />
         </Field>
 
+        <Field label="Total cost">
+          <MoneyInput
+            currency={currency}
+            name="cost"
+            min="0"
+            step="0.01"
+            defaultValue={booking?.cost ?? ""}
+            placeholder="0"
+          />
+        </Field>
+
         {/* From and To say it for a journey, but keep what's already filled in. */}
         {(!isJourney(type) || booking?.locationName) && (
           <PlaceField
@@ -184,7 +200,7 @@ export function BookingDialog({
           )}
           <p className="mt-1.5 text-xs text-stone-600">
             {isPrivate
-              ? "Only you can see this booking."
+              ? "Only you can see this booking. Its cost isn't part of the group's budget."
               : "Everyone on the trip can see this, including the confirmation number."}
           </p>
         </div>

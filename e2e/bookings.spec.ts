@@ -1,5 +1,5 @@
 import { expect, test } from "./fixtures";
-import { createUser } from "./seed";
+import { createUser, seedSharedDinner } from "./seed";
 
 test("bookings show on their tab and on the itinerary, private ones only to their owner", async ({
   page,
@@ -105,4 +105,50 @@ test("bookings show on their tab and on the itinerary, private ones only to thei
   page.once("dialog", (confirm) => confirm.accept());
   await page.getByRole("dialog", { name: "Edit booking" }).getByRole("button", { name: "Delete" }).click();
   await expect(page.getByRole("heading", { level: 3 })).toHaveText(["TP 202"]);
+});
+
+test("a booking's cost counts in the budget, and goes into Expenses in one step", async ({
+  page,
+  db,
+  signIn,
+}, testInfo) => {
+  const { trip, host } = await seedSharedDinner(db);
+  await db.trip.update({ where: { id: trip.id }, data: { totalBudget: 1000 } });
+  const attach = async (name: string) => {
+    const path = testInfo.outputPath(`${name}.png`);
+    await page.screenshot({ path, fullPage: true });
+    await testInfo.attach(name, { path, contentType: "image/png" });
+  };
+  await signIn(host);
+  await page.goto(`/trips/${trip.id}/bookings`);
+  await page.getByRole("button", { name: "Add booking" }).click();
+  const booking = page.getByRole("dialog", { name: "Add booking" });
+  await booking.getByLabel("Type").selectOption("Stay");
+  await booking.getByLabel("Title").fill("Casa Azul");
+  await booking.getByLabel("Total cost").fill("600");
+  await booking.getByRole("button", { name: "Add booking" }).click();
+  await expect(booking).toBeHidden();
+  await expect(page.getByText("$600")).toBeVisible();
+  await attach("booking-cost");
+
+  await page.goto(`/trips/${trip.id}/expenses`);
+  const budget = page.getByRole("region", { name: "Budget" });
+  await expect(budget).toContainText("Planned$600Spent$30Budget$1,000");
+  await attach("budget-planned");
+
+  await page.goto(`/trips/${trip.id}/bookings`);
+  await page.getByRole("button", { name: "Add to Expenses: Casa Azul" }).click();
+  const expense = page.getByRole("dialog", { name: "Add to Expenses" });
+  await expect(expense.getByLabel("Description")).toHaveValue("Casa Azul");
+  await expect(expense.getByLabel(/^Amount/)).toHaveValue("600.00");
+  await expect(expense.getByLabel("Category")).toHaveValue("LODGING");
+  await attach("add-to-expenses");
+  await expense.getByRole("button", { name: "Add expense" }).click();
+  await expect(expense).toBeHidden();
+
+  await expect(page.getByRole("button", { name: /Add to Expenses/ })).toHaveCount(0);
+  await attach("booking-logged");
+  await page.getByRole("link", { name: "In Expenses" }).click();
+  await expect(budget).toContainText("Planned$600Spent$630Budget$1,000");
+  await attach("budget-spent");
 });

@@ -1,6 +1,7 @@
 import { notFound } from "next/navigation";
 
 import { getBookings } from "@/actions/bookings";
+import { getTripMembers } from "@/actions/members";
 import { getTripHeader } from "@/actions/trip";
 import { auth } from "@/auth";
 import { LoadError } from "@/components/LoadError";
@@ -16,17 +17,23 @@ export default async function TripBookingsPage({
   params: Promise<{ id: string }>;
 }) {
   const { id } = await params;
-  const [tripRes, bookingsRes] = await Promise.all([getTripHeader(id), getBookings(id)]);
+  const [tripRes, bookingsRes, membersRes] = await Promise.all([
+    getTripHeader(id),
+    getBookings(id),
+    getTripMembers(id),
+  ]);
 
   if (!tripRes.success) {
     if (tripRes.error === "Trip not found.") notFound();
     return <LoadError message={tripRes.error} />;
   }
   if (!bookingsRes.success) return <LoadError message={bookingsRes.error} />;
+  if (!membersRes.success) return <LoadError message={membersRes.error} />;
 
   const trip = tripRes.data;
   const bookings = bookingsRes.data;
   const session = await auth();
+  const members = membersRes.data.map((m) => ({ id: m.userId, name: m.name ?? m.email }));
   const canEdit = trip.role === "OWNER" || trip.role === "EDITOR";
 
   return (
@@ -34,7 +41,12 @@ export default async function TripBookingsPage({
       <section>
         <div className="mb-4 flex items-center justify-between">
           <h2 className="font-display font-bold text-2xl">Bookings</h2>
-          <AddBookingButton tripId={trip.id} destination={trip.destination} canEdit={canEdit} />
+          <AddBookingButton
+            tripId={trip.id}
+            destination={trip.destination}
+            currency={trip.currency}
+            canEdit={canEdit}
+          />
         </div>
 
         {bookings.length === 0 ? (
@@ -50,6 +62,8 @@ export default async function TripBookingsPage({
                 key={booking.id}
                 booking={booking}
                 destination={trip.destination}
+                currency={trip.currency}
+                members={members}
                 currentUserId={session?.user?.id ?? null}
                 canEdit={canEdit}
               />

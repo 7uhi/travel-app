@@ -22,10 +22,14 @@ const MAX_NOTES_LENGTH = 500;
 /** Counts what one member can see: the shared bookings and their own. */
 const MAX_BOOKINGS = 200;
 
+/** The column is Decimal(12,2). */
+const MAX_COST = 1e10;
+
 const DAY_MS = 86_400_000;
 
 const BOOKING_INCLUDE = {
   createdBy: { select: { id: true, name: true } },
+  expense: { select: { amountCents: true } },
 } satisfies Prisma.BookingInclude;
 
 /**
@@ -171,6 +175,7 @@ export async function deleteBooking(
 function revalidateBookings(tripId: string): void {
   revalidatePath(`/trips/${tripId}`);
   revalidatePath(`/trips/${tripId}/bookings`);
+  revalidatePath(`/trips/${tripId}/expenses`);
 }
 
 /**
@@ -244,6 +249,10 @@ function parseBooking(input: BookingInput) {
     if (end.date.getTime() < earliest) return { error: "The end is before the start." };
   }
 
+  const cost = data.cost == null ? null : Math.round(data.cost * 100) / 100;
+  if (cost !== null && !(cost >= 0)) return { error: "Cost must be a non-negative number." };
+  if (cost !== null && cost >= MAX_COST) return { error: "Cost is too large." };
+
   const link = parseLink(data.link);
   if ("error" in link) return link;
 
@@ -263,6 +272,7 @@ function parseBooking(input: BookingInput) {
       ...pickedSpot(locationName, data.locationSpot),
       link: link.link,
       notes,
+      cost,
     },
   };
 }
@@ -297,6 +307,8 @@ function serializeBooking(
     locationName: booking.locationName,
     link: booking.link,
     notes: booking.notes,
+    cost: booking.cost?.toNumber() ?? null,
+    expenseCents: booking.expense?.amountCents ?? null,
     isPrivate: booking.ownerId !== null,
     createdBy: booking.createdBy,
   };

@@ -1,7 +1,9 @@
 import { describe, expect, it } from "vitest";
 
 import { addBooking, deleteBooking, getBookings, updateBooking } from "@/actions/bookings";
+import { createExpense, deleteExpense } from "@/actions/expense";
 import { leaveTrip } from "@/actions/members";
+import { getTripHeader, updateTripCurrency } from "@/actions/trip";
 import { GET } from "@/app/trips/[id]/calendar/route";
 import { prisma } from "@/lib/prisma";
 import type { BookingInput } from "@/types";
@@ -169,6 +171,82 @@ describe("private bookings", () => {
   });
 });
 
+describe("what bookings cost", () => {
+  const header = async (tripId: string) => {
+    const result = await getTripHeader(tripId);
+    if (!result.success) throw new Error(result.error);
+    return { planned: result.data.plannedCost, spentCents: result.data.spentCents };
+  };
+  const log = (tripId: string, bookingId: string, payer: string, amountCents = 41_000) =>
+    createExpense(tripId, {
+      description: "Casa Azul",
+      amountCents,
+      category: "LODGING",
+      date: "2030-05-01",
+      split: { mode: "EQUAL", participantIds: [payer] },
+      bookingId,
+    });
+
+  it("is planned until it's in Expenses, and then counted once", async () => {
+    const { trip, owner, editor } = await seedTripWithRoles();
+    const id = await seedBooking(owner.id, trip.id, { cost: 400.004 });
+    expect(await getBookings(trip.id)).toMatchObject({ data: [{ cost: 400, expenseCents: null }] });
+    expect(await header(trip.id)).toEqual({ planned: 400, spentCents: 0 });
+
+    actAs(editor.id);
+    const logged = await log(trip.id, id, editor.id);
+    if (!logged.success) throw new Error(logged.error);
+    expect(await getBookings(trip.id)).toMatchObject({ data: [{ cost: 400, expenseCents: 41_000 }] });
+    expect(await header(trip.id)).toEqual({ planned: 410, spentCents: 41_000 });
+
+    // Deleting either one leaves the other.
+    await deleteExpense(logged.data.id);
+    expect(await getBookings(trip.id)).toMatchObject({ data: [{ cost: 400, expenseCents: null }] });
+    await log(trip.id, id, editor.id);
+    await deleteBooking(id);
+    expect(await header(trip.id)).toEqual({ planned: 0, spentCents: 41_000 });
+  });
+
+  it("goes into Expenses once, even when two people add it together", async () => {
+    const { trip, owner, editor } = await seedTripWithRoles();
+    const id = await seedBooking(owner.id, trip.id, { cost: 400 });
+    const results = await Promise.all([log(trip.id, id, owner.id), log(trip.id, id, editor.id)]);
+    results.push(await log(trip.id, id, owner.id));
+    expect(results.filter((r) => r.success)).toHaveLength(1);
+    expect(results.filter((r) => !r.success)).toEqual(
+      Array(2).fill({
+        success: false,
+        error: "This booking is already in Expenses. Refresh to see it.",
+      }),
+    );
+    expect(await prisma.expense.count()).toBe(1);
+  });
+
+  it("stays out of the group's budget and Expenses while the booking is private", async () => {
+    const { trip, owner } = await seedTripWithRoles();
+    const id = await seedBooking(owner.id, trip.id, { cost: 400, isPrivate: true });
+    expect(await header(trip.id)).toEqual({ planned: 0, spentCents: 0 });
+    expect(await log(trip.id, id, owner.id)).toEqual({ success: false, error: "Booking not found." });
+  });
+
+  it("can't be logged on another trip", async () => {
+    const [a, b] = [await seedTripWithRoles(), await seedTripWithRoles()];
+    const id = await seedBooking(a.owner.id, a.trip.id, { cost: 400 });
+    actAs(b.owner.id);
+    expect(await log(b.trip.id, id, b.owner.id)).toEqual({ success: false, error: "Booking not found." });
+  });
+
+  it("needs a confirmation before the trip's currency changes", async () => {
+    const { trip, owner } = await seedTripWithRoles();
+    await seedBooking(owner.id, trip.id, { cost: 400.5 });
+    expect(await updateTripCurrency(trip.id, "JPY")).toMatchObject({
+      success: false,
+      error: expect.stringContaining("confirmed first"),
+    });
+    expect(await updateTripCurrency(trip.id, "JPY", { relabel: true })).toMatchObject({ success: true });
+  });
+});
+
 describe("what a booking accepts", () => {
   it.each([
     ["no title", { title: "  " }],
@@ -178,6 +256,9 @@ describe("what a booking accepts", () => {
     ["an impossible time", { endTime: "25:00" }],
     ["an unsafe link", { link: "javascript:alert(1)" }],
     ["a very long confirmation number", { confirmationCode: "9".repeat(41) }],
+    ["a negative cost", { cost: -1 }],
+    ["a cost that isn't a number", { cost: Number.NaN }],
+    ["an enormous cost", { cost: 1e10 }],
     ["an unknown type", { type: "BOAT" as never }],
   ])("refuses %s", async (_, data) => {
     const { trip, owner } = await seedTripWithRoles();

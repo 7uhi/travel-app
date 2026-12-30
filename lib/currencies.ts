@@ -140,7 +140,7 @@ export interface TripAmountsInput {
     splits: { amountCents: number }[];
   }[];
   settlementCents: number[];
-  /** Sum of the itinerary's planned activity costs, in major units. */
+  /** What the plan's activities and shared bookings cost, in major units. */
   plannedCost: number;
 }
 
@@ -178,7 +178,7 @@ export function summarizeTripAmounts(trip: TripAmountsInput): {
   const plannedCents = Math.round(trip.plannedCost * 100);
   const planned =
     plannedCents > 0
-      ? { label: "the itinerary's planned costs", cents: plannedCents }
+      ? { label: "the planned costs", cents: plannedCents }
       : null;
 
   const ledger = [...(budget ? [budget] : []), ...expenses, ...shares, ...repayments];

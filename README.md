@@ -199,6 +199,13 @@ components/                                UI (server + client components)
   such as check-in and check-out, shows on its itinerary day and in the calendar
   file (`bookingMoments` in `lib/bookings.ts`). Rescheduling the trip leaves
   them alone: the airline doesn't move with the plan.
+- **Budget.** Planned is what the activities and shared bookings cost; spent is
+  the expenses. They overlap, so `BudgetPanel` shows both and never adds them up.
+  *Add to Expenses* on a booking links the two (`Expense.bookingId`, one per
+  booking), and planned then counts the larger amount, once (`itineraryTotals` in
+  `lib/trip-header.ts`). Deleting either one leaves the other. A private booking's
+  cost isn't counted. Planned costs are estimates, so they can have cents in any
+  currency.
 - **Membership & roles.** `TripMember` links users to trips with a role:
   `OWNER`, `EDITOR`, or `VIEWER`. Viewers can't edit the itinerary,
   shared bookings, expenses, or shared packing list; they can still vote on

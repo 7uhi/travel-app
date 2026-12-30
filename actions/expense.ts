@@ -1,10 +1,10 @@
 "use server";
 
-import type {
-  Expense as DbExpense,
-  ExpenseSplit as DbExpenseSplit,
+import {
   Prisma,
-  User as DbUser,
+  type Expense as DbExpense,
+  type ExpenseSplit as DbExpenseSplit,
+  type User as DbUser,
 } from "../generated/prisma/client";
 import { revalidatePath } from "next/cache";
 
@@ -76,6 +76,9 @@ const CATEGORIES: readonly ExpenseCategory[] = [
  * currency (whole yen in JPY); split amounts always sum exactly to the total
  * (enforced by lib/split.ts for EQUAL/PERCENT and validated for EXACT).
  *
+ * An expense for a booking is linked to it, one per booking, so the budget
+ * counts the two as one cost.
+ *
  * An expense paid in another currency comes with what that was in the trip's
  * (see resolveAmounts). Balances only ever use the trip's currency.
  */
@@ -109,10 +112,22 @@ export async function createExpense(
       if ("error" in amounts) return amounts;
       const { splits, ...totals } = amounts;
 
+      const { bookingId } = data;
+      if (bookingId) {
+        const booking = await tx.booking.findFirst({
+          // Everyone sees expenses, so a private booking can't have one.
+          where: { id: bookingId, tripId, ownerId: null },
+          select: { expense: { select: { id: true } } },
+        });
+        if (!booking) return { error: "Booking not found." };
+        if (booking.expense) return { error: BOOKING_LOGGED_MESSAGE };
+      }
+
       return {
         expense: await tx.expense.create({
           data: {
             tripId,
+            bookingId,
             ...parsed,
             ...totals,
             currency,
@@ -127,6 +142,14 @@ export async function createExpense(
     revalidateTripPages(tripId);
     return { success: true, data: serializeExpense(outcome.expense) };
   } catch (error) {
+    // Someone else added the same booking a moment ago.
+    if (
+      data.bookingId &&
+      error instanceof Prisma.PrismaClientKnownRequestError &&
+      error.code === "P2002"
+    ) {
+      return fail(BOOKING_LOGGED_MESSAGE);
+    }
     reportError("createExpense", error);
     return fail("Failed to add expense. Please try again.");
   }
@@ -593,9 +616,12 @@ async function lockTripCurrency(
 /** Spending totals surface in every tab's header, so refresh all trip pages. */
 function revalidateTripPages(tripId: string): void {
   revalidatePath(`/trips/${tripId}`);
+  revalidatePath(`/trips/${tripId}/bookings`);
   revalidatePath(`/trips/${tripId}/expenses`);
   revalidatePath(`/trips/${tripId}/packing`);
 }
+
+const BOOKING_LOGGED_MESSAGE = "This booking is already in Expenses. Refresh to see it.";
 
 type Membership = { userId: string; role: "OWNER" | "EDITOR" | "VIEWER" };
 
