@@ -198,6 +198,7 @@ export function codeEmail(code: string): EmailContent {
       <p style="margin:12px 0;font-size:32px;font-weight:700;letter-spacing:6px">${code}</p>
       <p style="margin:0">${expiry}</p>`,
       ignore,
+      process.env.APP_URL?.trim() ?? "",
     ),
   };
 }
