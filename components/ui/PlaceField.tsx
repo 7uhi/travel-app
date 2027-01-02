@@ -11,8 +11,10 @@ const DEBOUNCE_MS = 300;
 /** Matches MIN_PLACE_QUERY in lib/places.ts, which is server code. */
 const MIN_QUERY = 3;
 
-/** Space between the box and its list, and between the list and the screen's edge. */
-const GAP = 4;
+/** Space kept between the field or its list and the edge of what's visible. */
+const MARGIN = 8;
+/** A visible page this much shorter than the whole one has a keyboard over it. */
+const KEYBOARD_MIN = 100;
 
 /** Names the hidden field with the spot of a picked place. */
 const spotName = (name: string) => `${name}Spot`;
@@ -28,9 +30,9 @@ export function pickedSpot(form: FormData, name: string): [number, number] | nul
  * them. Suggestions only fill the box in: any text can be saved, and if the
  * lookup fails the box works as usual.
  *
- * The list is a popover, so the edge of the dialog around it can't cut it off.
- * It opens below the box, or above when there's more room there, as when a
- * phone's keyboard is up.
+ * The list hangs from the box, and the dialog around it scrolls to show it.
+ * Don't place it by screen coordinates: with the keyboard up, iPhones draw
+ * such a list away from the box.
  */
 export function PlaceField({
   kind,
@@ -58,7 +60,9 @@ export function PlaceField({
 }) {
   const suggest = usePlaceSuggestions();
   const input = useRef<HTMLInputElement>(null);
-  const popover = useRef<HTMLDivElement>(null);
+  const field = useRef<HTMLDivElement>(null);
+  const list = useRef<HTMLDivElement>(null);
+  const spacer = useRef<HTMLDivElement>(null);
   const [value, setValue] = useState(defaultValue);
   const [spot, setSpot] = useState<PlaceSuggestion["position"]>();
   const [suggestions, setSuggestions] = useState<PlaceSuggestion[]>([]);
@@ -79,41 +83,37 @@ export function PlaceField({
 
   useLayoutEffect(() => {
     if (!open) return;
-    // Browsers without popovers leave the list where `place` puts it.
-    popover.current?.showPopover?.();
 
-    function place() {
-      const list = popover.current;
-      const box = input.current?.getBoundingClientRect();
-      if (!list || !box) return;
-      // The part of the page a phone's keyboard leaves visible.
+    function reveal() {
+      const dialog = field.current?.closest("dialog");
+      if (!dialog || !field.current || !list.current || !spacer.current) return;
+      const frame = dialog.getBoundingClientRect();
+      const listBottom = list.current.getBoundingClientRect().bottom;
+      // The part of the page that a phone's keyboard leaves visible.
       const view = window.visualViewport;
-      const top = view?.offsetTop ?? 0;
-      const bottom = top + (view?.height ?? window.innerHeight);
-      const below = bottom - box.bottom;
-      const above = box.top - top;
-      const fitsBelow = below >= list.offsetHeight + 2 * GAP;
-      list.style.left = `${box.left}px`;
-      list.style.width = `${box.width}px`;
-      list.style.top =
-        fitsBelow || below >= above
-          ? `${box.bottom + GAP}px`
-          : `${box.top - GAP - list.offsetHeight}px`;
-    }
-    place();
+      const viewTop = view?.offsetTop ?? 0;
+      const viewHeight = view?.height ?? window.innerHeight;
+      const keyboardUp =
+        document.documentElement.clientHeight - viewHeight * (view?.scale ?? 1) > KEYBOARD_MIN;
 
+      // As far as the dialog can scroll with the field's label still showing.
+      const most =
+        field.current.getBoundingClientRect().top - Math.max(frame.top, viewTop) - MARGIN;
+      const hidden = listBottom + MARGIN - Math.min(frame.bottom, viewTop + viewHeight);
+      // Phones differ in how much their keyboard's toolbar covers, so make all the room there is.
+      const distance = keyboardUp ? most : Math.min(hidden, most);
+      if (distance <= 0) return;
+
+      // Lets the dialog scroll that far even when its form is too short to.
+      spacer.current.style.height = `${Math.max(0, frame.bottom + distance - listBottom)}px`;
+      dialog.scrollTop += distance;
+    }
+    reveal();
+
+    // The keyboard can come up after the list does.
     const view = window.visualViewport;
-    // Capture, because the dialog's own scrolling doesn't bubble.
-    window.addEventListener("scroll", place, true);
-    window.addEventListener("resize", place);
-    view?.addEventListener("resize", place);
-    view?.addEventListener("scroll", place);
-    return () => {
-      window.removeEventListener("scroll", place, true);
-      window.removeEventListener("resize", place);
-      view?.removeEventListener("resize", place);
-      view?.removeEventListener("scroll", place);
-    };
+    view?.addEventListener("resize", reveal);
+    return () => view?.removeEventListener("resize", reveal);
   }, [open, suggestions]);
 
   function close() {
@@ -178,7 +178,7 @@ export function PlaceField({
   }
 
   return (
-    <div>
+    <div ref={field}>
       <label htmlFor={id} className={fieldLabelClass}>
         {label}
         {required && <RequiredMark />}
@@ -213,46 +213,48 @@ export function PlaceField({
             className="pointer-events-none absolute right-3 top-1/2 -mt-2 animate-spin text-stone-500 motion-reduce:animate-none"
           />
         )}
+        {open && (
+          <div className="pointer-events-none absolute inset-x-0 top-full z-10 pt-1">
+            <div
+              ref={list}
+              // Keeps focus in the box, so a press here doesn't close the list first.
+              onPointerDown={(event) => event.preventDefault()}
+              onMouseDown={(event) => event.preventDefault()}
+              className="pointer-events-auto overflow-hidden rounded-xl border border-stone-200 bg-card shadow-lg"
+            >
+              <ul id={listId} role="listbox" aria-label="Suggested places" className="py-1">
+                {suggestions.map((suggestion, index) => (
+                  <li
+                    key={`${suggestion.title}\n${suggestion.detail}`}
+                    id={`${listId}-${index}`}
+                    role="option"
+                    aria-selected={index === active}
+                    onClick={() => pick(suggestion)}
+                    className={`cursor-pointer px-3 py-1.5 hover:bg-stone-200 ${
+                      index === active ? "bg-stone-100" : ""
+                    }`}
+                  >
+                    <span className="block truncate text-sm">{suggestion.title}</span>
+                    {suggestion.detail && (
+                      <span className="block truncate text-xs text-stone-500">
+                        {suggestion.detail}
+                      </span>
+                    )}
+                  </li>
+                ))}
+              </ul>
+              {/* Geoapify's free plan and OpenStreetMap's license ask for these links. */}
+              <p className="border-t border-stone-200 px-3 py-1.5 text-[11px] text-stone-500">
+                Powered by <CreditLink href="https://www.geoapify.com/">Geoapify</CreditLink>
+                {" · © "}
+                <CreditLink href="https://www.openstreetmap.org/copyright">OpenStreetMap</CreditLink>
+              </p>
+            </div>
+            <div ref={spacer} />
+          </div>
+        )}
       </div>
       {spot && <input type="hidden" name={spotName(name)} value={JSON.stringify(spot)} />}
-      {open && (
-        <div
-          ref={popover}
-          popover="manual"
-          // Keeps focus in the box, so a press here doesn't close the list first.
-          onPointerDown={(event) => event.preventDefault()}
-          onMouseDown={(event) => event.preventDefault()}
-          className="fixed inset-auto m-0 overflow-hidden rounded-xl border border-stone-200 bg-card p-0 text-ink shadow-lg"
-        >
-          <ul id={listId} role="listbox" aria-label="Suggested places" className="py-1">
-            {suggestions.map((suggestion, index) => (
-              <li
-                key={`${suggestion.title}\n${suggestion.detail}`}
-                id={`${listId}-${index}`}
-                role="option"
-                aria-selected={index === active}
-                onClick={() => pick(suggestion)}
-                className={`cursor-pointer px-3 py-1.5 hover:bg-stone-200 ${
-                  index === active ? "bg-stone-100" : ""
-                }`}
-              >
-                <span className="block truncate text-sm">{suggestion.title}</span>
-                {suggestion.detail && (
-                  <span className="block truncate text-xs text-stone-500">
-                    {suggestion.detail}
-                  </span>
-                )}
-              </li>
-            ))}
-          </ul>
-          {/* Geoapify's free plan and OpenStreetMap's license ask for these links. */}
-          <p className="border-t border-stone-200 px-3 py-1.5 text-[11px] text-stone-500">
-            Powered by <CreditLink href="https://www.geoapify.com/">Geoapify</CreditLink>
-            {" · © "}
-            <CreditLink href="https://www.openstreetmap.org/copyright">OpenStreetMap</CreditLink>
-          </p>
-        </div>
-      )}
       <span role="status" className="sr-only">
         {searching
           ? "Searching…"
