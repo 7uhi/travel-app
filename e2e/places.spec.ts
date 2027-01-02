@@ -118,3 +118,58 @@ test("a new trip's destination suggests places and opens the trip with the pick"
   await page.waitForURL(/\/trips\/.+/);
   await expect(page.getByText("Porto, Portugal").first()).toBeVisible();
 });
+
+test("with a phone's keyboard up, the suggestions open under the box and above the keyboard", async ({
+  page,
+  db,
+  signIn,
+}) => {
+  await page.setViewportSize({ width: 402, height: 780 });
+  // An iPhone's keyboard covers the page without resizing it: only the visual viewport shrinks.
+  const visible = 420;
+  await page.addInitScript((height) => {
+    Object.defineProperty(VisualViewport.prototype, "height", { get: () => height });
+  }, visible);
+  const owner = await createUser(db, "Phone Typist");
+  const day = new Date("2030-06-01T00:00:00.000Z");
+  const trip = await db.trip.create({
+    data: {
+      title: "Tokyo weekend",
+      destination: "Tokyo, Japan",
+      startDate: day,
+      endDate: day,
+      days: { create: { date: day } },
+      members: { create: { userId: owner.id, role: "OWNER" } },
+    },
+  });
+  await page.route("**/api/places", (route) =>
+    route.fulfill({
+      json: {
+        suggestions: ["Asakusa", "Asakusa Street", "Asakusa Rockza", "Asakusa Hanayashiki"].map(
+          (title) => ({ value: title, title, detail: "Taito, Japan" }),
+        ),
+      },
+    }),
+  );
+  await signIn(owner);
+  await page.goto(`/trips/${trip.id}`);
+  await page.getByRole("button", { name: /^Add to / }).first().click();
+  const dialog = page.getByRole("dialog");
+  const location = dialog.getByLabel("Location");
+  await location.fill("asak");
+  const options = dialog.getByRole("listbox", { name: "Suggested places" }).getByRole("option");
+  const credit = dialog.getByRole("link", { name: "Geoapify" });
+  await expect(credit).toBeVisible();
+
+  const box = (await location.boundingBox())!;
+  const first = (await options.first().boundingBox())!;
+  const last = (await credit.boundingBox())!;
+  expect(box.y).toBeGreaterThanOrEqual(0);
+  expect(first.y).toBeGreaterThanOrEqual(box.y + box.height);
+  expect(first.y - (box.y + box.height)).toBeLessThan(20);
+  expect(last.y + last.height).toBeLessThanOrEqual(visible);
+
+  await options.nth(1).click();
+  await expect(location).toHaveValue("Asakusa Street");
+  await expect(options).toHaveCount(0);
+});

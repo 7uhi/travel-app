@@ -57,6 +57,18 @@ test("a long unbroken trip title and destination stay on screen", async ({
   await expectNoSidewaysScroll(page);
 });
 
+test("on a phone, the open day overlaps its button so no line shows between them", async ({
+  page,
+  isMobile,
+}) => {
+  test.skip(!isMobile, "computers list every day, without the buttons");
+  await page.goto("/preview");
+
+  const tab = (await page.getByRole("group", { name: "Days" }).boundingBox())!;
+  const day = (await page.getByRole("listitem").filter({ hasText: "Sunday" }).boundingBox())!;
+  expect(tab.y + tab.height - day.y).toBeCloseTo(1, 1);
+});
+
 test("a table of many people's answers scrolls inside the page", async ({ page, db, signIn }) => {
   const people = await Promise.all(
     ["Ana", "Ben", "Cleo", "Dan", "Eve", "Finn", "Gus"].map((name) => createUser(db, name)),
