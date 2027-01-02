@@ -219,6 +219,12 @@ components/                                UI (server + client components)
   worker saves the offline page once per release and nothing else, and it only
   runs in production builds. Signing out deletes the copies, and so does another
   account using the browser; the trip list drops trips that are gone.
+- **Live updates.** An open trip page asks `/api/trips/[id]/version` every 10
+  seconds (less often once it's left alone, and at once when someone comes back)
+  and refreshes itself when the answer changes (`LiveUpdates`). The version is a
+  hash of the `xmin` of the trip's rows (`lib/trip-version.ts`), so actions don't
+  have to report changes, but a new table has to be added there. An open dialog
+  holds the refresh up; open comments reload on their own.
 - **While it opens.** Each signed-in page has a `loading.tsx` that shows its
   outline at once, and `TripLoading` keeps the trip's name in place between
   sections. An installed iPhone app opens on a startup image

@@ -130,5 +130,6 @@ function headerFromTrip(trip: TripWithDays): TripHeaderData {
     spentCents: null,
     members: trip.members.map(({ user }) => ({ id: user.id, name: user.name, image: user.image })),
     sections: null,
+    version: null,
   };
 }

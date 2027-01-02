@@ -48,6 +48,7 @@ import {
   tripInputSchema,
 } from "@/lib/schemas";
 import { currentUserId } from "@/lib/session";
+import { tripVersion } from "@/lib/trip-version";
 import { itineraryTotals } from "@/lib/trip-header";
 import { pickedSpot } from "@/lib/trip-map";
 import type {
@@ -605,7 +606,7 @@ export async function getTripHeader(
 
   try {
     const now = new Date();
-    const trip = await prisma.trip.findFirst({
+    const tripRead = prisma.trip.findFirst({
       where: { id: tripId, members: { some: { userId } } },
       select: {
         id: true,
@@ -664,6 +665,7 @@ export async function getTripHeader(
         _count: { select: { ideas: true } },
       },
     });
+    const [version, trip] = await Promise.all([tripVersion(tripId, userId), tripRead]);
 
     const mine = trip?.members.find((m) => m.userId === userId);
     if (!trip || !mine) return fail("Trip not found.");
@@ -722,6 +724,7 @@ export async function getTripHeader(
             (m) => m.user.travelProfile || m.user.tripPreferences.length > 0,
           ).length,
         },
+        version,
       },
     };
   } catch (error) {

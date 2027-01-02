@@ -9,6 +9,7 @@ import { LocalTime } from "@/components/polls/LocalTime";
 import { Dialog } from "@/components/ui/Dialog";
 import { FormError, inputClass, primaryButtonClass } from "@/components/ui/form";
 import { MAX_COMMENT_LENGTH, splitLinks } from "@/lib/comments";
+import { TRIP_CHANGED } from "@/lib/live-updates";
 import type { CommentTarget, TripComment } from "@/types";
 
 const OFFLINE = "Something went wrong. Check your connection and try again.";
@@ -32,26 +33,43 @@ export function CommentsDialog({
   const [pending, startTransition] = useTransition();
   const list = useRef<HTMLDivElement>(null);
   const newest = comments?.at(-1)?.id;
+  /** Whether the newest comment is in view, or about to be. */
+  const atEnd = useRef(true);
 
   // Opened once: a refresh of the page behind it passes a new `target` object.
   const opened = useRef(target);
   useEffect(() => {
     let closed = false;
-    openComments(opened.current)
-      .catch(() => ({ success: false as const, error: OFFLINE }))
-      .then((result) => {
-        if (closed) return;
-        if (result.success) setComments(result.data);
-        else setError(result.error);
-      });
+    const load = () =>
+      openComments(opened.current)
+        .catch(() => ({ success: false as const, error: OFFLINE }))
+        .then((result) => {
+          if (closed) return;
+          if (result.success) setComments((current) => keepNew(result.data, current));
+          else setError(result.error);
+        });
+    void load();
+    window.addEventListener(TRIP_CHANGED, load);
     return () => {
       closed = true;
+      window.removeEventListener(TRIP_CHANGED, load);
     };
   }, []);
 
   useEffect(() => {
     const dialog = list.current?.closest("dialog");
-    if (newest && dialog) dialog.scrollTop = dialog.scrollHeight;
+    if (!dialog) return;
+    const onScroll = () => {
+      atEnd.current = dialog.scrollHeight - dialog.scrollTop - dialog.clientHeight < 40;
+    };
+    dialog.addEventListener("scroll", onScroll, { passive: true });
+    return () => dialog.removeEventListener("scroll", onScroll);
+  }, []);
+
+  // Follows the conversation, unless someone scrolled up to read.
+  useEffect(() => {
+    const dialog = list.current?.closest("dialog");
+    if (newest && dialog && atEnd.current) dialog.scrollTop = dialog.scrollHeight;
   }, [newest]);
 
   function send(event: React.FormEvent) {
@@ -64,7 +82,8 @@ export function CommentsDialog({
       }
       setError(null);
       setText("");
-      setComments(result.data);
+      atEnd.current = true;
+      setComments((current) => keepNew(result.data, current));
     });
   }
 
@@ -130,6 +149,14 @@ export function CommentsDialog({
         </div>
       </form>
     </Dialog>
+  );
+}
+
+/** "New" stays on a comment while the dialog is open, though it's read by now. */
+function keepNew(comments: TripComment[], before: TripComment[] | null): TripComment[] {
+  const marked = new Set(before?.filter((comment) => comment.isNew).map(({ id }) => id));
+  return comments.map((comment) =>
+    marked.has(comment.id) ? { ...comment, isNew: true } : comment,
   );
 }
 

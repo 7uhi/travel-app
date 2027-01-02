@@ -52,6 +52,7 @@ const header = (
   data: Partial<TripHeaderData> = {},
   sections: Partial<TripSections> = {},
 ): TripHeaderData => ({
+  version: null,
   id: "t1",
   title: "Lisbon",
   destination: null,
