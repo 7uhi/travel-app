@@ -172,6 +172,16 @@ export const commentTargetSchema: z.ZodType<CommentTarget> = z.union([
 
 export const commentTextSchema = text;
 
+/** A browser's push subscription, as its toJSON() gives it. */
+export const pushDeviceSchema = z.object({
+  endpoint: z.string().max(2_000),
+  keys: z.object({
+    // A P-256 public key and a 16-byte secret, both in base64url.
+    p256dh: z.string().regex(/^[\w-]{87}=?$/),
+    auth: z.string().regex(/^[\w-]{22}(==)?$/),
+  }),
+});
+
 export const pollVotesSchema = z.array(id).max(100);
 
 export const availabilityDatesSchema = z.array(text).max(400);

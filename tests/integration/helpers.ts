@@ -14,6 +14,18 @@ export class Redirect extends Error {
   }
 }
 
+const afterResponse: Promise<unknown>[] = [];
+
+/** Backs the mocked next/server after(): there is no response to wait for. */
+export function runAfter(task: () => Promise<unknown>): void {
+  afterResponse.push(task());
+}
+
+/** Waits for the work that actions left for after their response. */
+export async function settleAfter(): Promise<void> {
+  await Promise.all(afterResponse.splice(0));
+}
+
 /** Makes server actions see `userId` as the signed-in user (null = signed out). */
 export function actAs(userId: string | null): void {
   vi.mocked(currentUserId).mockResolvedValue(userId);

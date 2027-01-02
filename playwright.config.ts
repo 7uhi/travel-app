@@ -30,7 +30,7 @@ export default defineConfig({
     trace: "retain-on-failure",
     screenshot: "only-on-failure",
     // A worker's requests can get past the tests' own answers (page.route).
-    // Only e2e/offline.spec.ts lets it run.
+    // Only e2e/offline.spec.ts and e2e/notifications.spec.ts let it run.
     serviceWorkers: "block",
   },
   projects: [
@@ -77,6 +77,7 @@ export default defineConfig({
         RESEND_API_KEY: "e2e",
         // Sign-in codes go to e2e/mailbox.mjs instead of Resend.
         RESEND_BASE_URL: MAILBOX_URL,
+        PUSH_STAND_IN_URL: MAILBOX_URL,
         EMAIL_FROM: "Roam <reminders@example.test>",
         APP_URL: BASE_URL,
         // Off unless the run explicitly enables the mock preview, e.g.

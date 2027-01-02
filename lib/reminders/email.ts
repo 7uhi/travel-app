@@ -1,10 +1,10 @@
 import { emailPage, escapeHtml, type EmailContent } from "@/lib/email";
-import type { EmailItem } from "@/lib/reminders/plan";
+import type { NewsItem } from "@/lib/reminders/plan";
 
 /** Trip titles are typed by people; a line break must not reach a mail header. */
 const oneLine = (text: string) => text.replace(/\s+/g, " ").trim();
 
-function subjectFor(items: EmailItem[]): string {
+function subjectFor(items: NewsItem[]): string {
   if (items.length === 1) return oneLine(items[0].headline);
   const oneTrip = items.every((item) => item.tripId === items[0].tripId);
   return oneTrip ? oneLine(`News about ${items[0].tripTitle}`) : "News about your trips";
@@ -18,7 +18,7 @@ export function renderEmail({
   unsubscribeUrl,
 }: {
   name: string | null;
-  items: EmailItem[];
+  items: NewsItem[];
   appUrl: string;
   unsubscribeUrl: string;
 }): EmailContent {

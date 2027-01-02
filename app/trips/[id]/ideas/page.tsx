@@ -12,9 +12,11 @@ import { AddIdeaButton } from "@/components/ideas/AddIdeaButton";
 import { AiAgreement } from "@/components/ideas/AiAgreement";
 import { AiSuggestions } from "@/components/ideas/AiSuggestions";
 import { IdeaCard } from "@/components/ideas/IdeaCard";
+import { NotificationsOffer } from "@/components/notifications/NotificationsOffer";
 import { NewPollButton } from "@/components/polls/NewPollButton";
 import { PollCard } from "@/components/polls/PollCard";
 import { isAiSuggestionsEnabled } from "@/lib/ai/config";
+import { pushPublicKey } from "@/lib/push/send";
 
 export const metadata = { title: "Ideas & polls" };
 
@@ -56,6 +58,9 @@ export default async function TripIdeasPage({
   const currentUserId = session?.user?.id ?? null;
   const canEdit = trip.role === "OWNER" || trip.role === "EDITOR";
 
+  // Alone on a trip, nobody else does anything to hear about.
+  const pushKey = trip.memberCount > 1 ? pushPublicKey() : null;
+
   const days = daysRes.data.map((d) => ({ id: d.id, date: d.date }));
 
   return (
@@ -84,6 +89,7 @@ export default async function TripIdeasPage({
             ))}
           </ul>
         )}
+        {pushKey && <NotificationsOffer publicKey={pushKey} />}
       </section>
 
       <section className="mt-10">

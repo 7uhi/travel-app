@@ -1,7 +1,7 @@
 /** Shared facts for the privacy policy and terms pages. */
 
 /** Shown at the top of both pages; change it whenever either page changes. */
-export const LEGAL_LAST_UPDATED = "December 30, 2026";
+export const LEGAL_LAST_UPDATED = "January 2, 2027";
 
 /** Promised in the privacy policy: AI suggestions stay off until this day. */
 export const AI_EARLIEST_START = "January 12, 2027";

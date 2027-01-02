@@ -1,8 +1,8 @@
 /*
- * Shows the offline page (app/offline) when a page can't load. That page and
- * the files it needs are saved here when the worker is installed; the trips on
- * it are saved by lib/saved-trips.ts. Nothing else is kept, so online the app
- * always comes from the server.
+ * Shows notifications (lib/push/send.ts), and the offline page (app/offline)
+ * when a page can't load. That page and the files it needs are saved here when
+ * the worker is installed; the trips on it are saved by lib/saved-trips.ts.
+ * Nothing else is kept, so online the app always comes from the server.
  */
 
 // The release is in this file's own address (components/offline/SavedTrips.tsx).
@@ -80,3 +80,32 @@ async function saveShell() {
   await cache.addAll([...files]);
   await cache.put(PAGE, page);
 }
+
+// Every message must show something: Safari takes the permission away otherwise.
+self.addEventListener("push", (event) => {
+  const { title, body, path, tag } = event.data.json();
+  event.waitUntil(
+    self.registration.showNotification(title, {
+      body,
+      tag,
+      // One that takes another's place still makes a sound.
+      renotify: true,
+      icon: "/icons/icon-192.png",
+      data: { path },
+    }),
+  );
+});
+
+self.addEventListener("notificationclick", (event) => {
+  event.notification.close();
+  const url = new URL(event.notification.data.path, self.location.origin).href;
+  event.waitUntil(
+    (async () => {
+      const open = await self.clients.matchAll({ type: "window", includeUncontrolled: true });
+      // Only a window that's on the page already: another one may hold
+      // something half typed.
+      const there = open.find((client) => client.url === url);
+      await (there ? there.focus() : self.clients.openWindow(url));
+    })(),
+  );
+});

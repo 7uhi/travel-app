@@ -1,11 +1,9 @@
 import type { Prisma } from "@/generated/prisma/client";
-import { unreadComments } from "@/lib/comments";
 import { sendEmail, type EmailContent } from "@/lib/email";
-import { leadingOptions } from "@/lib/polls";
 import { prisma } from "@/lib/prisma";
 import type { ReminderConfig } from "@/lib/reminders/config";
 import { renderEmail } from "@/lib/reminders/email";
-import { NEWS_DAYS, planTrip, urgency, type EmailItem } from "@/lib/reminders/plan";
+import { findPeopleWithNews, stillTheirs, type PersonWithNews } from "@/lib/reminders/people";
 import { unsubscribeQuery } from "@/lib/reminders/unsubscribe";
 import { reportError } from "@/lib/report-error";
 
@@ -69,14 +67,6 @@ export async function sendReminders(
   return result;
 }
 
-interface Recipient {
-  id: string;
-  email: string;
-  name: string | null;
-  lastTripEmailOn: Date | null;
-  items: EmailItem[];
-}
-
 const mayEmail = (today: Date) =>
   ({
     deletedAt: null,
@@ -84,143 +74,24 @@ const mayEmail = (today: Date) =>
     OR: [{ lastTripEmailOn: null }, { lastTripEmailOn: { lt: today } }],
   }) satisfies Prisma.UserWhereInput;
 
-async function findRecipients(
+function findRecipients(
   config: ReminderConfig,
   now: Date,
   today: Date,
-): Promise<Recipient[]> {
-  // Trips still ahead that the person hasn't archived.
-  const ahead = {
-    archivedAt: null,
-    trip: {
-      OR: [
-        { startDate: { gt: today } },
-        { startDate: null, windowEnd: { gte: today } },
-      ],
-    },
-  } satisfies Prisma.TripMemberWhereInput;
-
-  const recent = {
-    createdAt: { gt: new Date(now.getTime() - NEWS_DAYS * 86_400_000) },
-  } satisfies Prisma.CommentWhereInput;
-
-  const users = await prisma.user.findMany({
-    where: {
+): Promise<PersonWithNews[]> {
+  return findPeopleWithNews(
+    "EMAIL",
+    {
       ...mayEmail(today),
       ...(config.onlyTo && {
         email: { equals: config.onlyTo, mode: "insensitive" as const },
       }),
-      memberships: { some: ahead },
     },
-    select: {
-      id: true,
-      email: true,
-      name: true,
-      lastTripEmailOn: true,
-      memberships: {
-        where: ahead,
-        select: {
-          createdAt: true,
-          trip: {
-            select: {
-              id: true,
-              title: true,
-              destination: true,
-              startDate: true,
-              endDate: true,
-              datesSetAt: true,
-              destinationSetAt: true,
-              _count: { select: { members: true } },
-              conversations: {
-                where: { comments: { some: recent } },
-                select: {
-                  id: true,
-                  activities: { select: { title: true }, take: 1 },
-                  ideas: { select: { title: true }, take: 1 },
-                  comments: {
-                    where: recent,
-                    select: {
-                      authorId: true,
-                      createdAt: true,
-                      author: { select: { name: true } },
-                    },
-                  },
-                },
-              },
-              polls: {
-                orderBy: { createdAt: "asc" },
-                select: {
-                  id: true,
-                  question: true,
-                  createdAt: true,
-                  closesAt: true,
-                  options: {
-                    orderBy: { position: "asc" },
-                    select: {
-                      label: true,
-                      votes: { select: { userId: true } },
-                      guestVotes: { select: { guestId: true } },
-                    },
-                  },
-                },
-              },
-            },
-          },
-        },
-      },
-      availability: { distinct: ["tripId"], select: { tripId: true } },
-      tripPreferences: { select: { tripId: true } },
-      conversationReads: {
-        where: { conversation: { comments: { some: recent } } },
-        select: { conversationId: true, readAt: true },
-      },
-      tripEmailItems: { select: { tripId: true, key: true, sentAt: true } },
+    {
+      OR: [{ startDate: { gt: today } }, { startDate: null, windowEnd: { gte: today } }],
     },
-  });
-
-  return users
-    .map((user) => ({
-      id: user.id,
-      email: user.email,
-      name: user.name,
-      lastTripEmailOn: user.lastTripEmailOn,
-      items: user.memberships.flatMap(({ createdAt, trip }) =>
-        planTrip(
-          {
-            ...trip,
-            memberCount: trip._count.members,
-            joinedAt: createdAt,
-            markedDays: user.availability.some((a) => a.tripId === trip.id),
-            answeredQuestions: user.tripPreferences.some((p) => p.tripId === trip.id),
-            polls: trip.polls.map(({ options, ...poll }) => ({
-              ...poll,
-              voted: options.some((o) => o.votes.some((v) => v.userId === user.id)),
-              leaders: leadingOptions(options).map((o) => o.label),
-            })),
-            unreadComments: trip.conversations
-              .flatMap(({ id, activities, ideas, comments }) => {
-                const about = activities[0] ?? ideas[0];
-                const readAt = user.conversationReads.find((r) => r.conversationId === id)?.readAt;
-                return unreadComments(comments, {
-                  userId: user.id,
-                  joinedAt: createdAt,
-                  readAt,
-                }).map((comment) => ({
-                  createdAt: comment.createdAt,
-                  author: comment.author?.name ?? "Someone",
-                  about: about?.title ?? "the trip",
-                  onIdea: activities.length === 0,
-                }));
-              })
-              .sort((a, b) => a.createdAt.getTime() - b.createdAt.getTime()),
-            sent: user.tripEmailItems.filter((item) => item.tripId === trip.id),
-          },
-          now,
-        ),
-      ),
-    }))
-    .filter((user) => user.items.length > 0)
-    .sort((a, b) => urgency(a.items) - urgency(b.items));
+    now,
+  );
 }
 
 /**
@@ -229,19 +100,9 @@ async function findRecipients(
  * when nothing is left, another run got there first, or they just
  * unsubscribed.
  */
-async function claim(planned: Recipient, today: Date): Promise<Recipient | null> {
+async function claim(planned: PersonWithNews, today: Date): Promise<PersonWithNews | null> {
   return prisma.$transaction(async (tx) => {
-    const tripIds = [...new Set(planned.items.map((item) => item.tripId))];
-    // Waits for a removal in progress (see lockTrip). Taken before the user
-    // row, and in order, so the two can't block each other.
-    await tx.$queryRaw`SELECT id FROM "Trip" WHERE id = ANY(${tripIds}) ORDER BY id FOR KEY SHARE`;
-    const current = await tx.tripMember.findMany({
-      where: { userId: planned.id, tripId: { in: tripIds }, archivedAt: null },
-      select: { tripId: true },
-    });
-    const items = planned.items.filter((item) =>
-      current.some(({ tripId }) => tripId === item.tripId),
-    );
+    const items = await stillTheirs(tx, planned.id, planned.items);
     if (items.length === 0) return null;
     const recipient = { ...planned, items };
 
@@ -266,7 +127,7 @@ async function claim(planned: Recipient, today: Date): Promise<Recipient | null>
 }
 
 /** Undoes a claim whose email was refused, so a later run tries again. */
-async function release(recipient: Recipient): Promise<void> {
+async function release(recipient: PersonWithNews): Promise<void> {
   await prisma.$transaction([
     prisma.user.update({
       where: { id: recipient.id },
@@ -275,6 +136,7 @@ async function release(recipient: Recipient): Promise<void> {
     prisma.tripEmailItem.deleteMany({
       where: {
         userId: recipient.id,
+        channel: "EMAIL",
         OR: recipient.items.map(({ tripId, key }) => ({ tripId, key })),
       },
     }),
@@ -287,7 +149,7 @@ async function release(recipient: Recipient): Promise<void> {
  */
 async function deliver(
   config: ReminderConfig,
-  recipient: Recipient,
+  recipient: PersonWithNews,
   content: EmailContent,
   unsubscribe: string,
   today: Date,

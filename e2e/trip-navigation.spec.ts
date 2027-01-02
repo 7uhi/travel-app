@@ -24,6 +24,8 @@ test("section links move between the trip's pages", async ({ page, isMobile }) =
     await tabs.getByRole("link", { name: tab }).click();
 
     await expect(page).toHaveURL(`/trips/${TRIP.id}${path}`);
+    // The outline shown while a page loads has a bar of its own, which goes with it.
+    await expect(page.locator(".loading-outline")).toHaveCount(0);
     if (behindMore) await more.click();
     await expect(tabs.getByRole("link", { name: tab })).toHaveAttribute("aria-current", "page");
     if (behindMore) await page.keyboard.press("Escape");

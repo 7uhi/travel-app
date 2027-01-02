@@ -1,7 +1,9 @@
 import { createHash, timingSafeEqual } from "node:crypto";
 
 import { reminderConfig } from "@/lib/reminders/config";
+import { sendPushReminders } from "@/lib/reminders/push";
 import { sendReminders } from "@/lib/reminders/send";
+import { reportError } from "@/lib/report-error";
 import { deleteOldSignInCodes } from "@/lib/sign-in-code";
 
 export const maxDuration = 120;
@@ -17,6 +19,14 @@ export async function GET(request: Request) {
   }
 
   await deleteOldSignInCodes();
+
+  try {
+    const pushed = await sendPushReminders();
+    console.log(JSON.stringify({ event: "trip_notifications", ...pushed }));
+  } catch (error) {
+    // The emails still go out.
+    reportError("sendPushReminders", error);
+  }
 
   const config = reminderConfig();
   if (!config) return Response.json({ off: true });
