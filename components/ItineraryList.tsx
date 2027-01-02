@@ -117,7 +117,9 @@ export function ItineraryList({
         })}
       </div>
 
-      <ol className="-mx-4 sm:-mx-6 md:mx-0 md:space-y-2.5">
+      {/* On a phone the day covers the last 1px of the buttons: Safari can
+          round the two edges apart and show the page between them. */}
+      <ol className="relative -mx-4 max-md:-mt-px sm:-mx-6 md:mx-0 md:space-y-2.5">
         {days.map((day, index) => (
           <DayBoard
             key={day.id}
