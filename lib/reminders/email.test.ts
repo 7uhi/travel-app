@@ -34,9 +34,16 @@ describe("renderEmail", () => {
     expect(render([item()], null).text).toMatch(/^Hi,/);
   });
 
+  it("shows the logo from the app's address", () => {
+    expect(render([item()]).html).toContain(
+      '<img src="https://roam.example/icons/icon-192.png" width="48" height="48" alt="Roam"',
+    );
+  });
+
   it("escapes what people typed and keeps it out of the mail headers", () => {
     const email = render([item({ headline: 'X <img src="y">\r\nBcc: a@b.c' })]);
-    expect(email.html).not.toContain("<img");
+    expect(email.html).not.toContain('<img src="y"');
+    expect(email.html).toContain("X &lt;img");
     expect(email.subject).toBe('X <img src="y"> Bcc: a@b.c');
   });
 

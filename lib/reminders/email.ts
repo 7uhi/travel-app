@@ -48,6 +48,7 @@ export function renderEmail({
     `${escapeHtml(why)}<br>
       <a href="${escapeHtml(unsubscribeUrl)}" style="color:#505566">Stop these emails</a> &middot;
       <a href="${escapeHtml(appUrl)}/privacy" style="color:#505566">Privacy</a>`,
+    appUrl,
   );
 
   return { subject: subjectFor(items), html, text };

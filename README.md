@@ -410,6 +410,8 @@ group is waiting for (at most three times, a week apart).
   (`/unsubscribe`, no sign-in needed), and the mail app's own button
   (`/api/unsubscribe`). Links are signed with `AUTH_SECRET`, so rotating it
   invalidates old ones.
+- **The logo** on top of every email is `public/icons/icon-192.png`, loaded from
+  `APP_URL`. Keep that file's address working: emails already sent point to it.
 
 ### Error reporting
 
