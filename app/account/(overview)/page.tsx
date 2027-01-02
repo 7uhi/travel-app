@@ -5,6 +5,7 @@ import { getAccountDeletionPlan } from "@/actions/account";
 import { auth, signOut } from "@/auth";
 import { AppearanceSetting } from "@/components/account/AppearanceSetting";
 import { DeleteAccountButton } from "@/components/account/DeleteAccountButton";
+import { NotificationsSwitch } from "@/components/account/NotificationsSwitch";
 import { TripEmailsSwitch } from "@/components/account/TripEmailsSwitch";
 import { LegalLinks } from "@/components/legal/LegalPage";
 import { Avatar } from "@/components/Avatar";
@@ -12,13 +13,14 @@ import { HomeShell } from "@/components/HomeShell";
 import { LoadError } from "@/components/LoadError";
 import { DELETE_ACCOUNT_PHRASE, DELETED_USER_NAME } from "@/lib/account";
 import { prisma } from "@/lib/prisma";
+import { pushPublicKey } from "@/lib/push/send";
 import { remindersReach } from "@/lib/reminders/config";
 
 export const metadata = { title: "Your account" };
 
 /**
- * Account overview: who you're signed in as, sign out, light or dark, trip
- * emails, and account deletion.
+ * Account overview: who you're signed in as, sign out, light or dark,
+ * notifications, trip emails, and account deletion.
  */
 export default async function AccountPage() {
   const session = await auth();
@@ -36,6 +38,8 @@ export default async function AccountPage() {
           select: { tripEmailsOffAt: true },
         })
       : null;
+
+  const pushKey = pushPublicKey();
 
   return (
     <HomeShell activeTab="account" title="Your account" narrow>
@@ -71,6 +75,8 @@ export default async function AccountPage() {
       </section>
 
       <AppearanceSetting />
+
+      {pushKey && <NotificationsSwitch publicKey={pushKey} />}
 
       {emailSetting && (
         <TripEmailsSwitch on={emailSetting.tripEmailsOffAt === null} />

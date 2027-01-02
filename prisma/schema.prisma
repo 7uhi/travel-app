@@ -54,6 +54,7 @@ model User {
   /// The UTC day of their latest trip email: nobody gets two in one day.
   lastTripEmailOn DateTime?       @db.Date
   tripEmailItems  TripEmailItem[]
+  pushDevices     PushDevice[]
 }
 
 model Account {
@@ -292,11 +293,35 @@ model Settlement {
 }
 
 // One row per (member, day) the member is available; absence = unavailable.
-/// One thing a member was told about a trip by email, so it isn't repeated.
+/// A browser that shows its owner's notifications (lib/push). Goes when they
+/// turn them off or sign out there, or once its push service says it's gone.
+model PushDevice {
+  id        String   @id @default(cuid())
+  /// The address at the browser's push service that reaches this device.
+  endpoint  String   @unique
+  /// The device's keys, which the messages are encrypted with.
+  p256dh    String
+  auth      String
+  createdAt DateTime @default(now())
+
+  userId String
+  user   User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+}
+
+enum NoticeChannel {
+  EMAIL
+  PUSH
+}
+
+/// One thing a member was told about a trip, by email or by notification, so
+/// it isn't repeated there.
 model TripEmailItem {
   id     String   @id @default(cuid())
   /// What it said, e.g. "upcoming:2030-06-01" (lib/reminders/plan.ts).
   key    String
+  channel NoticeChannel @default(EMAIL)
   sentAt DateTime @default(now())
 
   userId String
@@ -305,7 +330,7 @@ model TripEmailItem {
   tripId String
   trip   Trip   @relation(fields: [tripId], references: [id], onDelete: Cascade)
 
-  @@unique([userId, tripId, key])
+  @@unique([userId, tripId, channel, key])
   @@index([tripId])
 }
 

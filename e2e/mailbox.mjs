@@ -1,12 +1,14 @@
 /*
  * Stands in for outside services while the browser tests run
  * (playwright.config.ts). For Resend it keeps what the app sends, and
- * GET /emails?to=<address> reads it back. For Geoapify it knows a few places,
+ * GET /emails?to=<address> reads it back, and for the browsers' push services
+ * GET /pushes?to=<endpoint>, still encrypted. For Geoapify it knows a few places,
  * and for Frankfurter one exchange rate.
  */
 import { createServer } from "node:http";
 
 const emails = [];
+const pushes = [];
 
 const PLACES = {
   "Pena Palace, Sintra": { lat: 38.7876, lon: -9.3906 },
@@ -16,6 +18,22 @@ const PLACES = {
 
 createServer(async (request, response) => {
   const url = new URL(request.url, "http://localhost");
+  if (url.pathname === "/push") {
+    const chunks = [];
+    for await (const chunk of request) chunks.push(chunk);
+    pushes.push({
+      to: url.searchParams.get("to"),
+      body: Buffer.concat(chunks).toString("base64url"),
+    });
+    response.statusCode = 201;
+    response.end();
+    return;
+  }
+  if (url.pathname === "/pushes") {
+    const device = url.searchParams.get("to");
+    response.end(JSON.stringify(pushes.filter(({ to }) => to === device).map(({ body }) => body)));
+    return;
+  }
   if (request.method === "POST") {
     let body = "";
     for await (const chunk of request) body += chunk;

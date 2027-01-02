@@ -216,8 +216,9 @@ components/                                UI (server + client components)
   browser's Cache Storage (`lib/saved-trips.ts`, from `/api/trips/[id]/saved`).
   When a page can't load, or takes over 10 seconds, `public/sw.js` shows
   `/offline` at the same address, which reads that copy. It's read-only. The
-  worker saves the offline page once per release and nothing else, and it only
-  runs in production builds. Signing out deletes the copies, and so does another
+  worker saves the offline page once per release and nothing else. It also shows
+  notifications. Production builds set it up by themselves; elsewhere, turning
+  notifications on does. Signing out deletes the copies, and so does another
   account using the browser; the trip list drops trips that are gone.
 - **Live updates.** An open trip page asks `/api/trips/[id]/version` every 10
   seconds (less often once it's left alone, and at once when someone comes back)
@@ -410,6 +411,31 @@ group is waiting for (at most three times, a week apart).
   (`/unsubscribe`, no sign-in needed), and the mail app's own button
   (`/api/unsubscribe`). Links are signed with `AUTH_SECRET`, so rotating it
   invalidates old ones.
+
+### Notifications
+
+People can turn on notifications per device, on the account page or next to a
+trip's polls. They go through the browsers' own push services (Web Push), so
+there is no account or key to set up: `lib/push/send.ts` makes its key pair from
+`AUTH_SECRET`. Rotating that secret means turning notifications on again. They
+need `APP_URL`, and are off without it.
+
+- **News right away.** An action that settles or adds something calls
+  `notifyGroup` (`lib/reminders/push.ts`), which tells the trip's other members
+  once the response is out: a new poll, a poll that closed, comments, dates, or a
+  destination. The daily cron run sends the reminders, and results of polls that
+  reached their deadline.
+- **Who hears what** is decided in `lib/reminders/plan.ts`, as for the emails.
+  Each thing is recorded (`TripEmailItem`, with its channel) before it's sent, so
+  nobody hears it twice on one channel. Emails and notifications don't affect
+  each other.
+- **Devices** are in `PushDevice`. One goes when its owner turns it off, when
+  they delete their account, or when its push service says it's gone, which
+  happens after signing out there. Only the known push services are accepted as
+  addresses, so the server can't be made to call anything else.
+- **On an iPhone or iPad** notifications only work once Roam is on the Home
+  Screen (iOS 16.4 or later); the account page says so.
+- Browser tests send to a stand-in (`PUSH_STAND_IN_URL`, `e2e/mailbox.mjs`).
 
 ### Error reporting
 

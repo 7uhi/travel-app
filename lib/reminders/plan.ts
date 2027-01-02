@@ -1,8 +1,10 @@
+import type { NoticeChannel } from "@/generated/prisma/enums";
 import { formatDateRange, formatDayDate } from "@/lib/format";
 
 /*
- * Decides what a person's next trip email says. Pure, so every rule about who
- * hears what, and how often, is tested without a database or a mailbox.
+ * Decides what a person hears about a trip, by email or as notifications. Pure,
+ * so every rule about who hears what, and how often, is tested without a
+ * database or a mailbox.
  */
 
 const DAY_MS = 86_400_000;
@@ -20,7 +22,7 @@ const MAX_NUDGES = 3;
 const POLL_CLOSING_DAYS = 2;
 /** ...or, without a deadline, this long after it was started. */
 const POLL_WAITING_DAYS = 2;
-/** The most polls one email covers per trip; the others wait for the next. */
+/** The most polls one run covers per trip; the others wait for the next. */
 const MAX_POLL_ITEMS = 3;
 
 export interface PollFacts {
@@ -59,13 +61,13 @@ export interface TripFacts {
   polls: PollFacts[];
   /** The comments they haven't read, oldest first. */
   unreadComments: CommentFacts[];
-  /** What earlier emails told them about this trip. */
+  /** What they were told about this trip before, on the same channel. */
   sent: { key: string; sentAt: Date }[];
 }
 
 export type ItemKind = "upcoming" | "news" | "nudge";
 
-export interface EmailItem {
+export interface NewsItem {
   tripId: string;
   tripTitle: string;
   kind: ItemKind;
@@ -78,15 +80,23 @@ export interface EmailItem {
   path: string;
 }
 
-/** What to tell one person about one trip today; usually nothing. */
-export function planTrip(trip: TripFacts, now: Date): EmailItem[] {
+/**
+ * What to tell one person about one trip now; usually nothing. Notifications
+ * come right away, so they also tell of new polls, and go on during the trip.
+ */
+export function planTrip(
+  trip: TripFacts,
+  now: Date,
+  channel: NoticeChannel = "EMAIL",
+): NewsItem[] {
   const today = Date.parse(now.toISOString().slice(0, 10));
   const start = trip.startDate?.getTime() ?? null;
   // Once a trip is under way, there is nothing left to remind anyone about.
-  if (start !== null && start <= today) return [];
+  const underWay = start !== null && start <= today;
+  if (underWay && channel === "EMAIL") return [];
 
-  const items: EmailItem[] = [];
-  const add = (item: Omit<EmailItem, "tripId" | "tripTitle">) => {
+  const items: NewsItem[] = [];
+  const add = (item: Omit<NewsItem, "tripId" | "tripTitle">) => {
     if (trip.sent.some((s) => s.key === item.key)) return;
     items.push({ tripId: trip.id, tripTitle: trip.title, ...item });
   };
@@ -101,7 +111,7 @@ export function planTrip(trip: TripFacts, now: Date): EmailItem[] {
       : null;
   const path = `/trips/${trip.id}`;
 
-  if (start !== null && start - today <= UPCOMING_DAYS * DAY_MS) {
+  if (start !== null && !underWay && start - today <= UPCOMING_DAYS * DAY_MS) {
     const day = trip.startDate!.toISOString();
     add({
       kind: "upcoming",
@@ -132,7 +142,7 @@ export function planTrip(trip: TripFacts, now: Date): EmailItem[] {
     });
   }
 
-  planPolls(trip, now)
+  planPolls(trip, now, channel)
     .filter((item) => !trip.sent.some((s) => s.key === item.key))
     .slice(0, MAX_POLL_ITEMS)
     .forEach(add);
@@ -140,25 +150,44 @@ export function planTrip(trip: TripFacts, now: Date): EmailItem[] {
   const comments = planComments(trip, now);
   if (comments) add(comments);
 
-  const nudge = planNudge(trip, now);
+  const nudge = underWay ? null : planNudge(trip, now);
   if (nudge) add(nudge);
   return items;
 }
 
-/** Polls about to close that still need this person's vote, and fresh results. */
+/** Polls that still need this person's vote, and fresh results. */
 function planPolls(
   trip: TripFacts,
   now: Date,
-): Omit<EmailItem, "tripId" | "tripTitle">[] {
+  channel: NoticeChannel,
+): Omit<NewsItem, "tripId" | "tripTitle">[] {
   if (trip.memberCount < 2) return [];
   const path = `/trips/${trip.id}/ideas`;
 
-  return trip.polls.flatMap((poll): Omit<EmailItem, "tripId" | "tripTitle">[] => {
+  return trip.polls.flatMap((poll): Omit<NewsItem, "tripId" | "tripTitle">[] => {
     if (poll.closesAt === null || poll.closesAt > now) {
       const due = poll.closesAt
         ? poll.closesAt.getTime() - now.getTime() <= POLL_CLOSING_DAYS * DAY_MS
         : now.getTime() - poll.createdAt.getTime() >= POLL_WAITING_DAYS * DAY_MS;
-      if (poll.voted || !due) return [];
+      if (poll.voted) return [];
+      const isNew =
+        channel === "PUSH" &&
+        now.getTime() - poll.createdAt.getTime() < NEWS_DAYS * DAY_MS &&
+        trip.joinedAt < poll.createdAt &&
+        !trip.sent.some((s) => s.key === `poll-new:${poll.id}`);
+      if (isNew) {
+        return [
+          {
+            kind: "news",
+            key: `poll-new:${poll.id}`,
+            headline: `${trip.title} has a new poll`,
+            body: poll.question,
+            action: "Vote now",
+            path,
+          },
+        ];
+      }
+      if (!due) return [];
       return [
         {
           kind: "nudge",
@@ -194,12 +223,12 @@ function planPolls(
 
 const COMMENTS_KEY = "comments:";
 
-/** Unread comments, each mentioned in one email only. */
+/** Unread comments, each mentioned once. */
 function planComments(
   trip: TripFacts,
   now: Date,
-): Omit<EmailItem, "tripId" | "tripTitle"> | null {
-  // The key holds when the newest comment in that email was written.
+): Omit<NewsItem, "tripId" | "tripTitle"> | null {
+  // The key holds when the newest comment mentioned was written.
   const mentioned = trip.sent
     .filter(({ key }) => key.startsWith(COMMENTS_KEY))
     .map(({ key }) => Date.parse(key.slice(COMMENTS_KEY.length)));
@@ -229,7 +258,7 @@ function nameSome(all: string[]): string {
 function planNudge(
   trip: TripFacts,
   now: Date,
-): Omit<EmailItem, "tripId" | "tripTitle"> | null {
+): Omit<NewsItem, "tripId" | "tripTitle"> | null {
   // Alone on a trip, there is no group waiting.
   if (trip.memberCount < 2) return null;
   const needsDays = trip.startDate === null && !trip.markedDays;
@@ -263,6 +292,6 @@ function planNudge(
 const URGENCY: ItemKind[] = ["upcoming", "news", "nudge"];
 
 /** Lower goes first, for days with more emails than may be sent. */
-export function urgency(items: EmailItem[]): number {
+export function urgency(items: NewsItem[]): number {
   return Math.min(...items.map((item) => URGENCY.indexOf(item.kind)));
 }

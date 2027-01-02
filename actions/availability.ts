@@ -2,6 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 
+import { notifyGroup } from "@/lib/reminders/push";
 import { reportError } from "@/lib/report-error";
 import { fail, type ActionResult } from "@/lib/action-result";
 import { suggestWindows } from "@/lib/availability";
@@ -202,6 +203,7 @@ export async function setTripDates(
     });
     if (!claimed) return fail("This trip's dates are already set.");
 
+    notifyGroup(tripId, userId);
     revalidatePath(`/trips/${tripId}`);
     revalidatePath("/trips");
     return {

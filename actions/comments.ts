@@ -7,6 +7,7 @@ import { fail, type ActionResult } from "@/lib/action-result";
 import { MAX_COMMENT_LENGTH, MAX_COMMENTS, unreadComments } from "@/lib/comments";
 import { lockTrip, type Tx } from "@/lib/membership";
 import { prisma } from "@/lib/prisma";
+import { notifyGroup } from "@/lib/reminders/push";
 import { reportError } from "@/lib/report-error";
 import {
   commentTargetSchema,
@@ -130,6 +131,7 @@ export async function addComment(
     });
     if ("error" in outcome) return fail(outcome.error!);
 
+    notifyGroup(outcome.tripId, userId);
     revalidateTrip(outcome.tripId);
     return { success: true, data: outcome.comments };
   } catch (error) {

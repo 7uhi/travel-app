@@ -19,6 +19,7 @@ import {
   sortPolls,
 } from "@/lib/polls";
 import { prisma } from "@/lib/prisma";
+import { notifyGroup } from "@/lib/reminders/push";
 import { reportError } from "@/lib/report-error";
 import {
   INVALID_INPUT,
@@ -140,6 +141,7 @@ export async function createPoll(
       select: { id: true },
     });
 
+    notifyGroup(tripId, userId);
     revalidatePath(`/trips/${tripId}/ideas`);
     return { success: true, data: poll };
   } catch (error) {
@@ -170,6 +172,7 @@ export async function setPollVotes(
     });
     if (!found) return fail("Poll not found.");
 
+    let mayClose = false;
     const error = await prisma.$transaction(async (tx) => {
       // The member row serializes this person's own saves and waits for a
       // removal in progress; the poll row does the same for closing it, and
@@ -191,9 +194,11 @@ export async function setPollVotes(
         data: chosen.map((optionId) => ({ optionId, userId })),
         skipDuplicates: true,
       });
-      if (poll.closesWhenAllVoted) await closePollsAllVoted(tx, found.tripId);
+      mayClose = poll.closesWhenAllVoted;
+      if (mayClose) await closePollsAllVoted(tx, found.tripId);
       return null;
     });
+    if (mayClose) notifyGroup(found.tripId, userId);
 
     revalidatePath(`/trips/${found.tripId}/ideas`);
     return error ? fail(error) : { success: true, data: { optionIds: chosen } };
@@ -239,13 +244,14 @@ export async function setPollClosing(
 
 /** Ends voting now. Requires OWNER or EDITOR membership. */
 export async function closePoll(pollId: string): Promise<ActionResult<{ id: string }>> {
-  return editPoll("closePoll", pollId, async (id) => {
+  return editPoll("closePoll", pollId, async (id, trip) => {
     const now = new Date();
     // A poll that already closed keeps the moment it did.
     await prisma.tripPoll.updateMany({
       where: { id, OR: [{ closesAt: null }, { closesAt: { gt: now } }] },
       data: { closesAt: now },
     });
+    notifyGroup(trip.id, trip.userId);
     return null;
   });
 }
@@ -311,7 +317,7 @@ export async function removePollGuest(
 async function editPoll(
   name: string,
   pollId: string,
-  change: (id: string) => Promise<string | null>,
+  change: (id: string, trip: { id: string; userId: string }) => Promise<string | null>,
 ): Promise<ActionResult<{ id: string }>> {
   const userId = await currentUserId();
   if (!userId) return fail("You must be signed in to edit this trip.");
@@ -331,7 +337,7 @@ async function editPoll(
       return fail("You don't have permission to edit this trip.");
     }
 
-    const refused = await change(pollId);
+    const refused = await change(pollId, { id: poll.tripId, userId });
     if (refused) return fail(refused);
 
     revalidatePath(`/trips/${poll.tripId}/ideas`);

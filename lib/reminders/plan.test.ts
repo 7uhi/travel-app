@@ -27,6 +27,45 @@ const poll = (facts: Partial<TripFacts> = {}) =>
   trip({ startDate: null, endDate: null, ...facts });
 const keys = (facts: TripFacts, now = NOW) => planTrip(facts, now).map((i) => i.key);
 
+describe("planTrip as notifications", () => {
+  const push = (facts: TripFacts, now = NOW) => planTrip(facts, now, "PUSH");
+  const question: PollFacts = {
+    id: "p1",
+    question: "Where do we stay?",
+    createdAt: at("2030-05-10T15:00:00Z"),
+    closesAt: at("2030-05-13T15:00:00Z"),
+    voted: false,
+    leaders: [],
+  };
+
+  it("tells of a new poll, then reminds those who haven't voted", () => {
+    const facts = trip({ polls: [question] });
+    expect(keys(facts)).toEqual([]);
+    expect(push(facts)).toMatchObject([
+      { kind: "news", key: "poll-new:p1", headline: "Lisbon weekend has a new poll", body: "Where do we stay?" },
+    ]);
+    expect(push(trip({ polls: [{ ...question, voted: true }] }))).toEqual([]);
+    expect(push({ ...facts, joinedAt: NOW })).toEqual([]);
+
+    const told = { ...facts, sent: [{ key: "poll-new:p1", sentAt: NOW }] };
+    expect(push(told)).toEqual([]);
+    expect(push(told, at("2030-05-12T15:20:00Z")).map((i) => i.key)).toEqual(["poll-vote:p1"]);
+  });
+
+  it("goes on with polls and comments during the trip, without reminders", () => {
+    const comment = { createdAt: at("2030-05-10T15:10:00Z"), author: "Ana", about: "Dinner", onIdea: false };
+    const facts = trip({
+      startDate: at("2030-05-09"),
+      endDate: at("2030-05-12"),
+      answeredQuestions: false,
+      polls: [question],
+      unreadComments: [comment],
+    });
+    expect(push(facts).map((i) => i.key)).toEqual(["poll-new:p1", "comments:2030-05-10T15:10:00.000Z"]);
+    expect(keys(facts)).toEqual([]);
+  });
+});
+
 describe("planTrip", () => {
   it("says nothing when there's nothing new", () => {
     expect(keys(trip())).toEqual([]);

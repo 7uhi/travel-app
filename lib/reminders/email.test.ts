@@ -2,9 +2,9 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { reminderConfig, remindersReach } from "./config";
 import { renderEmail } from "./email";
-import type { EmailItem } from "./plan";
+import type { NewsItem } from "./plan";
 
-const item = (over: Partial<EmailItem> = {}): EmailItem => ({
+const item = (over: Partial<NewsItem> = {}): NewsItem => ({
   tripId: "t1",
   tripTitle: "Lisbon",
   kind: "upcoming",
@@ -15,7 +15,7 @@ const item = (over: Partial<EmailItem> = {}): EmailItem => ({
   path: "/trips/t1",
   ...over,
 });
-const render = (items: EmailItem[], name: string | null = "Maya Lee") =>
+const render = (items: NewsItem[], name: string | null = "Maya Lee") =>
   renderEmail({
     name,
     items,

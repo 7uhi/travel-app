@@ -12,6 +12,7 @@ import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 
 import { deleteEmptyConversations } from "@/lib/comments";
+import { notifyGroup } from "@/lib/reminders/push";
 import { reportError } from "@/lib/report-error";
 import { ACCOUNT_DELETED, lockActiveUser } from "@/lib/account";
 import { fail, type ActionResult } from "@/lib/action-result";
@@ -803,7 +804,7 @@ export async function updateTripDetails(
       return fail("Viewers can't edit the trip details.");
     }
 
-    await prisma.$transaction([
+    const [settled] = await prisma.$transaction([
       // Only a destination that was still open counts as news to the group.
       prisma.trip.updateMany({
         where: { id: tripId, destination: null },
@@ -814,6 +815,7 @@ export async function updateTripDetails(
         data: { title, destination },
       }),
     ]);
+    if (destination && settled.count > 0) notifyGroup(tripId, userId);
 
     revalidateTrip(tripId);
     return { success: true, data: { title, destination } };

@@ -79,6 +79,15 @@ export default function PrivacyPage() {
           you change your vote.
         </li>
       </ul>
+      <h3>When you turn on notifications</h3>
+      <ul>
+        <li>
+          An address and keys that your browser makes for that device, so we can
+          send notifications to it. We delete them when you turn notifications
+          off. If you sign out instead, they stop there, and we delete the
+          address the next time we would have sent one.
+        </li>
+      </ul>
       <h3>Automatically</h3>
       <ul>
         <li>
@@ -142,6 +151,10 @@ export default function PrivacyPage() {
           a poll closes, or someone comments, and a note before a trip starts.
           That&apos;s one email a day at most. Every email has a link to stop
           them, and you can also turn them off on your account page.
+        </li>
+        <li>
+          To send the same reminders and news, and new polls, as notifications to
+          the devices where you turned them on. News comes as it happens.
         </li>
         <li>To keep Roam secure, prevent abuse, and fix problems.</li>
         <li>To reply when you contact us.</li>
@@ -246,6 +259,12 @@ export default function PrivacyPage() {
           activity, and keeps them for 30 days.
         </li>
         <li>
+          <strong>Apple, Google, Microsoft, or Mozilla</strong>, depending on
+          your browser, delivers notifications to the devices where you turned
+          them on. They&apos;re encrypted, so that company can&apos;t read what
+          they say.
+        </li>
+        <li>
           <strong>Amazon Web Services</strong> runs the AI model behind activity
           suggestions, only on trips where they&apos;re turned on (see{" "}
           <a href="#ai-suggestions">AI suggestions</a>).
@@ -265,8 +284,9 @@ export default function PrivacyPage() {
       </p>
       <ul>
         <li>
-          Your name, email address, photo, travel profile, and any Google
-          sign-in link are erased, and you&apos;re signed out everywhere.
+          Your name, email address, photo, travel profile, any Google sign-in
+          link, and the addresses for notifications are erased, and you&apos;re
+          signed out everywhere.
         </li>
         <li>
           Trips where you were the only member are deleted. You leave every

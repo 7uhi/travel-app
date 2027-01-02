@@ -2,7 +2,9 @@
 
 import { useEffect } from "react";
 
+import { forgetNotifications } from "@/lib/push/device";
 import { forgetTrips, keepOnlyTrips, saveTrip } from "@/lib/saved-trips";
+import { registerWorker } from "@/lib/worker";
 
 /*
  * These keep the trips on the device up to date (lib/saved-trips.ts). They
@@ -11,12 +13,11 @@ import { forgetTrips, keepOnlyTrips, saveTrip } from "@/lib/saved-trips";
  */
 const ignore = () => {};
 
-/** Sets up public/sw.js, which takes over when a page can't load. */
+/** Sets up public/sw.js, which takes over when a page can't load and shows notifications. */
 export function OfflineSupport() {
   useEffect(() => {
     if (process.env.NODE_ENV !== "production") return;
-    // Each release has its own address, so the offline page is saved anew.
-    navigator.serviceWorker?.register(`/sw.js?v=${process.env.RELEASE}`).catch(ignore);
+    registerWorker().catch(ignore);
   }, []);
   return null;
 }
@@ -52,10 +53,14 @@ export function KeepOnlyTrips({ tripIds }: { tripIds: string[] }) {
   return null;
 }
 
-/** On the pages signed-out people see, which is where signing out leads. */
-export function ForgetTrips() {
+/**
+ * On the pages signed-out people see, which is where signing out leads: the
+ * device keeps no trips and gets no more notifications.
+ */
+export function ForgetPerson() {
   useEffect(() => {
     forgetTrips().catch(ignore);
+    forgetNotifications().catch(ignore);
   }, []);
   return null;
 }
